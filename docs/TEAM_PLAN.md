@@ -10,7 +10,7 @@ Nhóm gồm Văn Thành Đạt, Đặng Hoàng Minh và Trần Văn Duy. Phân c
 | Đặng Hoàng Minh | Kết nối và nhận/gửi phía client; danh sách sẵn sàng; chuyển, nhận/từ chối thách đấu | Luật cờ vua; giao diện sảnh | server/lobby.c, chess.c; client/network.*, lobby.* |
 | Trần Văn Duy | Chuyển nước đi, thông báo kết quả, xin ngừng; truyền và nhận đủ file log | Trạng thái trận, ghi log; giao diện bàn cờ/kết quả và gắn tài nguyên | server/game.c, log.c; client/board.*, result.*; res/ |
 
-Dấu * chỉ phần mở rộng sẽ chọn theo công nghệ client, không yêu cầu tạo nhiều loại file. Tách phần sảnh/thách đấu khỏi game.c thành lobby.c để Minh và Duy có file riêng. Server vẫn gọn với 7 file .c và server.h, không có tầng trung gian mới.
+Ngày 02/12/2026 người dùng chốt server C và frontend HTML/JavaScript. Phần client tương ứng là app.js, auth.js (Đạt), network.js, lobby.js (Minh), board.js, result.js (Duy); HTML/CSS dùng chung theo khung app. Các ký hiệu * trong bảng chỉ nhóm file liên quan. Tách phần sảnh/thách đấu khỏi game.c thành lobby.c để Minh và Duy có file riêng. Server vẫn gọn với 7 file .c và server.h, không có tầng trung gian mới.
 
 Cả ba đều triển khai một luồng mạng từ yêu cầu, xử lý, phản hồi đến cập nhật client. Không chia một người chỉ làm giao diện hoặc chỉ làm báo cáo.
 
@@ -20,7 +20,7 @@ Cả ba đều triển khai một luồng mạng từ yêu cầu, xử lý, ph�
 - Minh sở hữu danh sách/lời mời trong lobby.c. Khi nhận lời, Minh gọi hàm tạo trận của Duy; hàm đó kiểm tra lại hai người còn sẵn sàng và chỉ tạo một trận hợp lệ.
 - Minh sở hữu luật trong chess.c: kiểm tra nước đi, cập nhật bàn cờ theo luật và nhận diện kết quả từ thế cờ. File này không gửi socket hoặc cộng điểm.
 - Duy sở hữu vòng đời trận trong game.c: tạo trận, kiểm tra người chơi/lượt, gọi luật cờ, chuyển nước đi, xử lý xin ngừng và kết thúc. Chỉ một hàm kết thúc trận của Duy gọi cập nhật điểm của Đạt, hoàn tất log và gửi kết quả, tránh xử lý hai lần.
-- Đạt quản lý socket và bộ đệm phía server. Minh quản lý kết nối và bộ đệm phía client, phát thông điệp đã nhận cho hàm xử lý tính năng của mỗi người. Mỗi kết nối chỉ có một nơi đọc socket.
+- Đạt quản lý socket và bộ đệm phía server. Minh quản lý kết nối và bộ đệm phía client, phát thông điệp đã nhận cho hàm xử lý tính năng của mỗi người. Mỗi kết nối chỉ có một nơi đọc socket phía C; frontend dùng một nơi nhận message trong network.js rồi phân phối sự kiện. WebSocket là đề xuất kết nối trình duyệt.
 - Duy thực hiện giao thức truyền file log và lưu đủ dữ liệu nhận được; dùng hàm gửi chung, không tạo vòng recv riêng tranh dữ liệu với phần nhận của Minh.
 - Hình quân cờ/theme nằm trong res, Duy gắn vào giao diện. Đạt và Minh xây màn hình của mình bằng các màu/tài nguyên đã thống nhất, không tự tạo theme khác.
 
@@ -30,9 +30,9 @@ Các tên như app, auth, network, lobby, board và result là tên file dự ki
 
 Cả ba thống nhất ngắn gọn các nhóm thông điệp tài khoản, sảnh/thách đấu, nước đi/kết quả và file log; ranh giới thông điệp, mã lỗi và giới hạn độ dài. Mỗi người chuẩn bị ví dụ yêu cầu/phản hồi của mình, Duy tổng hợp vào docs/PROTOCOL.md khi thiết kế giao thức. Không sửa đặc tả theo ba hướng khác nhau.
 
-Thống nhất struct người chơi/trận/bàn cờ và các hàm cần gọi giữa các file: lấy phiên/thứ hạng, gửi thông điệp, tạo trận, xử lý nước đi, nhận diện kết quả, kết thúc trận và ghi/gửi log. Đây là các hàm C thông thường. Chốt tên và tham số trước khi làm riêng; Đạt tổng hợp header chung. Nếu GUI dùng ngôn ngữ khác, phần client vẫn phải tuân thủ đặc tả, không mặc nhiên dùng trực tiếp header C.
+Thống nhất struct người chơi/trận/bàn cờ và các hàm cần gọi giữa các file: lấy phiên/thứ hạng, gửi thông điệp, tạo trận, xử lý nước đi, nhận diện kết quả, kết thúc trận và ghi/gửi log. Đây là các hàm C thông thường. Chốt tên và tham số trước khi làm riêng; Đạt tổng hợp header chung. Frontend đã chốt JavaScript nên tuân thủ đặc tả thông điệp, không dùng trực tiếp header C.
 
-Môi trường, mô hình I/O, công nghệ GUI, điểm ban đầu, bằng điểm, phạm vi luật cờ và quy tắc mất kết nối còn cần được thống nhất. Không tự coi những lựa chọn này đã chốt qua việc chia người.
+Server C và frontend HTML/JavaScript đã chốt. Hệ điều hành server, mô hình I/O, giao thức kết nối/ứng dụng, điểm ban đầu, bằng điểm, phạm vi luật cờ và quy tắc mất kết nối còn cần được thống nhất. Không tự coi những lựa chọn này đã chốt qua việc chia người.
 
 ## Các mốc đến khi hoàn thành
 

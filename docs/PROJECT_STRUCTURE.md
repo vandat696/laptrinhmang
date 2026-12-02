@@ -31,7 +31,7 @@ Laptrinhmang/
 └── PROJECT_NOTES.md
 ```
 
-Đã tạo các thư mục chính server, client, data và logs. Trong server đã có khung 7 file .c và server.h, ghi rõ người phụ trách và nhiệm vụ. main.c chỉ in thông báo khung chương trình; chưa triển khai socket hoặc chức năng project. Công nghệ giao diện, nền tảng chạy, mô hình I/O và định dạng giao thức chưa chốt.
+Đã tạo các thư mục chính server, client, data và logs. Trong server đã có khung 7 file .c và server.h, ghi rõ người phụ trách và nhiệm vụ. main.c chỉ in thông báo khung chương trình; chưa triển khai socket hoặc chức năng project. Ngày 02/12/2026 đã chốt giao diện HTML/JavaScript và server C. Nền tảng server, mô hình I/O và giao thức ứng dụng chưa chốt. Nhánh minh_work có lõi luật/sảnh C, framing TCP thử và test độc lập; chưa có ứng dụng tích hợp.
 
 ## Trách nhiệm các file server
 
@@ -52,7 +52,7 @@ Phân công chủ file và màn hình client nằm trong [kế hoạch nhóm](TE
 
 ## Client và dữ liệu
 
-- client ban đầu chỉ cần vài file cho giao diện và kết nối; tên file cụ thể chọn sau khi chốt công nghệ. Phần chờ mạng cần tránh làm đứng giao diện.
+- client dùng HTML/CSS/JavaScript: index.html và các module app.js, auth.js, network.js, lobby.js, board.js, result.js theo chủ file trong TEAM_PLAN.md. Kết nối trình duyệt đề xuất dùng WebSocket; GUI cập nhật theo thông điệp server.
 - res chứa tài nguyên người dùng tự lựa chọn; xem [hướng dẫn đặt quân cờ và theme](../res/README.md). Giao diện sẽ dùng các tài nguyên này khi tích hợp.
 - Đề xuất lưu tài khoản và điểm bằng file trong data cho phù hợp quy mô nhỏ; định dạng chưa chốt. Chỉ thêm cơ sở dữ liệu nếu có nhu cầu cụ thể.
 - logs chứa file log do server tạo. Mỗi client nhận log về thư mục cục bộ của mình.
@@ -68,7 +68,7 @@ Phân công chủ file và màn hình client nằm trong [kế hoạch nhóm](TE
 
 ## Rà soát theo đề bài và môn học
 
-Cấu trúc hiện tại đã phân đủ trách nhiệm cho cả 13 tiêu chí, tổng 20 điểm. Chưa có mã nguồn nên đây là đánh giá thiết kế, chưa phải xác nhận sản phẩm đã đáp ứng yêu cầu.
+Cấu trúc hiện tại đã phân đủ trách nhiệm cho cả 13 tiêu chí, tổng 20 điểm. Đã có nền C của Minh trên nhánh minh_work; các luồng mạng, tài khoản, trận, log và GUI vẫn chưa tích hợp nên chưa thể xác nhận sản phẩm đáp ứng yêu cầu.
 
 | Nhóm tiêu chí | Điểm | Nơi phụ trách |
 | --- | ---: | --- |

@@ -1,6 +1,6 @@
 # Tài nguyên giao diện cờ vua
 
-Đặt bộ quân cờ và theme bạn thích vào đây. Công nghệ giao diện chưa chốt; các tài nguyên sẽ được tích hợp khi làm client.
+Đặt bộ quân cờ và theme bạn thích vào đây. Ngày 02/12/2026 đã chốt giao diện HTML/JavaScript; các tài nguyên sẽ được tích hợp vào client web.
 
 ```text
 res/

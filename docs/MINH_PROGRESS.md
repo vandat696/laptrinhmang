@@ -3,7 +3,7 @@
 Cập nhật ngày 02/12/2026 trên nhánh local `minh_work`. Repo: `F:\laptrinhmang`.
 Theo [phân công](TEAM_PLAN.md), Minh phụ trách mạng client, danh sách sẵn sàng,
 thách đấu, luật cờ và giao diện sảnh; nhóm tiêu chí chính tương ứng khoảng 7/20 điểm.
-Đây là bản nền C độc lập theo yêu cầu, chưa phải ứng dụng hoàn chỉnh.
+Đây là bản nền C độc lập đã viết trước khi chốt frontend, chưa phải ứng dụng hoàn chỉnh. Ngày 02/12/2026 người dùng xác nhận server C, giao diện HTML/JavaScript; phần tiếp theo của client chuyển sang JavaScript.
 
 ## Đã triển khai
 
@@ -12,7 +12,7 @@ thách đấu, luật cờ và giao diện sảnh; nhóm tiêu chí chính tươ
 | `server/chess.c` | Bàn đầu, lượt, sinh/kiểm tra/áp dụng nước đi; bảo vệ vua; nhập thành hai phía; bắt tốt qua đường; bốn lựa chọn phong cấp; chiếu hết, hết nước đi nhưng không bị chiếu; một số mẫu thiếu vật chất; hòa 75 nước mỗi bên |
 | `server/lobby.c` | Lọc online + đã đăng nhập + chưa chơi; không liệt kê chính mình; giới hạn chênh vị trí hạng ≤10; lời mời có ID/hạn; nhận/từ chối; kiểm tra lại trạng thái và hạng; chặn lời mời trùng/ngược chiều; hủy lời mời liên quan khi tạo trận hoặc rời sảnh |
 | `server/minh.h` | API đề xuất riêng cho hai module, để kiểm thử mà chưa sửa header do Đạt quản lý |
-| `client/network.c/.h` | Bộ tách frame nhận thiếu/gộp; dữ liệu nhị phân gồm byte 0; hàng đợi gửi thiếu/would-block; giới hạn kích thước; báo đóng kết nối giữa frame |
+| `client/network.c/.h` | Bản thử TCP độc lập: tách frame, gửi thiếu, giới hạn và EOF; giữ để tham khảo/test, không phải phần kết nối của client trình duyệt |
 | `tests/test_minh.c` | Test luật, số nước perft, sảnh, lời mời và framing; callback giả lập phần game/socket |
 
 Không sửa `server.h`, tài khoản, mạng server, quản lý trận hoặc log của hai bạn.
@@ -93,7 +93,7 @@ Kiwipete độ sâu 1/2/3 = 48/2.039/97.862; thế tàn cuộc xe/tốt độ s�
 - Lời mời hết hạn dùng slot lại được; ID không được tái sử dụng.
   Có giới hạn 128 người và 128 lời mời, báo lỗi khi đầy.
 
-### Truyền dòng phía client
+### Bản thử truyền dòng TCP bằng C (trước khi chốt frontend)
 
 Đề xuất độc lập: `[4 byte độ dài big-endian][payload 1..16384 byte]`.
 Đây là lựa chọn để kiểm thử; chưa phải giao thức đã được nhóm chốt.
@@ -131,8 +131,8 @@ Duy vẫn là người tổng hợp đặc tả giao thức chính thức.
 - [x] Nhận thiếu/gộp header/payload; gửi thiếu; byte 0; giới hạn; EOF.
 - [ ] Chốt và tổng hợp API vào server.h với Đạt.
 - [ ] Chốt môi trường, định dạng lệnh và framing với cả nhóm.
-- [ ] Adapter socket thật và cập nhật sảnh bằng thông điệp server.
-- [ ] GUI sảnh theo tài nguyên chung; không đứng khi chờ mạng.
+- [ ] client/network.js kết nối WebSocket theo đề xuất, xử lý message/lỗi/đóng và phân phối sự kiện.
+- [ ] client/lobby.js dựng GUI sảnh HTML/CSS, hiển thị dữ liệu và gửi lựa chọn qua network.js.
 - [ ] Chuyển thông báo lời mời, danh sách thay đổi, hết hạn/hủy qua socket.
 - [ ] Ghép callback game.c và chơi bằng hai client đăng nhập thật.
 - [ ] Chốt/tích hợp hòa theo lịch sử, hòa theo yêu cầu và thế chết còn thiếu.
@@ -158,3 +158,22 @@ một lần kiểm thử sanitizer thành công. Chưa kiểm chứng trên Linu
 3. `phase-3: truyen-dong-client`
 4. `phase-4: kiem-thu-C-doc-lap`
 5. `phase-5: tai-lieu-ban-giao-Minh`
+6. `phase-6: chot-server-C-va-giao-dien-web`
+
+## Kế hoạch tiếp theo với frontend HTML/JavaScript
+
+Đã chốt: server C, frontend HTML/JavaScript. Đề xuất đường truyền:
+HTML/CSS/JS trên trình duyệt ↔ WebSocket ↔ server C.
+WebSocket và schema thông điệp vẫn cần nhóm thống nhất; chưa có mã triển khai.
+
+1. Chuẩn bị ví dụ thông điệp sảnh, lời mời, tạo trận và mã lỗi; phối hợp Đạt/Duy chốt API và giao thức. Đề xuất một JSON message cho mỗi sự kiện.
+2. Làm server thử bằng C riêng trong tests, đủ HTTP/WebSocket để kiểm tra kết nối, gửi/nhận và đóng với trình duyệt. Ghi rõ dữ liệu phiên/trận giả lập trong tài liệu demo.
+3. Viết client/network.js: một kết nối, một nơi nhận message, phân phối theo loại; hiển thị lỗi và xử lý đóng. Browser API lo WebSocket framing; server C vẫn phải xử lý TCP và WebSocket đúng quy tắc.
+4. Viết client/lobby.js: nhận danh sách, gửi lời mời, nhận/từ chối, hiển thị hết hạn/hủy; nối với server/lobby.c qua giao thức.
+5. Demo hai tab trình duyệt với server thử: dữ liệu phiên giả lập, danh sách thật qua mạng, lời mời và xác nhận tạo trận giả lập; chưa tính là chơi được ván cờ.
+6. Ghép phiên/tài khoản của Đạt và tạo trận của Duy; Duy nối board.js/result.js, gọi luật từ chess.c.
+7. Hoàn thiện luật còn thiếu theo phạm vi chốt, kiểm thử ván thật/kết quả/log/chơi tiếp và báo cáo.
+
+server/network.c thuộc Đạt xử lý HTTP/WebSocket thật; Minh dùng server thử để phát triển trước.
+Minh tiếp tục sở hữu server/chess.c và server/lobby.c. JavaScript gửi thao tác và hiển thị kết quả server xác nhận.
+Bản HTML trong output giữ vai trò mẫu bố cục, chưa phải ứng dụng chơi cờ.

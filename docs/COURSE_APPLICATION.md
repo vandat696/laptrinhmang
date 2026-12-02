@@ -8,7 +8,7 @@ Quy mô project nhỏ: ưu tiên vài file C theo chức năng, code dễ đọc
 
 Yêu cầu chức năng và bảng 20 điểm trong [tài liệu ghi nhớ](../PROJECT_NOTES.md) là cơ sở nghiệm thu. Những đề project và bài tập có trong slide dùng để tham khảo kiến thức, không thay thế đề bài người dùng đã gửi. Đặc biệt, các ví dụ project cờ vua ở Chapter 2 ghi mức điểm riêng của slide; không dùng mức đó thay cho bảng 20 điểm hiện tại.
 
-Các lựa chọn kiến trúc bên dưới là đề xuất để thảo luận. Người dùng chưa chốt desktop hay web, hệ điều hành, công nghệ giao diện, mô hình vào/ra socket hoặc định dạng giao thức.
+Các lựa chọn kiến trúc bên dưới là đề xuất để thảo luận. Ngày 02/12/2026 người dùng chốt server C và giao diện trình duyệt HTML/JavaScript. Hệ điều hành server, mô hình vào/ra socket và giao thức ứng dụng vẫn cần thống nhất. Đề xuất WebSocket để kết nối trình duyệt; phía C vẫn phải xử lý truyền dòng và frame đúng giao thức.
 
 ## Tài liệu môn học
 

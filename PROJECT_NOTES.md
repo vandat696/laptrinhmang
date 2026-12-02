@@ -9,7 +9,7 @@ Project xây dựng ứng dụng chơi cờ trực tuyến. Sinh viên được 
 - Đã tiếp nhận đề bài và các tiêu chí chấm điểm.
 - Loại cờ dự kiến: **cờ vua**.
 - Backend chính và các phần đáp ứng tiêu chí chấm điểm sẽ được triển khai bằng **C**.
-- Ứng dụng sẽ có giao diện; chưa chọn công nghệ frontend.
+- Đã chốt ngày 02/12/2026: server bằng **C**, giao diện trình duyệt bằng **HTML và JavaScript**, dùng CSS để trình bày.
 - Thiết kế và triển khai cần vận dụng kiến thức trong 7 bộ slide Chapter 1–7 do người dùng cung cấp.
 - Quy mô nhỏ: ưu tiên code đơn giản, dễ hiểu, ít file/thư mục và đủ yêu cầu đề bài.
 - Đã chốt cấu trúc thu gọn ngày 26/11/2026; khi phân công ba người, bổ sung lobby.c để tránh cùng sửa game.c. Server C gồm 7 file .c và server.h, cùng các thư mục client, data, logs và tài liệu.
@@ -24,7 +24,7 @@ Người dùng học lập trình mạng và các giao thức bằng C. Vì vậ
 
 Phần C sẽ đảm nhiệm xử lý truyền dòng, vào/ra socket trên server, tài khoản, phiên đăng nhập, danh sách người chơi sẵn sàng, thách đấu, xử lý nước đi, kiểm tra nước đi hợp lệ, xác định kết quả, điểm số, ghi và chuyển log, cùng xử lý xin ngừng ván.
 
-Frontend cung cấp giao diện cho người chơi và giao tiếp với backend C. Server C chịu trách nhiệm kiểm tra và quyết định trạng thái trận đấu, kết quả và điểm số. Công nghệ frontend và cách kết nối tới backend sẽ được thảo luận sau.
+Frontend cung cấp giao diện cho người chơi và giao tiếp với backend C. Server C chịu trách nhiệm kiểm tra và quyết định trạng thái trận đấu, kết quả và điểm số. Frontend HTML/JavaScript đã được người dùng xác nhận ngày 02/12/2026. Đề xuất HTTP để tải giao diện và WebSocket để trao đổi sự kiện với server C; giao thức ứng dụng còn cần nhóm thống nhất.
 
 Người dùng yêu cầu thu gọn thiết kế: chia theo chức năng thành vài file C, ưu tiên struct, mảng và các hàm dễ đọc. Chỉ thêm lớp trung gian, thư mục hoặc công nghệ khi cần để đáp ứng yêu cầu cụ thể.
 
@@ -40,7 +40,7 @@ Phân công cập nhật: Đạt làm mạng server/tài khoản và màn hình 
 - Chọn mô hình phục vụ nhiều client dựa trên fork, pthread/mutex hoặc select đã học, tùy thiết kế phù hợp.
 - Vận dụng quản lý bộ nhớ, chuỗi và file I/O cho dữ liệu người chơi, thông điệp và log.
 - Ví dụ cờ vua ở Chapter 2, slide 42–43, là tài liệu tham khảo; bảng yêu cầu và thang điểm do người dùng gửi vẫn là cơ sở nghiệm thu.
-- Desktop kết nối TCP, server C chạy trên Linux và lựa chọn select hoặc pthread hiện là các đề xuất để thảo luận, chưa phải quyết định đã chốt.
+- Client dùng HTML/JavaScript trên trình duyệt. WebSocket là đề xuất kết nối hai chiều với server C; hệ điều hành server và mô hình select hoặc pthread vẫn cần thống nhất.
 
 ## Thiết kế thư mục đã chốt
 
@@ -51,7 +51,7 @@ Xem [cấu trúc thư mục đã thu gọn](docs/PROJECT_STRUCTURE.md).
 - res chứa quân cờ tại pieces/white và pieces/black, cùng theme tại themes. Người dùng sẽ cung cấp tài nguyên yêu thích; quân cờ và theme trong bản phác thảo hiện tại chưa được chốt.
 - data chứa tài khoản/điểm nếu lưu file; logs chứa log trận đấu.
 - docs giữ tài liệu; output giữ phác thảo giao diện hiện có.
-- Người dùng đã xác nhận cấu trúc thu gọn này. Đã tạo thư mục chính và khung 7 file C cùng server.h, có ghi người phụ trách/nhiệm vụ. main.c mới in thông báo, chưa triển khai socket hoặc chức năng nghiệp vụ. Công nghệ giao diện, mô hình I/O và định dạng dữ liệu còn cần chốt.
+- Người dùng đã xác nhận cấu trúc thu gọn này. Đã tạo thư mục chính và khung 7 file C cùng server.h, có ghi người phụ trách/nhiệm vụ. main.c mới in thông báo, chưa triển khai socket hoặc chức năng nghiệp vụ. Giao diện đã chốt HTML/JavaScript. Nhánh minh_work đã có nền luật/sảnh C và test độc lập; socket thật, mô hình I/O và định dạng dữ liệu ứng dụng chưa hoàn thiện.
 - Rà soát theo bảng điểm: cấu trúc đã phân đủ trách nhiệm cho 13 tiêu chí, nhưng chưa thể xác nhận sản phẩm đạt yêu cầu khi chưa có mã nguồn và kiểm chứng. Các chi tiết còn thiếu được ghi trong phần rà soát của tài liệu cấu trúc.
 
 ## Yêu cầu chức năng
@@ -132,7 +132,7 @@ Khi ván cờ kết thúc, chuyển kết quả và file log trận đấu cho c
 Những mục dưới đây chưa được đề bài quy định cụ thể; cần thống nhất trước khi triển khai phần liên quan.
 
 - Phạm vi luật cờ vua cần hỗ trợ, bao gồm các nước đi đặc biệt và điều kiện thắng, thua, hòa.
-- Nền tảng chạy client/server, công cụ biên dịch C và công nghệ frontend.
+- Hệ điều hành server, công cụ biên dịch C và cách phục vụ frontend HTML/JavaScript trên trình duyệt.
 - Giao thức truyền thông, cách phân tách thông điệp trong dòng dữ liệu và cơ chế vào/ra socket trên server.
 - Cách lưu tài khoản, điểm số, phiên và dữ liệu trận đấu.
 - Điểm ban đầu, việc cho phép điểm âm, cách xếp hạng khi bằng điểm và thời điểm lấy thứ hạng để kiểm tra lời thách đấu.
@@ -147,3 +147,16 @@ Những mục dưới đây chưa được đề bài quy định cụ thể; c�
 - Giữ rõ yêu cầu của đề bài, quyết định đã thống nhất và nội dung còn chờ quyết định.
 - Chỉ ghi một lựa chọn kỹ thuật là đã chốt khi có trao đổi xác nhận lựa chọn đó.
 - Khi có yêu cầu mới hoặc thay đổi, cập nhật các mục liên quan để tài liệu phản ánh trạng thái hiện tại.
+
+## Cập nhật công nghệ ngày 02/12/2026
+
+- Đã xác nhận từ người dùng: server bằng C, giao diện HTML/JavaScript; CSS trình bày.
+- Đề xuất kết nối: trình duyệt ↔ WebSocket ↔ server C. HTTP tải HTML/CSS/JS.
+- C tiếp tục quyết định luật, phiên, sẵn sàng, lời mời, trận, điểm và log.
+- client/network.c/.h hiện có là bản thử framing TCP độc lập; client trình duyệt sẽ dùng client/network.js.
+- Framing 4 byte độ dài hiện tại không phải WebSocket framing. Nếu dùng WebSocket, server phải xử lý HTTP Upgrade và frame theo RFC 6455, gồm dữ liệu TCP nhận thiếu/gộp, masking, phân mảnh và thông điệp điều khiển.
+- Đề xuất mỗi thông điệp ứng dụng là một JSON message; không thêm tiền tố 4 byte vào JSON trên WebSocket. Schema, giới hạn payload và truyền log vẫn cần chốt.
+- Phân công giữ nguyên: Đạt làm socket/server và tài khoản; Minh làm kết nối JavaScript, sảnh/thách đấu và luật C; Duy làm trận, bàn cờ/kết quả JavaScript và log.
+
+Tham khảo: [WebSocket API](https://developer.mozilla.org/en-US/docs/Web/API/WebSockets_API),
+[RFC 6455](https://www.rfc-editor.org/rfc/rfc6455.html).
