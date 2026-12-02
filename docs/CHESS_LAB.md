@@ -31,6 +31,7 @@ sh tests/run_chess_lab.sh
 
 - Chọn quân bên đến lượt, rồi chọn ô đến; chấm tròn gợi ý nước hợp lệ.
 - Bạn điều khiển cả hai phía, không có AI.
+- Bấm “Đầu hàng” để bên đang đến lượt nhận thua ngay, dù vẫn còn nước hợp lệ và thời gian.
 - Nhập trực tiếp e2e4 để đi; thử e2e5 ở bàn đầu để kiểm tra từ chối.
 - Hoàn tác quay về thế trước, gồm quyền nhập thành, bắt tốt qua đường và thời gian ở đầu lượt bị hoàn tác.
 - Đảo bàn chỉ đổi góc nhìn, không thay đổi thế cờ.
@@ -73,6 +74,7 @@ cho kiểm thử không trạng thái. Trang tự chơi chuyển sang API phiên
 - GET /api/game?id=ID lấy thế cờ, giờ còn lại và kết quả.
 - POST /api/game/move?id=ID&move=e2e4 gửi nước đi.
 - POST /api/game/undo?id=ID hoàn tác nước đi và thời gian đầu lượt.
+- POST /api/game/resign?id=ID xử thua bên đến lượt và kết thúc sớm.
 - start có thể nhận replace=ID để thay ván cũ của cùng tab.
 
 C giữ thế cờ, lịch sử và cả hai đồng hồ trong RAM. Mỗi tab có một ID ván
@@ -89,7 +91,7 @@ của Duy vẫn giữ nguyên để nhóm tích hợp theo kế hoạch.
 Đã kiểm chứng trên Windows, GCC 13.2.0 và Microsoft Edge:
 
 - Test C hiện có: 333.573 lượt kiểm tra qua.
-- 19 bài test tích hợp HTTP qua, gồm thời gian/kết quả, phiên ván, UTF-8/tài nguyên, nước sai,
+- 23 bài test tích hợp HTTP qua, gồm thời gian/kết quả, phiên ván, UTF-8/tài nguyên, nước sai,
   các nước đặc biệt, kết thúc và header HTTP nhận thiếu.
 - Test trình duyệt qua: bấm đi quân, gợi ý, hoàn tác/reset/đảo bàn,
   từ chối nước sai, nhập thành, bắt tốt qua đường, hộp chọn phong cấp,
@@ -149,3 +151,28 @@ node tests/chess_lab_clock_browser.cjs
 
 Đã kiểm cả hai bên hết giờ, hết giờ khi đang phong cấp, popup thắng/hoà,
 nút ván mới, hoàn tác rồi chiếu hết lại cùng thế, chỉnh thời lượng và bố cục desktop/mobile.
+
+
+## Đầu hàng để kết thúc sớm
+
+Nút “Đầu hàng” nằm dưới bàn cờ. Bên đang đến lượt là bên đầu hàng;
+C ghi nhận đối thủ thắng với lý do RESIGNED, giữ nguyên thế cờ và dừng
+cả hai đồng hồ. Popup nêu rõ bên đầu hàng và người thắng.
+
+Nút bị vô hiệu sau khi ván kết thúc. Gửi lại yêu cầu đầu hàng hoặc gửi
+nước đi sau đó không đổi kết quả. Nếu thời gian đã hết lúc C nhận yêu cầu,
+kết quả TIMEOUT được giữ; chiếu hết/hòa đã có cũng không bị ghi đè.
+
+Có thể chọn “Ván mới” để chơi tiếp. Hoàn tác của bàn thử vẫn quay lại
+nước đi trước nếu có; đầu hàng trước nước đầu thì dùng “Ván mới”.
+Bàn thử chưa tính điểm tài khoản.
+
+Kiểm thử giao diện đầu hàng:
+
+```powershell
+node tests/chess_lab_resign_browser.cjs
+```
+
+Đã kiểm hai phía đầu hàng khi vẫn còn nước và giờ, đồng hồ dừng,
+popup đúng người thắng, trạng thái kết thúc không bị đổi, hoàn tác/ván
+mới và bố cục mobile.

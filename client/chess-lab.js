@@ -21,11 +21,19 @@
   function sideName(side) { return side===1?"Trắng":"Đen"; }
   function feedback(text,kind) { $("feedback").textContent=text; $("feedback").className="feedback "+(kind||""); }
   function description(data) {
+    if(data.reason==="RESIGNED") return sideName(data.winner)+" thắng — "+sideName(-data.winner)+" đầu hàng";
     return data.reason==="TIMEOUT"?sideName(data.winner)+" thắng — "+sideName(-data.winner)+" hết giờ":
       statuses[data.status]||"Trạng thái chưa xác định";
   }
+  function updateResign() {
+    const side=state.data?state.data.turn:1;
+    $("resign").disabled=state.busy||!state.data||state.data.ended;
+    $("resign").setAttribute("aria-label","Đầu hàng cho "+sideName(side));
+    $("resign").title=sideName(side)+" đầu hàng, "+sideName(-side)+" thắng";
+  }
   function setBusy(value) {
     state.busy=value;
+    updateResign();
     $("board").setAttribute("aria-busy",String(value));
     $("undo").disabled=value||!state.moves.length;
     ["reset","scenario","move-submit","time-minutes","start-game"].forEach(function (id) { $(id).disabled=value; });
@@ -59,6 +67,7 @@
     $("result-title").textContent=data.winner?sideName(data.winner)+" chiến thắng!":"Ván cờ hòa";
     $("result-reason").textContent=data.reason==="TIMEOUT"?
       sideName(-data.winner)+" đã hết thời gian. "+sideName(data.winner)+" thắng ván này.":
+      data.reason==="RESIGNED"?sideName(-data.winner)+" đã đầu hàng. "+sideName(data.winner)+" thắng ván này.":
       data.reason==="CHECKMATE"?sideName(-data.winner)+" bị chiếu hết.":description(data)+".";
     $("result-symbol").innerHTML=data.winner?ChessPieces.render(data.winner===1?"K":"k"):"=";
     $("result-times").textContent="Trắng "+clockText(data.whiteMs)+" · Đen "+clockText(data.blackMs);
@@ -99,7 +108,7 @@
   function render() {
     const data=state.data;
     if(!data) return;
-    renderBoard(); renderClocks();
+    renderBoard(); renderClocks(); updateResign();
     $("turn-label").replaceChildren();
     const disc=document.createElement("span"); disc.className="turn-disc"+(data.turn===-1?" black":""); disc.setAttribute("aria-hidden","true");
     $("turn-label").append(disc,document.createTextNode(data.ended?"Ván đã kết thúc":"Lượt "+sideName(data.turn)));
@@ -230,6 +239,10 @@
   $("result-new").addEventListener("click",function () { $("result-dialog").close(); startFromSettings(); });
   $("undo").addEventListener("click",function () {
     request("undo",{id:state.gameId},"Đã hoàn tác một nước và khôi phục thời gian đầu lượt đó.");
+  });
+  $("resign").addEventListener("click",function () {
+    if(state.busy||!state.data||state.data.ended) return;
+    request("resign",{id:state.gameId});
   });
   $("reset").addEventListener("click",function () { startGame(state.durationMs); });
   $("scenario").addEventListener("change",function () { startGame(state.durationMs,$("scenario").value); });

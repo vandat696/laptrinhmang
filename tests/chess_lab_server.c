@@ -244,6 +244,15 @@ static const char *timed_move(LabGame *game,const char *text,uint64_t now)
     finish_from_board(game);
     return "";
 }
+static const char *resign_game(LabGame *game,uint64_t now)
+{
+    size_t active=side_index(game->board.turn);
+    expire_game(game,now);
+    if(game->ended) return "GAME_OVER";
+    game->remaining[active]-=elapsed_ms(now,game->turn_started);
+    game->ended=1; game->winner=-game->board.turn; game->reason="RESIGNED";
+    return "";
+}
 static const char *undo_game(LabGame *game,uint64_t now)
 {
     size_t i;
@@ -357,6 +366,7 @@ static void timed_api(LabSocket sock,const char *action,const char *query)
         if(!game) { text_error(sock,404,"Game not found; start a new game"); return; }
         if(strcmp(action,"move")==0) error=timed_move(game,move,now);
         else if(strcmp(action,"undo")==0) error=undo_game(game,now);
+        else if(strcmp(action,"resign")==0) error=resign_game(game,now);
         else expire_game(game,now);
     }
     if(!game_json(game,error,now,json,sizeof(json))) {
@@ -438,6 +448,7 @@ static void handle(LabSocket sock)
         action=strcmp(target,"/api/game/start")==0?"start":
             strcmp(target,"/api/game/move")==0?"move":
             strcmp(target,"/api/game/undo")==0?"undo":
+            strcmp(target,"/api/game/resign")==0?"resign":
             strcmp(target,"/api/game")==0?"state":NULL;
         if(!action) { text_error(sock,404,"Unknown game action"); return; }
         if(strcmp(method,strcmp(action,"state")==0?"GET":"POST")) {

@@ -162,6 +162,7 @@ một lần kiểm thử sanitizer thành công. Chưa kiểm chứng trên Linu
 7. `phase-7: sua-font-va-quan-co-SVG`
 8. `phase-8: ban-tu-choi-kiem-tra-luat-C`
 9. `phase-9: dong-ho-van-co-va-popup-ket-qua`
+10. `phase-10: dau-hang-va-ket-thuc-van-som`
 
 ## Kế hoạch tiếp theo với frontend HTML/JavaScript
 
@@ -196,5 +197,13 @@ ván mới. C quản lý thời gian và kết quả: nước sai không dừng 
 giờ trước thua, chiếu hết/hòa dừng hai đồng hồ. Popup hiển thị người thắng
 hoặc kết quả hòa. Hoàn tác khôi phục thế cờ và thời gian đầu lượt trước.
 API thử luật cũ vẫn giữ; giao diện dùng phiên ván có giờ trong HTTP harness.
-Đã qua 19 bài test HTTP và test Edge desktop/mobile; chi tiết ở CHESS_LAB.md.
+Đã qua 23 bài test HTTP và test Edge desktop/mobile; chi tiết ở CHESS_LAB.md.
 Phần này hiện phục vụ bàn tự chơi, chưa ghép vào game.c của hệ thống trực tuyến.
+
+
+## Đầu hàng trong bàn tự chơi
+
+Đã thêm nút đầu hàng cho bên đến lượt, kết thúc sớm dù còn nước/giờ.
+C quyết định bên đầu hàng thua, dừng đồng hồ và trả lý do RESIGNED;
+GUI hiện popup đối thủ thắng. Yêu cầu lặp hoặc yêu cầu sau kết thúc
+không ghi đè kết quả. Đã kiểm thử HTTP và Edge desktop/mobile.
