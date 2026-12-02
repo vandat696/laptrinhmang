@@ -163,6 +163,7 @@ một lần kiểm thử sanitizer thành công. Chưa kiểm chứng trên Linu
 8. `phase-8: ban-tu-choi-kiem-tra-luat-C`
 9. `phase-9: dong-ho-van-co-va-popup-ket-qua`
 10. `phase-10: dau-hang-va-ket-thuc-van-som`
+11. `phase-11: readme-huong-dan-chay-va-push-git`
 
 ## Kế hoạch tiếp theo với frontend HTML/JavaScript
 
