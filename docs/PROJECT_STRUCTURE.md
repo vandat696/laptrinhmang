@@ -89,6 +89,12 @@ Chi tiết cần bổ sung trước khi viết phần liên quan:
 5. Luật cờ vua: xác định rõ nước đi hợp lệ, an toàn của vua, điều kiện thắng/hòa và các nước đặc biệt. Đây là phần có khả năng tốn công nhất; không tự bỏ luật để rút ngắn code.
 6. Kết thúc trận: xử lý điểm +3/0/−3 đúng một lần, gửi kết quả và log đủ thông tin cho cả hai bên, đưa người chơi còn kết nối về sảnh để có thể chơi ván mới. Người xin ngừng bị xử thua.
 
-Phần có thể để ngoài phạm vi: AI đánh cờ, chat, bạn bè, xem đấu, đồng hồ thi đấu và tự động tìm server. Chưa cần thêm framework backend, cơ sở dữ liệu hoặc mô hình nhiều tầng nếu file và các hàm C đã đáp ứng nhu cầu.
+Phần có thể để ngoài phạm vi: AI đánh cờ, chat, bạn bè, xem đấu và tự động tìm server. Chưa cần thêm framework backend, cơ sở dữ liệu hoặc mô hình nhiều tầng nếu file và các hàm C đã đáp ứng nhu cầu.
 
 Không cần dùng đồng thời fork, pthread, select và UDP để chứng minh đã học đủ chương. Chọn kiến thức phù hợp và giải thích được lựa chọn. Luồng demo tối thiểu nên có hai client, nhận/từ chối thách đấu, nước đi sai, kết thúc/xin ngừng, điểm số, nhận file log; dùng thêm tài khoản mẫu để kiểm tra giới hạn xếp hạng. Kiểm tra riêng việc nhận thông điệp bị chia nhỏ hoặc gộp và gửi/nhận file log đầy đủ.
+
+
+Bổ sung ngày 02/12/2026: đồng hồ ván là yêu cầu đã được người dùng thêm,
+mặc định 20 phút mỗi bên và chỉnh được khi thiết lập; hết giờ thua, kết
+thúc hiện popup. Harness bàn tự chơi đã triển khai bằng C và HTML/JS.
+Đồng hồ của ván trực tuyến sẽ ghép cùng vòng đời và hàm kết thúc trận.

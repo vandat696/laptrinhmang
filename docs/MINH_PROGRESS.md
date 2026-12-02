@@ -161,6 +161,7 @@ một lần kiểm thử sanitizer thành công. Chưa kiểm chứng trên Linu
 6. `phase-6: chot-server-C-va-giao-dien-web`
 7. `phase-7: sua-font-va-quan-co-SVG`
 8. `phase-8: ban-tu-choi-kiem-tra-luat-C`
+9. `phase-9: dong-ho-van-co-va-popup-ket-qua`
 
 ## Kế hoạch tiếp theo với frontend HTML/JavaScript
 
@@ -186,3 +187,14 @@ Bản HTML trong output giữ vai trò mẫu bố cục, chưa phải ứng dụ
 Đã thêm trang HTML/JS tự đi hai bên, gọi trực tiếp luật C qua HTTP server cục bộ trong tests.
 Hướng dẫn và phạm vi: [Bàn thử luật C](CHESS_LAB.md).
 Trang chưa phải ván trực tuyến với tài khoản, điểm hay log.
+
+
+## Bổ sung đồng hồ ván và popup
+
+Bàn tự chơi có đồng hồ mặc định 20 phút mỗi bên, chỉnh được trước khi tạo
+ván mới. C quản lý thời gian và kết quả: nước sai không dừng giờ, bên hết
+giờ trước thua, chiếu hết/hòa dừng hai đồng hồ. Popup hiển thị người thắng
+hoặc kết quả hòa. Hoàn tác khôi phục thế cờ và thời gian đầu lượt trước.
+API thử luật cũ vẫn giữ; giao diện dùng phiên ván có giờ trong HTTP harness.
+Đã qua 19 bài test HTTP và test Edge desktop/mobile; chi tiết ở CHESS_LAB.md.
+Phần này hiện phục vụ bàn tự chơi, chưa ghép vào game.c của hệ thống trực tuyến.

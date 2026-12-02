@@ -1,9 +1,10 @@
-/* Trang tu choi: C la noi quyet dinh tinh hop le; JS chi ve va gui thao tac. */
+/* Self-play UI; C validates moves, keeps both clocks and decides the result. */
 (function () {
   "use strict";
   const $ = function (id) { return document.getElementById(id); };
-  const state = {scenario:"initial", moves:[], data:null, selected:null, flipped:false, busy:false};
-  let pendingPromotion = null;
+  const state = {scenario:"initial",moves:[],data:null,selected:null,flipped:false,busy:false,
+    gameId:null,durationMs:1200000,clockMark:0,revision:0,resultShown:null};
+  let pendingPromotion=null, pollBusy=false;
   const hints = {
     initial:"Bắt đầu một ván mới. Đi lần lượt Trắng rồi Đen; hoàn tác để thử một hướng khác.",
     castle:"Trắng đi e1g1 hoặc e1c1 để nhập thành. Sau đó thử nhập thành cho Đen.",
@@ -14,121 +15,198 @@
     stalemate:"Đen không có nước hợp lệ nhưng không bị chiếu: ván hòa ngay từ thế bắt đầu.",
     seventyfive:"Đã có 149 nửa nước không đi tốt hay bắt quân. Thử a1a2 để chạm giới hạn 75 nước mỗi bên."
   };
-  const statuses = ["Ván đang diễn ra","Vua đang bị chiếu","Trắng chiếu hết — Trắng thắng","Đen chiếu hết — Đen thắng","Hòa: hết nước đi, không bị chiếu","Hòa: không đủ vật chất chiếu hết","Hòa: giới hạn 75 nước"];
-  function squareName(i) { return "abcdefgh"[i%8] + (Math.floor(i/8)+1); }
-  function sideOf(piece) { return piece === "." ? 0 : piece === piece.toUpperCase() ? 1 : -1; }
-  function feedback(text, kind) { $("feedback").textContent = text; $("feedback").className = "feedback " + (kind || ""); }
+  const statuses=["Ván đang diễn ra","Vua đang bị chiếu","Trắng chiếu hết — Trắng thắng","Đen chiếu hết — Đen thắng","Hòa: hết nước đi, không bị chiếu","Hòa: không đủ vật chất chiếu hết","Hòa: giới hạn 75 nước"];
+  function squareName(i) { return "abcdefgh"[i%8]+(Math.floor(i/8)+1); }
+  function sideOf(piece) { return piece==="."?0:piece===piece.toUpperCase()?1:-1; }
+  function sideName(side) { return side===1?"Trắng":"Đen"; }
+  function feedback(text,kind) { $("feedback").textContent=text; $("feedback").className="feedback "+(kind||""); }
+  function description(data) {
+    return data.reason==="TIMEOUT"?sideName(data.winner)+" thắng — "+sideName(-data.winner)+" hết giờ":
+      statuses[data.status]||"Trạng thái chưa xác định";
+  }
   function setBusy(value) {
-    state.busy = value;
+    state.busy=value;
     $("board").setAttribute("aria-busy",String(value));
-    $("undo").disabled = value || !state.moves.length;
-    $("reset").disabled = $("scenario").disabled = $("move-submit").disabled = value;
+    $("undo").disabled=value||!state.moves.length;
+    ["reset","scenario","move-submit","time-minutes","start-game"].forEach(function (id) { $(id).disabled=value; });
+  }
+  function clockText(ms) {
+    const seconds=Math.max(0,Math.ceil(ms/1000));
+    return String(Math.floor(seconds/60)).padStart(2,"0")+":"+String(seconds%60).padStart(2,"0");
+  }
+  function renderClocks() {
+    const data=state.data;
+    const elapsed=data&&!data.ended?Math.max(0,performance.now()-state.clockMark):0;
+    [1,-1].forEach(function (side) {
+      const name=side===1?"white":"black";
+      const active=!!data&&!data.ended&&data.turn===side;
+      const ms=data?Math.max(0,(side===1?data.whiteMs:data.blackMs)-(active?elapsed:0)):state.durationMs;
+      $("clock-"+name).textContent=clockText(ms);
+      $("clock-"+name).dataset.remainingMs=String(Math.round(ms));
+      $("clock-"+name+"-card").classList.toggle("active",active);
+      $("clock-"+name+"-card").classList.toggle("low",ms<60000);
+      $("clock-"+name+"-state").textContent=!data?"Chưa bắt đầu":data.ended?"Đã dừng":active?"Đang tính giờ":"Chờ lượt";
+    });
+  }
+  function showResult() {
+    const data=state.data;
+    if(!data||!data.ended) return;
+    const key=data.id+":"+data.played+":"+data.reason+":"+data.winner;
+    if(state.resultShown===key) return;
+    state.resultShown=key;
+    pendingPromotion=null;
+    if($("promotion-dialog").open) $("promotion-dialog").close();
+    $("result-title").textContent=data.winner?sideName(data.winner)+" chiến thắng!":"Ván cờ hòa";
+    $("result-reason").textContent=data.reason==="TIMEOUT"?
+      sideName(-data.winner)+" đã hết thời gian. "+sideName(data.winner)+" thắng ván này.":
+      data.reason==="CHECKMATE"?sideName(-data.winner)+" bị chiếu hết.":description(data)+".";
+    $("result-symbol").innerHTML=data.winner?ChessPieces.render(data.winner===1?"K":"k"):"=";
+    $("result-times").textContent="Trắng "+clockText(data.whiteMs)+" · Đen "+clockText(data.blackMs);
+    if(!$("result-dialog").open) $("result-dialog").showModal();
   }
   function renderBoard() {
-    const data = state.data;
+    const data=state.data;
     $("board").replaceChildren();
-    if (!data) return;
-    const selectedName = state.selected === null ? "" : squareName(state.selected);
-    const targets = new Set(data.legal.filter(function (m) { return m.slice(0,2) === selectedName; }).map(function (m) { return m.slice(2,4); }));
-    const last = state.moves[state.moves.length-1] || "";
-    for (let row = 0; row < 8; row++) {
-      for (let col = 0; col < 8; col++) {
-        const rank = state.flipped ? row : 7-row;
-        const file = state.flipped ? 7-col : col;
-        const i = rank*8+file;
-        const name = squareName(i);
-        const piece = data.board[i];
-        const cell = document.createElement("button");
-        cell.type = "button"; cell.dataset.square = name; cell.id = "sq-" + name;
-        cell.className = "square" + ((rank+file)%2 === 0 ? " dark" : "") +
-          (i === state.selected ? " selected" : "") +
-          ((last.slice(0,2) === name || last.slice(2,4) === name) ? " last" : "") +
-          (data.checkSquare === i ? " in-check" : "") +
-          (targets.has(name) && $("show-legal").checked ? " legal" : "") +
-          (piece !== "." ? " has-piece" : "");
-        cell.setAttribute("aria-label",name + ": " + (piece === "." ? "ô trống" : ChessPieces.label(piece)));
-        cell.setAttribute("aria-pressed",String(state.selected === i));
-        if (piece !== ".") cell.innerHTML = ChessPieces.render(piece);
-        if (col === 0) { const label = document.createElement("span"); label.className="coord rank"; label.textContent=rank+1; cell.appendChild(label); }
-        if (row === 7) { const label = document.createElement("span"); label.className="coord file"; label.textContent="abcdefgh"[file]; cell.appendChild(label); }
-        cell.addEventListener("click",function () { clickSquare(i); });
-        cell.addEventListener("keydown",function (event) {
-          const delta = {ArrowLeft:-1,ArrowRight:1,ArrowUp:-8,ArrowDown:8}[event.key];
-          if (delta) { event.preventDefault(); const cells=Array.from($("board").children); const next=cells.indexOf(cell)+delta; if(cells[next]) cells[next].focus(); }
-        });
-        $("board").appendChild(cell);
-      }
+    if(!data) return;
+    const selectedName=state.selected===null?"":squareName(state.selected);
+    const targets=new Set(data.legal.filter(function (m) { return m.slice(0,2)===selectedName; }).map(function (m) { return m.slice(2,4); }));
+    const last=state.moves[state.moves.length-1]||"";
+    for(let row=0;row<8;row++) for(let col=0;col<8;col++) {
+      const rank=state.flipped?row:7-row, file=state.flipped?7-col:col, i=rank*8+file;
+      const name=squareName(i), piece=data.board[i], cell=document.createElement("button");
+      cell.type="button"; cell.dataset.square=name; cell.id="sq-"+name;
+      cell.className="square"+((rank+file)%2===0?" dark":"")+
+        (i===state.selected?" selected":"")+
+        ((last.slice(0,2)===name||last.slice(2,4)===name)?" last":"")+
+        (data.checkSquare===i?" in-check":"")+
+        (targets.has(name)&&$("show-legal").checked?" legal":"")+(piece!=="."?" has-piece":"");
+      cell.setAttribute("aria-label",name+": "+(piece==="."?"ô trống":ChessPieces.label(piece)));
+      cell.setAttribute("aria-pressed",String(state.selected===i));
+      if(piece!==".") cell.innerHTML=ChessPieces.render(piece);
+      if(col===0) { const label=document.createElement("span"); label.className="coord rank"; label.textContent=rank+1; cell.appendChild(label); }
+      if(row===7) { const label=document.createElement("span"); label.className="coord file"; label.textContent="abcdefgh"[file]; cell.appendChild(label); }
+      cell.addEventListener("click",function () { clickSquare(i); });
+      cell.addEventListener("keydown",function (event) {
+        const delta={ArrowLeft:-1,ArrowRight:1,ArrowUp:-8,ArrowDown:8}[event.key];
+        if(delta) {
+          event.preventDefault(); const cells=Array.from($("board").children), next=cells.indexOf(cell)+delta;
+          if(cells[next]) cells[next].focus();
+        }
+      });
+      $("board").appendChild(cell);
     }
   }
   function render() {
-    const data = state.data;
-    if (!data) return;
-    renderBoard();
+    const data=state.data;
+    if(!data) return;
+    renderBoard(); renderClocks();
     $("turn-label").replaceChildren();
     const disc=document.createElement("span"); disc.className="turn-disc"+(data.turn===-1?" black":""); disc.setAttribute("aria-hidden","true");
-    $("turn-label").append(disc,document.createTextNode(data.status>=2?"Ván đã kết thúc":data.turn===1?"Lượt Trắng":"Lượt Đen"));
-    $("position-status").textContent = statuses[data.status] || "Trạng thái chưa xác định";
-    $("scenario-hint").textContent = hints[state.scenario];
-    $("move-count").textContent = state.moves.length + " nửa nước";
+    $("turn-label").append(disc,document.createTextNode(data.ended?"Ván đã kết thúc":"Lượt "+sideName(data.turn)));
+    $("position-status").textContent=description(data);
+    $("scenario-hint").textContent=hints[state.scenario];
+    $("move-count").textContent=state.moves.length+" nửa nước";
     $("history").replaceChildren();
-    if (!state.moves.length) {
+    if(!state.moves.length) {
       const item=document.createElement("li"); item.className="empty"; item.textContent="Chưa có nước đi."; $("history").appendChild(item);
     } else state.moves.forEach(function (move,index) {
-      const item=document.createElement("li");
-      const side=data.startTurn * (index%2?-1:1);
-      const sideLabel=document.createElement("span"); sideLabel.className="move-side"; sideLabel.textContent=(index+1)+". "+(side===1?"Trắng":"Đen");
+      const item=document.createElement("li"), side=data.startTurn*(index%2?-1:1);
+      const sideLabel=document.createElement("span"); sideLabel.className="move-side"; sideLabel.textContent=(index+1)+". "+sideName(side);
       const notation=document.createElement("span"); notation.className="move-notation"; notation.textContent=move.slice(0,2)+" → "+move.slice(2,4)+(move[4]?" = "+move[4].toUpperCase():"");
       item.append(sideLabel,notation); $("history").appendChild(item);
     });
     $("history").scrollTop=$("history").scrollHeight;
+    showResult();
   }
-  async function request(moves, label) {
-    if (state.busy) return;
-    setBusy(true);
+  function acceptData(data,clearSelection) {
+    if(!data.board||!Array.isArray(data.legal)||!Array.isArray(data.moves)||!Number.isFinite(data.whiteMs)||!Number.isFinite(data.blackMs))
+      throw new Error("Dữ liệu không hợp lệ");
+    if(state.data&&state.data.ended&&!data.ended) state.resultShown=null;
+    state.gameId=data.id; state.data=data; state.moves=data.moves; state.clockMark=performance.now();
+    if(clearSelection) state.selected=null;
+  }
+  async function request(action,values,label) {
+    if(state.busy) return;
+    setBusy(true); ++state.revision;
     try {
-      const response=await fetch("/api/state?scenario="+state.scenario+"&moves="+moves.join(","),{cache:"no-store"});
-      if (!response.ok) throw new Error("HTTP "+response.status);
+      const params=new URLSearchParams(values);
+      const response=await fetch("/api/game/"+action+"?"+params.toString(),{method:"POST",cache:"no-store"});
+      if(!response.ok) throw new Error("HTTP "+response.status);
       const data=await response.json();
-      if (!data.board || !Array.isArray(data.legal)) throw new Error("Dữ liệu không hợp lệ");
-      state.data=data; state.moves=moves.slice(0,data.played); state.selected=null;
-      render();
-      if (!data.valid) {
-        feedback(data.error==="GAME_OVER"?"Ván đã kết thúc. Hãy hoàn tác hoặc chơi lại thế này.":"Nước "+(moves[data.played]||"")+" không hợp lệ. Bàn cờ được giữ nguyên.","error");
-      } else if (data.status>=2) feedback(statuses[data.status]+". Bạn có thể hoàn tác hoặc chọn thế khác.","success");
-      else if (data.status===1) feedback("Chiếu! "+(data.turn===1?"Trắng":"Đen")+" phải đưa vua ra khỏi thế bị chiếu.","error");
-      else feedback(label || "Chọn một quân của bên đến lượt để bắt đầu.","success");
-    } catch (error) {
-      feedback("Không kết nối được bộ luật C. Hãy chạy tests/run_chess_lab.ps1 rồi tải lại trang.","error");
+      if(action==="start") {
+        state.scenario=values.scenario; state.durationMs=data.durationMs; state.resultShown=null;
+        if($("result-dialog").open) $("result-dialog").close();
+      }
+      acceptData(data,true); render();
+      if(data.ended) feedback(description(data)+". Bạn có thể hoàn tác hoặc bắt đầu ván mới.","success");
+      else if(!data.valid) feedback("Nước đi không hợp lệ. Bàn cờ được giữ nguyên; đồng hồ vẫn tiếp tục chạy.","error");
+      else if(data.status===1) feedback("Chiếu! "+sideName(data.turn)+" phải đưa vua ra khỏi thế bị chiếu.","error");
+      else feedback(label||"Chọn một quân của bên đến lượt để bắt đầu.","success");
+    } catch(error) {
+      feedback("Không kết nối được bộ luật C. Hãy chạy tests/run_chess_lab.ps1 rồi thử lại.","error");
       console.error(error);
     } finally { setBusy(false); }
   }
-  function makeMove(move) { return request(state.moves.concat(move),"Đã đi "+move+". Đến lượt "+(state.data.turn===1?"Đen":"Trắng")+"."); }
+  async function pollGame() {
+    if(pollBusy||state.busy||!state.gameId||!state.data||state.data.ended) return;
+    pollBusy=true;
+    const id=state.gameId, revision=state.revision;
+    try {
+      const response=await fetch("/api/game?id="+id,{cache:"no-store"});
+      if(!response.ok) throw new Error("HTTP "+response.status);
+      const data=await response.json();
+      if(id!==state.gameId||revision!==state.revision||state.busy) return;
+      const justEnded=data.ended&&!state.data.ended;
+      acceptData(data,justEnded);
+      if(justEnded) { render(); feedback(description(data)+".","success"); }
+      else renderClocks();
+    } catch(error) {
+      if(id===state.gameId&&revision===state.revision)
+        feedback("Đang mất kết nối. Đợi kết nối lại để xác nhận thời gian và kết quả.","error");
+    } finally { pollBusy=false; }
+  }
+  function startGame(duration,scenario) {
+    return request("start",{scenario:scenario||state.scenario,durationMs:duration,replace:state.gameId||0},"Ván mới đã bắt đầu. Đồng hồ đang chạy theo lượt.");
+  }
+  function startFromSettings() {
+    if(!$("time-minutes").checkValidity()) { $("time-minutes").reportValidity(); return; }
+    const minutes=Number($("time-minutes").value);
+    if(!Number.isFinite(minutes)||minutes<0.1||minutes>180) { feedback("Chọn từ 0,1 đến 180 phút cho mỗi bên.","error"); return; }
+    return startGame(Math.round(minutes*60000),$("scenario").value);
+  }
+  function makeMove(move) {
+    if(!state.data||state.busy) return;
+    if(state.data.ended) { feedback("Ván đã kết thúc. Hãy hoàn tác hoặc bắt đầu ván mới."); return; }
+    return request("move",{id:state.gameId,move:move},"Đã đi "+move+". Đến lượt "+sideName(-state.data.turn)+".");
+  }
   function clickSquare(i) {
-    if (state.busy || !state.data) return;
-    if (state.data.status>=2) { feedback("Ván đã kết thúc. Hãy hoàn tác hoặc chọn thế khác."); return; }
+    if(state.busy||!state.data) return;
+    if(state.data.ended) { feedback("Ván đã kết thúc. Hãy hoàn tác hoặc bắt đầu ván mới."); return; }
     const piece=state.data.board[i];
-    if (sideOf(piece)===state.data.turn) {
+    if(sideOf(piece)===state.data.turn) {
       state.selected=state.selected===i?null:i; renderBoard();
       if(state.selected!==null) feedback("Đã chọn "+ChessPieces.label(piece)+" ở "+squareName(i)+". Chọn ô đến.");
       const focus=$("sq-"+squareName(i)); if(focus) focus.focus();
       return;
     }
-    if (state.selected===null) { feedback("Hãy chọn một quân "+(state.data.turn===1?"Trắng":"Đen")+" trước."); return; }
+    if(state.selected===null) { feedback("Hãy chọn một quân "+sideName(state.data.turn)+" trước."); return; }
     const move=squareName(state.selected)+squareName(i);
-    const options=state.data.legal.filter(function (m) { return m.slice(0,4)===move && m.length===5; });
+    const options=state.data.legal.filter(function (m) { return m.slice(0,4)===move&&m.length===5; });
     if(options.length) { choosePromotion(move,options); return; }
     makeMove(move);
   }
   function choosePromotion(move,options) {
-    pendingPromotion=move;
-    $("promotion-options").replaceChildren();
+    pendingPromotion=move; $("promotion-options").replaceChildren();
     const names={q:"Hậu",r:"Xe",b:"Tượng",n:"Mã"};
     options.forEach(function (m) {
-      const type=m[4]; const button=document.createElement("button");
+      const type=m[4], button=document.createElement("button");
       button.type="button"; button.className="promotion-option"; button.setAttribute("aria-label","Phong "+names[type]);
       button.innerHTML=ChessPieces.render(state.data.turn===1?type.toUpperCase():type);
       const label=document.createElement("span"); label.textContent=names[type]; button.appendChild(label);
-      button.addEventListener("click",function () { const chosen=pendingPromotion+type; pendingPromotion=null; $("promotion-dialog").close(); makeMove(chosen); });
+      button.addEventListener("click",function () {
+        if(!pendingPromotion) return;
+        const chosen=pendingPromotion+type; pendingPromotion=null; $("promotion-dialog").close(); makeMove(chosen);
+      });
       $("promotion-options").appendChild(button);
     });
     $("promotion-dialog").showModal();
@@ -137,20 +215,37 @@
     event.preventDefault();
     const move=$("move-input").value.trim().toLowerCase();
     if(!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(move)) { feedback("Nhập đúng dạng e2e4, hoặc a7a8q khi phong cấp.","error"); return; }
-    if(!state.data || state.busy) return;
+    if(!state.data||state.busy) return;
+    if(state.data.ended) { feedback("Ván đã kết thúc. Hãy hoàn tác hoặc bắt đầu ván mới."); return; }
     if(move.length===4) {
-      const options=state.data.legal.filter(function (m) { return m.slice(0,4)===move && m.length===5; });
+      const options=state.data.legal.filter(function (m) { return m.slice(0,4)===move&&m.length===5; });
       if(options.length) { choosePromotion(move,options); return; }
     }
     makeMove(move); $("move-input").value="";
   });
+  $("game-settings").addEventListener("submit",function (event) { event.preventDefault(); startFromSettings(); });
   $("promotion-cancel").addEventListener("click",function () { pendingPromotion=null; $("promotion-dialog").close(); });
   $("promotion-dialog").addEventListener("cancel",function () { pendingPromotion=null; });
-  $("undo").addEventListener("click",function () { request(state.moves.slice(0,-1),"Đã hoàn tác một nước. Bạn có thể thử nước khác."); });
-  $("reset").addEventListener("click",function () { request([],"Đã đặt lại thế cờ."); });
-  $("scenario").addEventListener("change",function () { state.scenario=$("scenario").value; request([]); });
+  $("result-close").addEventListener("click",function () { $("result-dialog").close(); });
+  $("result-new").addEventListener("click",function () { $("result-dialog").close(); startFromSettings(); });
+  $("undo").addEventListener("click",function () {
+    request("undo",{id:state.gameId},"Đã hoàn tác một nước và khôi phục thời gian đầu lượt đó.");
+  });
+  $("reset").addEventListener("click",function () { startGame(state.durationMs); });
+  $("scenario").addEventListener("change",function () { startGame(state.durationMs,$("scenario").value); });
   $("flip").addEventListener("click",function () { state.flipped=!state.flipped; renderBoard(); });
   $("show-legal").addEventListener("change",renderBoard);
+  document.addEventListener("visibilitychange",function () { if(!document.hidden) pollGame(); });
   $("brand-piece").innerHTML=ChessPieces.render("N");
-  request([]);
+  renderClocks();
+  setInterval(function () {
+    renderClocks();
+    if(state.data&&!state.data.ended) {
+      const elapsed=performance.now()-state.clockMark;
+      const ms=(state.data.turn===1?state.data.whiteMs:state.data.blackMs)-elapsed;
+      if(ms<=0) pollGame();
+    }
+  },100);
+  setInterval(pollGame,500);
+  startGame(1200000,"initial");
 })();

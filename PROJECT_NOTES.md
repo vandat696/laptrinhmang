@@ -93,6 +93,16 @@ Khi một người chơi kết nối tới, server chuyển cho người đó da
 - Kiểm tra tính hợp lệ của nước đi.
 - Server quyết định kết quả của mỗi ván cờ.
 
+### Thời gian ván và hiển thị kết quả
+
+Bổ sung theo yêu cầu người dùng ngày 02/12/2026:
+
+- Mặc định mỗi bên có 20 phút; cho phép chỉnh thời lượng khi thiết lập ván.
+- Chỉ trừ thời gian của bên đến lượt. Bên hết giờ trước bị xử thua.
+- Kết thúc ván hiện popup người thắng; trường hợp hòa hiện kết quả hòa.
+- Bản thử trên minh_work đã có đồng hồ do C quản lý và GUI HTML/JS.
+  Tích hợp vào vòng đời trận trực tuyến vẫn thuộc giai đoạn ghép với game.c.
+
 ### Ghi log và chuyển log
 
 Khi ván cờ kết thúc, chuyển kết quả và file log trận đấu cho cả hai người chơi. Log phải chứa:
@@ -138,7 +148,7 @@ Những mục dưới đây chưa được đề bài quy định cụ thể; c�
 - Điểm ban đầu, việc cho phép điểm âm, cách xếp hạng khi bằng điểm và thời điểm lấy thứ hạng để kiểm tra lời thách đấu.
 - Cách cập nhật danh sách sẵn sàng khi người chơi đăng nhập, đăng xuất, bắt đầu hoặc kết thúc ván.
 - Cách xử lý lời thách đấu đồng thời, hết hạn hoặc khi người được thách đấu không còn sẵn sàng.
-- Cách xử lý mất kết nối, đăng nhập đồng thời, giới hạn thời gian và khả năng kết nối lại.
+- Cách xử lý mất kết nối, đăng nhập đồng thời, chính sách tiếp tục đồng hồ khi mất kết nối và khả năng kết nối lại.
 - Định dạng file log và cách chuyển file cho hai người chơi.
 - Quy mô demo, môi trường chạy, thời hạn và yêu cầu nộp bài bổ sung nếu có.
 

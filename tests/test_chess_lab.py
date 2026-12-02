@@ -159,5 +159,136 @@ class ChessLabTest(unittest.TestCase):
         self.assertIn(b"200 OK",header)
         self.assertEqual(len(json.loads(body)["legal"]),20)
 
+    def game_request(self, action="", **values):
+        from urllib.parse import urlencode
+        path = "/api/game" + ("/" + action if action else "")
+        request = Request(self.base + path + "?" + urlencode(values),
+                          data=b"" if action else None,
+                          method="POST" if action else "GET")
+        with urlopen(request) as response:
+            return json.load(response)
+
+    def test_game_default_and_configured_times(self):
+        default = self.game_request("start")
+        self.assertEqual(default["durationMs"],1200000)
+        self.assertGreater(default["whiteMs"],1199000)
+        self.assertEqual(default["blackMs"],1200000)
+        short = self.game_request("start",durationMs=5000,scenario="initial")
+        self.assertEqual(short["durationMs"],5000)
+        time.sleep(0.06)
+        ticking = self.game_request(id=short["id"])
+        self.assertLess(ticking["whiteMs"],short["whiteMs"])
+        self.assertEqual(ticking["blackMs"],5000)
+        changed = self.game_request("move",id=short["id"],move="e2e4")
+        self.assertTrue(changed["valid"])
+        self.assertEqual(changed["turn"],-1)
+        time.sleep(0.06)
+        black_turn = self.game_request(id=short["id"])
+        self.assertEqual(black_turn["whiteMs"],changed["whiteMs"])
+        self.assertLess(black_turn["blackMs"],changed["blackMs"])
+
+    def test_illegal_move_does_not_reset_clock(self):
+        game = self.game_request("start",durationMs=5000)
+        time.sleep(0.03)
+        first = self.game_request("move",id=game["id"],move="e2e5")
+        self.assertFalse(first["valid"])
+        self.assertEqual(first["played"],0)
+        self.assertLess(first["whiteMs"],game["whiteMs"])
+        time.sleep(0.03)
+        second = self.game_request("move",id=game["id"],move="e2e5")
+        self.assertLess(second["whiteMs"],first["whiteMs"])
+        self.assertEqual(second["blackMs"],5000)
+        self.assertEqual(second["board"],game["board"])
+
+    def test_white_flag_falls_and_late_move_is_rejected(self):
+        game = self.game_request("start",durationMs=1000)
+        time.sleep(1.07)
+        result = self.game_request(id=game["id"])
+        self.assertTrue(result["ended"])
+        self.assertEqual(result["winner"],-1)
+        self.assertEqual(result["reason"],"TIMEOUT")
+        self.assertEqual(result["whiteMs"],0)
+        self.assertEqual(result["blackMs"],1000)
+        late = self.game_request("move",id=game["id"],move="e2e4")
+        self.assertFalse(late["valid"])
+        self.assertEqual(late["error"],"GAME_OVER")
+        self.assertEqual(late["board"],game["board"])
+        self.assertEqual(late["legal"],[])
+
+    def test_black_flag_falls(self):
+        game = self.game_request("start",durationMs=1000)
+        self.assertTrue(self.game_request("move",id=game["id"],move="e2e4")["valid"])
+        time.sleep(1.07)
+        result = self.game_request(id=game["id"])
+        self.assertEqual(result["winner"],1)
+        self.assertEqual(result["reason"],"TIMEOUT")
+        self.assertEqual(result["blackMs"],0)
+        self.assertGreater(result["whiteMs"],0)
+        undo = self.game_request("undo",id=game["id"])
+        self.assertFalse(undo["ended"])
+        self.assertEqual(undo["played"],0)
+        self.assertEqual(undo["turn"],1)
+        self.assertGreater(undo["whiteMs"],900)
+        self.assertEqual(undo["blackMs"],1000)
+
+    def test_mate_does_not_turn_into_timeout(self):
+        game = self.game_request("start",durationMs=1000,scenario="mate")
+        mate = self.game_request("move",id=game["id"],move="g6g7")
+        self.assertEqual(mate["reason"],"CHECKMATE")
+        self.assertEqual(mate["winner"],1)
+        self.assertTrue(mate["ended"])
+        time.sleep(1.07)
+        frozen = self.game_request(id=game["id"])
+        self.assertEqual(frozen["reason"],"CHECKMATE")
+        self.assertEqual(frozen["whiteMs"],mate["whiteMs"])
+        self.assertEqual(frozen["blackMs"],mate["blackMs"])
+
+    def test_undo_restores_position_and_turn_time(self):
+        game = self.game_request("start",durationMs=5000)
+        time.sleep(0.03)
+        white = self.game_request("move",id=game["id"],move="e2e4")
+        time.sleep(0.03)
+        self.game_request("move",id=game["id"],move="e7e5")
+        undo = self.game_request("undo",id=game["id"])
+        self.assertEqual(undo["played"],1)
+        self.assertEqual(undo["board"],white["board"])
+        self.assertEqual(undo["whiteMs"],white["whiteMs"])
+        self.assertGreater(undo["blackMs"],4800)
+        initial = self.game_request("undo",id=game["id"])
+        self.assertEqual(initial["played"],0)
+        self.assertEqual(initial["turn"],1)
+        self.assertGreater(initial["whiteMs"],4800)
+        self.assertEqual(initial["blackMs"],5000)
+        self.assertEqual(initial["board"],game["board"])
+
+    def test_timed_games_are_independent_and_replaceable(self):
+        a = self.game_request("start",durationMs=1000)
+        b = self.game_request("start",durationMs=5000)
+        self.game_request("move",id=a["id"],move="e2e4")
+        self.assertEqual(self.game_request(id=b["id"])["played"],0)
+        replacement = self.game_request("start",durationMs=3000,replace=a["id"])
+        self.assertNotEqual(replacement["id"],a["id"])
+        with self.assertRaises(HTTPError) as error:
+            self.game_request(id=a["id"])
+        self.assertEqual(error.exception.code,404)
+        self.assertEqual(self.game_request(id=b["id"])["durationMs"],5000)
+
+    def test_invalid_clock_settings_and_methods(self):
+        for value in ["0","-1","10800001","bad",""]:
+            with self.subTest(value=value), self.assertRaises(HTTPError) as error:
+                self.game_request("start",durationMs=value)
+            self.assertEqual(error.exception.code,400)
+        with self.assertRaises(HTTPError) as error:
+            urlopen(self.base+"/api/game/start")
+        self.assertEqual(error.exception.code,405)
+        draw = self.game_request("start",scenario="stalemate",durationMs=5000)
+        self.assertTrue(draw["ended"])
+        self.assertEqual(draw["winner"],0)
+        self.assertEqual(draw["reason"],"STALEMATE")
+        time.sleep(0.02)
+        frozen = self.game_request(id=draw["id"])
+        self.assertEqual(frozen["whiteMs"],5000)
+        self.assertEqual(frozen["blackMs"],5000)
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

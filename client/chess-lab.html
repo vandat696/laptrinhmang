@@ -19,6 +19,10 @@
       <div class="heading"><div><p class="eyebrow">GÓC THỰC HÀNH</p><h1 id="page-title">Một bàn cờ. Hai phía.</h1><p class="intro">Chọn quân rồi chọn ô đến. Bạn điều khiển cả Trắng và Đen.</p></div></div>
       <div class="board-card">
         <div class="board-top"><div class="turn-label" id="turn-label" role="status">Đang tải bàn cờ…</div><span class="engine-label">Kiểm tra bằng luật C</span></div>
+        <div class="clock-row" aria-label="Thời gian còn lại">
+          <div id="clock-white-card" class="clock-card"><div class="clock-side"><span class="turn-disc" aria-hidden="true"></span> Trắng</div><span id="clock-white" class="clock-time" role="timer" aria-live="off">20:00</span><span id="clock-white-state" class="clock-state">Chưa bắt đầu</span></div>
+          <div id="clock-black-card" class="clock-card"><div class="clock-side"><span class="turn-disc black" aria-hidden="true"></span> Đen</div><span id="clock-black" class="clock-time" role="timer" aria-live="off">20:00</span><span id="clock-black-state" class="clock-state">Chưa bắt đầu</span></div>
+        </div>
         <div class="board-frame"><div id="board" class="board" role="group" aria-label="Bàn cờ tự chơi" aria-busy="true"></div></div>
         <div class="board-bottom"><span id="position-status">Đang kết nối…</span><label class="toggle"><input id="show-legal" type="checkbox" checked> Gợi ý nước hợp lệ</label></div>
       </div>
@@ -26,7 +30,7 @@
       <p id="feedback" class="feedback" aria-live="polite">Đang tải bộ kiểm tra luật…</p>
     </section>
     <aside class="sidebar">
-      <section class="panel"><h2>Thử một thế cờ</h2><p class="muted">Đi từ bàn đầu hoặc kiểm tra một tình huống cụ thể.</p><label for="scenario">Thế bắt đầu</label><select id="scenario">
+      <section class="panel"><h2>Thiết lập ván</h2><p class="muted">Đi từ bàn đầu hoặc kiểm tra một tình huống cụ thể.</p><label for="scenario">Thế bắt đầu</label><select id="scenario">
         <option value="initial">Bàn cờ ban đầu</option>
         <option value="castle">Nhập thành hai phía</option>
         <option value="enpassant">Bắt tốt qua đường</option>
@@ -36,6 +40,7 @@
         <option value="stalemate">Hết nước đi, không bị chiếu</option>
         <option value="seventyfive">Giới hạn 75 nước</option>
       </select><p class="scenario-hint" id="scenario-hint"></p>
+      <form id="game-settings"><label for="time-minutes">Phút cho mỗi bên</label><div class="time-setting"><input id="time-minutes" name="minutes" type="number" min="0.1" max="180" step="0.1" value="20" required aria-describedby="time-help"><span>phút / bên</span></div><p class="muted" id="time-help">Đổi thời gian, rồi bắt đầu ván mới. Bên hết giờ trước sẽ thua.</p><button id="start-game" type="submit" class="button button-primary">Bắt đầu ván mới</button></form>
       </section>
       <section class="panel"><h2>Nhập nước đi</h2><form id="move-form"><label for="move-input">Tọa độ ô đi và ô đến</label><div class="move-entry"><input id="move-input" name="move" maxlength="5" placeholder="e2e4" spellcheck="false" autocomplete="off" aria-describedby="move-help"><button id="move-submit" class="button button-primary" type="submit">Đi</button></div><p class="muted" id="move-help">Ví dụ e2e4; phong cấp a7a8q. Nhập nước sai để kiểm tra việc từ chối.</p></form></section>
       <section class="panel history-panel"><div class="panel-heading"><h2>Lịch sử nước đi</h2><span id="move-count" class="count">0 nước</span></div><ol id="history" class="history"><li class="empty">Chưa có nước đi.</li></ol></section>
@@ -43,6 +48,7 @@
     </aside>
   </main>
   <dialog id="promotion-dialog" aria-labelledby="promotion-title"><h2 id="promotion-title">Chọn quân phong cấp</h2><p class="muted">Bạn muốn đổi tốt thành quân nào?</p><div id="promotion-options" class="promotion-options"></div><button id="promotion-cancel" class="button">Hủy</button></dialog>
+  <dialog id="result-dialog" class="result-dialog" aria-labelledby="result-title" aria-describedby="result-reason"><div id="result-symbol" class="result-symbol" aria-hidden="true"></div><h2 id="result-title">Ván đã kết thúc</h2><p id="result-reason"></p><p id="result-times" class="muted"></p><div class="result-actions"><button id="result-close" class="button">Xem lại bàn cờ</button><button id="result-new" class="button button-primary">Ván mới</button></div></dialog>
   <noscript><p class="feedback error">Hãy bật JavaScript để sử dụng bàn cờ.</p></noscript>
 </body>
 </html>

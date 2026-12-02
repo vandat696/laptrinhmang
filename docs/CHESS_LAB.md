@@ -32,7 +32,7 @@ sh tests/run_chess_lab.sh
 - Chọn quân bên đến lượt, rồi chọn ô đến; chấm tròn gợi ý nước hợp lệ.
 - Bạn điều khiển cả hai phía, không có AI.
 - Nhập trực tiếp e2e4 để đi; thử e2e5 ở bàn đầu để kiểm tra từ chối.
-- Hoàn tác quay về thế trước, gồm quyền nhập thành và bắt tốt qua đường.
+- Hoàn tác quay về thế trước, gồm quyền nhập thành, bắt tốt qua đường và thời gian ở đầu lượt bị hoàn tác.
 - Đảo bàn chỉ đổi góc nhìn, không thay đổi thế cờ.
 - Chơi lại thế này xóa lịch sử và tải lại thế đang chọn.
 - Phong cấp: chọn quân trong hộp thoại, hoặc nhập a7a8q/r/b/n.
@@ -66,11 +66,19 @@ trong mục “Trang này kiểm tra những gì?” trên giao diện.
 - tests/test_chess_lab.py: test HTTP với một C process riêng được tự dừng.
 - tests/chess_lab_browser.cjs: test tương tác trên Edge headless.
 
-API thử dùng GET /api/state?scenario=initial&moves=e2e4,e7e5.
-Mỗi yêu cầu dựng lại thế từ mẫu và lịch sử, trả bàn cờ, lượt, nước hợp lệ,
-số nước đã nhận và trạng thái kết thúc. Một nước sai bị từ chối, giữ nguyên
-thế hợp lệ ngay trước đó. Các trang khác không thể làm thay đổi lịch sử
-của tab hiện tại.
+API thử luật cũ GET /api/state?scenario=initial&moves=e2e4,e7e5 vẫn được giữ
+cho kiểm thử không trạng thái. Trang tự chơi chuyển sang API phiên ván có giờ:
+
+- POST /api/game/start?scenario=initial&durationMs=1200000 tạo ván.
+- GET /api/game?id=ID lấy thế cờ, giờ còn lại và kết quả.
+- POST /api/game/move?id=ID&move=e2e4 gửi nước đi.
+- POST /api/game/undo?id=ID hoàn tác nước đi và thời gian đầu lượt.
+- start có thể nhận replace=ID để thay ván cũ của cùng tab.
+
+C giữ thế cờ, lịch sử và cả hai đồng hồ trong RAM. Mỗi tab có một ID ván
+riêng; không lưu qua tải lại trang hay khởi động lại server. Harness giới
+hạn 64 phiên; nếu đầy có thể tái dùng phiên đã kết thúc. Đây là endpoint
+cục bộ không có xác thực, chưa dùng để tổ chức ván trực tuyến.
 
 Đây là HTTP harness riêng cho thử luật, chưa triển khai giao thức
 WebSocket của ứng dụng trực tuyến. Socket server của Đạt và quản lý trận
@@ -81,7 +89,7 @@ của Duy vẫn giữ nguyên để nhóm tích hợp theo kế hoạch.
 Đã kiểm chứng trên Windows, GCC 13.2.0 và Microsoft Edge:
 
 - Test C hiện có: 333.573 lượt kiểm tra qua.
-- 11 bài test tích hợp HTTP qua, gồm UTF-8/tài nguyên, nước sai,
+- 19 bài test tích hợp HTTP qua, gồm thời gian/kết quả, phiên ván, UTF-8/tài nguyên, nước sai,
   các nước đặc biệt, kết thúc và header HTTP nhận thiếu.
 - Test trình duyệt qua: bấm đi quân, gợi ý, hoàn tác/reset/đảo bàn,
   từ chối nước sai, nhập thành, bắt tốt qua đường, hộp chọn phong cấp,
@@ -109,3 +117,35 @@ INVALID_SOCKET trên Windows. Trace này được xem là giới hạn cần ki�
 của mô hình fd khi phân tích Winsock, chưa dùng để kết luận tài nguyên
 socket đã được kiểm chứng. Các đường thoát của harness đã đóng socket
 được tạo và cân bằng WSACleanup sau khi khởi tạo thành công.
+
+
+## Đồng hồ và popup kết quả
+
+- Mặc định 20 phút cho mỗi bên. Đồng hồ của bên đến lượt bắt đầu khi ván
+  được tạo; không đợi nước đầu tiên.
+- Trong “Thiết lập ván”, đổi “Phút cho mỗi bên” rồi bấm “Bắt đầu ván mới”.
+  Chấp nhận 0.1–180 phút, bước 0.1; 0.1 phút = 6 giây để thử hết giờ nhanh.
+- Chỉ đồng hồ bên đến lượt chạy. C chuyển lượt và chuyển đồng hồ sau
+  một nước hợp lệ; nước sai không đổi lượt và không hoàn lại thời gian.
+- Chọn quân phong cấp, đổi góc nhìn, đóng popup và chuyển tab không tạm
+  dừng đồng hồ. C dùng GetTickCount64 trên Windows / CLOCK_MONOTONIC trên POSIX;
+  JavaScript nội suy số hiển thị và hỏi lại trạng thái server.
+- Bên đang đi hết giờ bị xử thua theo yêu cầu. C giữ kết quả và từ chối nước
+  đi đến sau hạn; quy tắc này áp dụng trực tiếp cho bản thử, chưa thêm
+  ngoại lệ về khả năng chiếu hết của đối thủ khi hết giờ.
+- Chiếu hết, hòa hoặc hết giờ dừng cả hai đồng hồ và mở popup kết quả.
+  Popup có “Xem lại bàn cờ” và “Ván mới”; đóng popup không mở lại liên tục.
+- Hoàn tác của bàn thử khôi phục hai đồng hồ ở đầu lượt bị hoàn tác,
+  bỏ kết quả kết thúc nếu thế trước đó còn chơi được. Đây là công cụ
+  thực hành, không phải chính sách hoàn tác cho thi đấu trực tuyến.
+- Đổi thế mẫu hoặc “Chơi lại thế này” tạo ván mới với thời lượng đang áp dụng.
+  Thay số trong ô thiết lập chỉ có hiệu lực sau khi bấm “Bắt đầu ván mới”.
+
+Kiểm thử đồng hồ qua Edge, dùng hạn thật 6 giây, không sửa giả đồng hồ:
+
+```powershell
+node tests/chess_lab_clock_browser.cjs
+```
+
+Đã kiểm cả hai bên hết giờ, hết giờ khi đang phong cấp, popup thắng/hoà,
+nút ván mới, hoàn tác rồi chiếu hết lại cùng thế, chỉnh thời lượng và bố cục desktop/mobile.

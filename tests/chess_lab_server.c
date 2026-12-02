@@ -1,9 +1,11 @@
 /* Local C HTTP harness for server/chess.c; not the team's production server.
- * Each request replays preset + history, so tabs remain independent. */
+ * /api/state is the stateless rule fixture; /api/game owns timed per-tab
+ * sessions in memory. No authentication, scoring or online matchmaking. */
 #ifdef _WIN32
 #define WIN32_LEAN_AND_MEAN
 #include <winsock2.h>
 #include <ws2tcpip.h>
+#include <windows.h>
 typedef SOCKET LabSocket;
 #define LAB_INVALID INVALID_SOCKET
 #define lab_close closesocket
@@ -15,6 +17,7 @@ typedef SOCKET LabSocket;
 #include <arpa/inet.h>
 #include <unistd.h>
 #include <signal.h>
+#include <time.h>
 typedef int LabSocket;
 #define LAB_INVALID (-1)
 #define lab_close close
@@ -27,7 +30,7 @@ typedef int LabSocket;
 #include <stdarg.h>
 #include <limits.h>
 #define REQUEST_SIZE 16384
-#define JSON_SIZE 8192
+#define JSON_SIZE 16384
 #define MAX_PLIES 1024
 static int append(char *out,size_t cap,size_t *used,const char *format,...)
 {
@@ -57,7 +60,8 @@ static void respond(LabSocket sock,int code,const char *type,const char *body,si
 {
     char header[512];
     const char *reason=code==200?"OK":code==400?"Bad Request":code==404?"Not Found":
-        code==405?"Method Not Allowed":code==431?"Request Header Fields Too Large":"Internal Server Error";
+        code==405?"Method Not Allowed":code==431?"Request Header Fields Too Large":
+        code==503?"Service Unavailable":"Internal Server Error";
     int n=snprintf(header,sizeof(header),"HTTP/1.1 %d %s\r\nContent-Type: %s\r\n"
         "Content-Length: %lu\r\nCache-Control: no-store\r\nX-Content-Type-Options: nosniff\r\n"
         "Connection: close\r\n\r\n",code,reason,type,(unsigned long)length);
@@ -139,6 +143,228 @@ static int state_json(const char *scenario,char *history,char *out,size_t capaci
     }
     return append(out,capacity,&used,"]}");
 }
+
+/* Timed local games. The monotonic server clock is authoritative. */
+#define LAB_MAX_GAMES 64
+#define LAB_MIN_TIME_MS UINT64_C(1000)
+#define LAB_MAX_TIME_MS UINT64_C(10800000)
+typedef struct {
+    uint64_t id, duration_ms, remaining[2], turn_started, touched;
+    ChessPosition board;
+    char scenario[32], moves[MAX_PLIES][6];
+    uint64_t before_move[MAX_PLIES][2];
+    size_t played;
+    int ended, winner;
+    const char *reason;
+} LabGame;
+static LabGame lab_games[LAB_MAX_GAMES];
+static uint64_t next_game_id=1;
+
+static uint64_t monotonic_ms(void)
+{
+#ifdef _WIN32
+    return (uint64_t)GetTickCount64();
+#else
+    struct timespec now;
+    if(clock_gettime(CLOCK_MONOTONIC,&now)!=0) {
+        fputs("Monotonic clock unavailable\n",stderr); exit(1);
+    }
+    return (uint64_t)now.tv_sec*1000+(uint64_t)now.tv_nsec/1000000;
+#endif
+}
+static size_t side_index(int side) { return side==CHESS_WHITE?0u:1u; }
+static uint64_t elapsed_ms(uint64_t now,uint64_t start) { return now>=start?now-start:0; }
+static void finish_from_board(LabGame *game)
+{
+    ChessStatus status=chess_status(&game->board);
+    game->ended=status!=CHESS_PLAYING && status!=CHESS_CHECK;
+    game->winner=status==CHESS_WHITE_WINS?CHESS_WHITE:
+        status==CHESS_BLACK_WINS?CHESS_BLACK:0;
+    game->reason=status==CHESS_WHITE_WINS || status==CHESS_BLACK_WINS?"CHECKMATE":
+        status==CHESS_DRAW_STALEMATE?"STALEMATE":status==CHESS_DRAW_MATERIAL?"MATERIAL":
+        status==CHESS_DRAW_75_MOVES?"SEVENTYFIVE":"";
+}
+static void expire_game(LabGame *game,uint64_t now)
+{
+    size_t active=side_index(game->board.turn);
+    if(!game->ended && elapsed_ms(now,game->turn_started)>=game->remaining[active]) {
+        game->remaining[active]=0;
+        game->ended=1; game->winner=-game->board.turn; game->reason="TIMEOUT";
+    }
+}
+static LabGame *find_game(uint64_t id)
+{
+    size_t i;
+    for(i=0;i<LAB_MAX_GAMES;++i) if(lab_games[i].id==id && id) return &lab_games[i];
+    return NULL;
+}
+static LabGame *start_game(const char *scenario,uint64_t duration,uint64_t replace_id,uint64_t now)
+{
+    size_t i;
+    ChessPosition board;
+    LabGame *game=find_game(replace_id);
+    if(!preset(scenario,&board) || duration<LAB_MIN_TIME_MS || duration>LAB_MAX_TIME_MS ||
+        !next_game_id) return NULL;
+    if(!game) {
+        for(i=0;i<LAB_MAX_GAMES;++i) {
+            if(!lab_games[i].id) { game=&lab_games[i]; break; }
+        }
+    }
+    if(!game) {
+        for(i=0;i<LAB_MAX_GAMES;++i) {
+            expire_game(&lab_games[i],now);
+            if(lab_games[i].ended && (!game || lab_games[i].touched<game->touched))
+                game=&lab_games[i];
+        }
+    }
+    if(!game) return NULL;
+    memset(game,0,sizeof(*game));
+    game->id=next_game_id++; game->duration_ms=duration;
+    game->remaining[0]=game->remaining[1]=duration;
+    game->turn_started=game->touched=now; game->board=board;
+    (void)snprintf(game->scenario,sizeof(game->scenario),"%s",scenario);
+    finish_from_board(game);
+    return game;
+}
+static const char *timed_move(LabGame *game,const char *text,uint64_t now)
+{
+    ChessMove move; ChessPosition next;
+    size_t active=side_index(game->board.turn);
+    expire_game(game,now);
+    if(game->ended) return "GAME_OVER";
+    if(game->played>=MAX_PLIES) return "HISTORY_LIMIT";
+    next=game->board;
+    if(!chess_parse_move(text,&move) || !chess_play(&next,move)) return "ILLEGAL_MOVE";
+    /* Undo restores the time available at the START of the reverted turn. */
+    game->before_move[game->played][0]=game->remaining[0];
+    game->before_move[game->played][1]=game->remaining[1];
+    game->remaining[active]-=elapsed_ms(now,game->turn_started);
+    (void)snprintf(game->moves[game->played],sizeof(game->moves[0]),"%s",text);
+    ++game->played; game->board=next; game->turn_started=now;
+    finish_from_board(game);
+    return "";
+}
+static const char *undo_game(LabGame *game,uint64_t now)
+{
+    size_t i;
+    ChessPosition board;
+    if(!game->played) { expire_game(game,now); return "NO_MOVES"; }
+    if(!preset(game->scenario,&board)) return "INVALID_STATE";
+    for(i=0;i+1<game->played;++i) {
+        ChessMove move;
+        if(!chess_parse_move(game->moves[i],&move) || !chess_play(&board,move)) return "INVALID_STATE";
+    }
+    --game->played; game->board=board;
+    game->remaining[0]=game->before_move[game->played][0];
+    game->remaining[1]=game->before_move[game->played][1];
+    game->turn_started=now;
+    finish_from_board(game);
+    return "";
+}
+static int game_json(LabGame *game,const char *error,uint64_t now,char *out,size_t cap)
+{
+    size_t i,n,used=0;
+    int check_square=-1;
+    uint64_t remaining[2]={game->remaining[0],game->remaining[1]};
+    ChessMove legal[256];
+    ChessStatus status;
+    expire_game(game,now); game->touched=now; status=chess_status(&game->board);
+    if(!game->ended) remaining[side_index(game->board.turn)]-=
+        elapsed_ms(now,game->turn_started);
+    else {
+        remaining[0]=game->remaining[0]; remaining[1]=game->remaining[1];
+    }
+    if(chess_in_check(&game->board,game->board.turn)) {
+        for(i=0;i<64;++i) if(game->board.board[i]==(game->board.turn==1?'K':'k'))
+            check_square=(int)i;
+    }
+    if(!append(out,cap,&used,"{\"id\":%llu,\"valid\":%s,\"error\":\"%s\",\"played\":%lu,"
+        "\"turn\":%d,\"startTurn\":%d,\"status\":%d,\"checkSquare\":%d,"
+        "\"halfmove\":%u,\"ended\":%s,\"winner\":%d,\"reason\":\"%s\","
+        "\"durationMs\":%llu,\"whiteMs\":%llu,\"blackMs\":%llu,\"board\":\"",
+        (unsigned long long)game->id,*error?"false":"true",error,(unsigned long)game->played,
+        game->board.turn,strcmp(game->scenario,"stalemate")==0?-1:1,(int)status,check_square,
+        game->board.halfmove,game->ended?"true":"false",game->winner,game->reason,
+        (unsigned long long)game->duration_ms,(unsigned long long)remaining[0],
+        (unsigned long long)remaining[1])) return 0;
+    for(i=0;i<64;++i) if(!append(out,cap,&used,"%c",game->board.board[i])) return 0;
+    if(!append(out,cap,&used,"\",\"moves\":[")) return 0;
+    for(i=0;i<game->played;++i)
+        if(!append(out,cap,&used,"%s\"%s\"",i?",":"",game->moves[i])) return 0;
+    if(!append(out,cap,&used,"],\"legal\":[")) return 0;
+    n=game->ended?0:chess_legal_moves(&game->board,legal,256);
+    if(n>256) return 0;
+    for(i=0;i<n;++i) {
+        ChessMove m=legal[i];
+        if(!append(out,cap,&used,"%s\"%c%c%c%c",i?",":"",
+            'a'+m.from%8,'1'+m.from/8,'a'+m.to%8,'1'+m.to/8)) return 0;
+        if(m.promotion && !append(out,cap,&used,"%c",m.promotion)) return 0;
+        if(!append(out,cap,&used,"\"")) return 0;
+    }
+    return append(out,cap,&used,"]}");
+}
+/* Query values are bounded ASCII identifiers/numbers/UCI; no URL decoding needed. */
+static int query_value(const char *query,const char *key,char *out,size_t capacity)
+{
+    size_t key_length=strlen(key);
+    const char *p=query;
+    while(p && *p) {
+        const char *end=strchr(p,'&');
+        size_t length=end?(size_t)(end-p):strlen(p);
+        if(length>key_length && p[key_length]=='=' && strncmp(p,key,key_length)==0) {
+            size_t value_length=length-key_length-1;
+            if(value_length>=capacity) return -1;
+            memcpy(out,p+key_length+1,value_length); out[value_length]='\0'; return 1;
+        }
+        p=end?end+1:NULL;
+    }
+    return 0;
+}
+static int unsigned_value(const char *text,uint64_t *out)
+{
+    char *end;
+    unsigned long long value;
+    if(!*text || *text<'0' || *text>'9') return 0;
+    errno=0; value=strtoull(text,&end,10);
+    if(errno || *end) return 0;
+    *out=(uint64_t)value; return 1;
+}
+static void timed_api(LabSocket sock,const char *action,const char *query)
+{
+    char id_text[32]="0",duration_text[32]="1200000",replace_text[32]="0";
+    char scenario[32]="initial",move[8]="",json[JSON_SIZE];
+    uint64_t id,duration,replace_id,now=monotonic_ms();
+    LabGame *game;
+    const char *error="";
+    if(query_value(query,"id",id_text,sizeof(id_text))<0 ||
+        query_value(query,"durationMs",duration_text,sizeof(duration_text))<0 ||
+        query_value(query,"replace",replace_text,sizeof(replace_text))<0 ||
+        query_value(query,"scenario",scenario,sizeof(scenario))<0 ||
+        query_value(query,"move",move,sizeof(move))<0 ||
+        !unsigned_value(id_text,&id) || !unsigned_value(duration_text,&duration) ||
+        !unsigned_value(replace_text,&replace_id)) {
+        text_error(sock,400,"Invalid game parameters"); return;
+    }
+    if(strcmp(action,"start")==0) {
+        ChessPosition check;
+        if(duration<LAB_MIN_TIME_MS || duration>LAB_MAX_TIME_MS || !preset(scenario,&check)) {
+            text_error(sock,400,"Invalid duration or scenario"); return;
+        }
+        game=start_game(scenario,duration,replace_id,now);
+        if(!game) { text_error(sock,503,"Too many active test games"); return; }
+    } else {
+        game=find_game(id);
+        if(!game) { text_error(sock,404,"Game not found; start a new game"); return; }
+        if(strcmp(action,"move")==0) error=timed_move(game,move,now);
+        else if(strcmp(action,"undo")==0) error=undo_game(game,now);
+        else expire_game(game,now);
+    }
+    if(!game_json(game,error,now,json,sizeof(json))) {
+        text_error(sock,500,"Game response too large"); return;
+    }
+    respond(sock,200,"application/json; charset=utf-8",json,strlen(json));
+}
+
 static void api(LabSocket sock,char *query)
 {
     const char *scenario="initial"; char *history=NULL,*parameter=query;
@@ -204,6 +430,20 @@ static void handle(LabSocket sock)
     if(sscanf(request,"%7s %8191s %15s",method,target,version)!=3 ||
        (strcmp(version,"HTTP/1.1") && strcmp(version,"HTTP/1.0"))) {
         text_error(sock,400,"Invalid HTTP request"); return;
+    }
+    if(strncmp(target,"/api/game",9)==0 && (target[9]=='/' || target[9]=='?' || target[9]=='\0')) {
+        char *query=strchr(target,'?');
+        const char *action;
+        if(query) *query++='\0';
+        action=strcmp(target,"/api/game/start")==0?"start":
+            strcmp(target,"/api/game/move")==0?"move":
+            strcmp(target,"/api/game/undo")==0?"undo":
+            strcmp(target,"/api/game")==0?"state":NULL;
+        if(!action) { text_error(sock,404,"Unknown game action"); return; }
+        if(strcmp(method,strcmp(action,"state")==0?"GET":"POST")) {
+            text_error(sock,405,"Wrong method for game action"); return;
+        }
+        timed_api(sock,action,query); return;
     }
     if(strcmp(method,"GET")) { text_error(sock,405,"Only GET is supported"); return; }
     if(strncmp(target,"/api/state?",11)==0) api(sock,target+11);
