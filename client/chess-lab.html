@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>Tự chơi &amp; kiểm tra luật cờ</title>
+  <link rel="stylesheet" href="/chess-lab.css">
+  <script src="/pieces.js" defer></script>
+  <script src="/chess-lab.js" defer></script>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" id="brand-piece" aria-hidden="true"></span><div><strong>Bàn cờ thử luật</strong><span>Tự chơi cả hai bên</span></div></div>
+    <a href="/preview">Xem giao diện tổng quan</a>
+  </header>
+  <main class="workspace">
+    <section class="play-area" aria-labelledby="page-title">
+      <div class="heading"><div><p class="eyebrow">GÓC THỰC HÀNH</p><h1 id="page-title">Một bàn cờ. Hai phía.</h1><p class="intro">Chọn quân rồi chọn ô đến. Bạn điều khiển cả Trắng và Đen.</p></div></div>
+      <div class="board-card">
+        <div class="board-top"><div class="turn-label" id="turn-label" role="status">Đang tải bàn cờ…</div><span class="engine-label">Kiểm tra bằng luật C</span></div>
+        <div class="board-frame"><div id="board" class="board" role="group" aria-label="Bàn cờ tự chơi" aria-busy="true"></div></div>
+        <div class="board-bottom"><span id="position-status">Đang kết nối…</span><label class="toggle"><input id="show-legal" type="checkbox" checked> Gợi ý nước hợp lệ</label></div>
+      </div>
+      <div class="toolbar"><button id="undo" class="button" disabled>Hoàn tác</button><button id="flip" class="button">Đảo bàn cờ</button><button id="reset" class="button button-primary">Chơi lại thế này</button></div>
+      <p id="feedback" class="feedback" aria-live="polite">Đang tải bộ kiểm tra luật…</p>
+    </section>
+    <aside class="sidebar">
+      <section class="panel"><h2>Thử một thế cờ</h2><p class="muted">Đi từ bàn đầu hoặc kiểm tra một tình huống cụ thể.</p><label for="scenario">Thế bắt đầu</label><select id="scenario">
+        <option value="initial">Bàn cờ ban đầu</option>
+        <option value="castle">Nhập thành hai phía</option>
+        <option value="enpassant">Bắt tốt qua đường</option>
+        <option value="promotion">Phong cấp</option>
+        <option value="pin">Quân bị ghim, bảo vệ vua</option>
+        <option value="mate">Chiếu hết trong một nước</option>
+        <option value="stalemate">Hết nước đi, không bị chiếu</option>
+        <option value="seventyfive">Giới hạn 75 nước</option>
+      </select><p class="scenario-hint" id="scenario-hint"></p>
+      </section>
+      <section class="panel"><h2>Nhập nước đi</h2><form id="move-form"><label for="move-input">Tọa độ ô đi và ô đến</label><div class="move-entry"><input id="move-input" name="move" maxlength="5" placeholder="e2e4" spellcheck="false" autocomplete="off" aria-describedby="move-help"><button id="move-submit" class="button button-primary" type="submit">Đi</button></div><p class="muted" id="move-help">Ví dụ e2e4; phong cấp a7a8q. Nhập nước sai để kiểm tra việc từ chối.</p></form></section>
+      <section class="panel history-panel"><div class="panel-heading"><h2>Lịch sử nước đi</h2><span id="move-count" class="count">0 nước</span></div><ol id="history" class="history"><li class="empty">Chưa có nước đi.</li></ol></section>
+      <details class="panel scope"><summary>Trang này kiểm tra những gì?</summary><p>Di chuyển quân, lượt đi, an toàn vua, nhập thành, bắt tốt qua đường, phong cấp, chiếu hết và hòa do hết nước đi.</p><p>Có một số mẫu thiếu vật chất và giới hạn 75 nước. Hòa do lặp thế, yêu cầu hòa 50 nước và mọi thế chết phức tạp chưa được bao phủ.</p><p>Đây là bàn thử luật riêng, không phải ván trực tuyến có tài khoản hay tính điểm.</p></details>
+    </aside>
+  </main>
+  <dialog id="promotion-dialog" aria-labelledby="promotion-title"><h2 id="promotion-title">Chọn quân phong cấp</h2><p class="muted">Bạn muốn đổi tốt thành quân nào?</p><div id="promotion-options" class="promotion-options"></div><button id="promotion-cancel" class="button">Hủy</button></dialog>
+  <noscript><p class="feedback error">Hãy bật JavaScript để sử dụng bàn cờ.</p></noscript>
+</body>
+</html>

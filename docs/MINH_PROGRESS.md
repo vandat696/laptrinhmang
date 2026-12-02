@@ -159,6 +159,8 @@ một lần kiểm thử sanitizer thành công. Chưa kiểm chứng trên Linu
 4. `phase-4: kiem-thu-C-doc-lap`
 5. `phase-5: tai-lieu-ban-giao-Minh`
 6. `phase-6: chot-server-C-va-giao-dien-web`
+7. `phase-7: sua-font-va-quan-co-SVG`
+8. `phase-8: ban-tu-choi-kiem-tra-luat-C`
 
 ## Kế hoạch tiếp theo với frontend HTML/JavaScript
 
@@ -177,3 +179,10 @@ WebSocket và schema thông điệp vẫn cần nhóm thống nhất; chưa có 
 server/network.c thuộc Đạt xử lý HTTP/WebSocket thật; Minh dùng server thử để phát triển trước.
 Minh tiếp tục sở hữu server/chess.c và server/lobby.c. JavaScript gửi thao tác và hiển thị kết quả server xác nhận.
 Bản HTML trong output giữ vai trò mẫu bố cục, chưa phải ứng dụng chơi cờ.
+
+## Bổ sung bàn tự chơi thử luật
+
+Đã sửa UTF-8/phông chữ và thay quân bằng SVG.
+Đã thêm trang HTML/JS tự đi hai bên, gọi trực tiếp luật C qua HTTP server cục bộ trong tests.
+Hướng dẫn và phạm vi: [Bàn thử luật C](CHESS_LAB.md).
+Trang chưa phải ván trực tuyến với tài khoản, điểm hay log.
