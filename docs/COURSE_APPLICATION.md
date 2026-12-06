@@ -14,15 +14,15 @@ Các lựa chọn kiến trúc bên dưới là đề xuất để thảo luận
 
 Các số slide dưới đây tính theo thứ tự trong file, bắt đầu từ 1.
 
-| Tài liệu | Số slide | Kiến thức liên quan |
-| --- | ---: | --- |
-| [Chapter 1](<C:/Users/vatme/Desktop/Tài liệu đại học/lập trình mạng/Chapter 1.pptx>) | 30 | Mô hình mạng, TCP/IP, TCP/UDP, client/server, socket |
-| [Chapter 2](<C:/Users/vatme/Desktop/Tài liệu đại học/lập trình mạng/Chapter 2.pptx>) | 45 | Lập trình UNIX C/C++, biên dịch, con trỏ, bộ nhớ, chuỗi, file, tiến trình, ví dụ project |
-| [Chapter 3](<C:/Users/vatme/Desktop/Tài liệu đại học/lập trình mạng/Chapter 3.pptx>) | 33 | Socket API, địa chỉ IPv4/IPv6, port, chuyển đổi địa chỉ, byte order |
-| [Chapter 4](<C:/Users/vatme/Desktop/Tài liệu đại học/lập trình mạng/Chapter 4.pptx>) | 36 | TCP client/server, UDP, broadcast, định dạng thông điệp và truyền file |
-| [Chapter 5](<C:/Users/vatme/Desktop/Tài liệu đại học/lập trình mạng/Chapter 5.pptx>) | 29 | Server đa tiến trình, fork, signal, SIGCHLD, wait/waitpid |
-| [Chapter 6](<C:/Users/vatme/Desktop/Tài liệu đại học/lập trình mạng/Chapter 6.pptx>) | 21 | pthread, dữ liệu dùng chung, mutex, server đa luồng, truyền file |
-| [Chapter 7](<C:/Users/vatme/Desktop/Tài liệu đại học/lập trình mạng/Chapter 7.pptx>) | 20 | Các mô hình I/O, select/poll, fd_set, kết hợp thread và select |
+| Tài liệu                                                                             | Số slide | Kiến thức liên quan                                                                      |
+| ------------------------------------------------------------------------------------ | -------: | ---------------------------------------------------------------------------------------- |
+| [Chapter 1](<C:/Users/vatme/Desktop/Tài liệu đại học/lập trình mạng/Chapter 1.pptx>) |       30 | Mô hình mạng, TCP/IP, TCP/UDP, client/server, socket                                     |
+| [Chapter 2](<C:/Users/vatme/Desktop/Tài liệu đại học/lập trình mạng/Chapter 2.pptx>) |       45 | Lập trình UNIX C/C++, biên dịch, con trỏ, bộ nhớ, chuỗi, file, tiến trình, ví dụ project |
+| [Chapter 3](<C:/Users/vatme/Desktop/Tài liệu đại học/lập trình mạng/Chapter 3.pptx>) |       33 | Socket API, địa chỉ IPv4/IPv6, port, chuyển đổi địa chỉ, byte order                      |
+| [Chapter 4](<C:/Users/vatme/Desktop/Tài liệu đại học/lập trình mạng/Chapter 4.pptx>) |       36 | TCP client/server, UDP, broadcast, định dạng thông điệp và truyền file                   |
+| [Chapter 5](<C:/Users/vatme/Desktop/Tài liệu đại học/lập trình mạng/Chapter 5.pptx>) |       29 | Server đa tiến trình, fork, signal, SIGCHLD, wait/waitpid                                |
+| [Chapter 6](<C:/Users/vatme/Desktop/Tài liệu đại học/lập trình mạng/Chapter 6.pptx>) |       21 | pthread, dữ liệu dùng chung, mutex, server đa luồng, truyền file                         |
+| [Chapter 7](<C:/Users/vatme/Desktop/Tài liệu đại học/lập trình mạng/Chapter 7.pptx>) |       20 | Các mô hình I/O, select/poll, fd_set, kết hợp thread và select                           |
 
 ## Cách vận dụng từng chương
 
@@ -107,21 +107,21 @@ Các giá trị giới hạn descriptor và chi tiết API cần được kiểm
 
 Các kiến thức trong slide là nền tảng lập trình. Logic tài khoản, xếp hạng, lời mời và luật cờ vẫn cần được thiết kế riêng cho project.
 
-| Tiêu chí | Điểm | Kiến thức vận dụng | Nội dung cần thể hiện trong project |
-| --- | ---: | --- | --- |
-| Xử lý truyền dòng | 1 | Chapter 3–4: byte stream, send/recv, định dạng dữ liệu | Đóng khung, nhận thiếu/gộp, gửi thiếu, bộ đệm từng kết nối |
-| Cơ chế vào/ra socket trên server | 2 | Chapter 4–7: TCP server, fork, pthread, select | Chọn và giải thích mô hình phục vụ nhiều client; xử lý lỗi và đóng kết nối |
-| Đăng ký và quản lý tài khoản | 2 | Chapter 2: chuỗi, bộ nhớ, file; Chapter 4: giao thức | Lệnh đăng ký, kiểm tra dữ liệu, lưu tài khoản; đồng bộ nếu có truy cập song song |
-| Đăng nhập và quản lý phiên | 2 | Chapter 2–4: dữ liệu, kết nối, giao thức | Gắn kết nối với người chơi đã xác thực, theo dõi trạng thái phiên |
-| Danh sách người chơi sẵn sàng | 2 | Chapter 1: client/server; Chapter 2: danh sách; Chapter 6 hoặc 7: phối hợp truy cập | Lọc online và chưa trong trận, gửi danh sách cho client |
-| Chuyển lời thách đấu | 2 | Chapter 2: xử lý dữ liệu; Chapter 4: gửi/nhận; Chapter 6 hoặc 7: quản lý trạng thái | Kiểm tra chênh lệch tối đa 10 bậc và chuyển tới đúng người |
-| Từ chối hoặc nhận lời | 1 | Chapter 4: giao thức; Chapter 6 hoặc 7: quản lý trạng thái | Theo dõi lời mời, xác nhận khả năng tham gia và tạo trận hợp lệ |
-| Chuyển thông tin nước đi | 2 | Chapter 3–4: TCP hai chiều, send/recv | Xác định trận và người gửi, chuyển nước đi được chấp nhận tới hai bên |
-| Kiểm tra nước đi hợp lệ | 1 | Chapter 2: lập trình và dữ liệu | Module luật cờ vua bằng C, chạy trên server |
-| Xác định kết quả ván cờ | 1 | Chapter 2: xử lý trạng thái; Chapter 6 hoặc 7: phối hợp truy cập | Xác định kết thúc, lưu kết quả và cập nhật điểm đúng một lần |
-| Ghi log | 1 | Chapter 2: file I/O; Chapter 3: địa chỉ IP | Ghi bắt đầu, kết thúc, IP hai bên và danh sách nước đi |
-| Chuyển kết quả và log | 2 | Chapter 2: đọc file; Chapter 4 và 6: truyền file | Gửi kết quả và đủ byte của file log cho cả hai client |
-| Xin ngừng ván | 1 | Chapter 4: lệnh giao thức; Chapter 6 hoặc 7: quản lý trạng thái | Xử thua người xin ngừng, kết thúc trận, cập nhật điểm và trạng thái sẵn sàng |
+| Tiêu chí                         | Điểm | Kiến thức vận dụng                                                                  | Nội dung cần thể hiện trong project                                              |
+| -------------------------------- | ---: | ----------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Xử lý truyền dòng                |    1 | Chapter 3–4: byte stream, send/recv, định dạng dữ liệu                              | Đóng khung, nhận thiếu/gộp, gửi thiếu, bộ đệm từng kết nối                       |
+| Cơ chế vào/ra socket trên server |    2 | Chapter 4–7: TCP server, fork, pthread, select                                      | Chọn và giải thích mô hình phục vụ nhiều client; xử lý lỗi và đóng kết nối       |
+| Đăng ký và quản lý tài khoản     |    2 | Chapter 2: chuỗi, bộ nhớ, file; Chapter 4: giao thức                                | Lệnh đăng ký, kiểm tra dữ liệu, lưu tài khoản; đồng bộ nếu có truy cập song song |
+| Đăng nhập và quản lý phiên       |    2 | Chapter 2–4: dữ liệu, kết nối, giao thức                                            | Gắn kết nối với người chơi đã xác thực, theo dõi trạng thái phiên                |
+| Danh sách người chơi sẵn sàng    |    2 | Chapter 1: client/server; Chapter 2: danh sách; Chapter 6 hoặc 7: phối hợp truy cập | Lọc online và chưa trong trận, gửi danh sách cho client                          |
+| Chuyển lời thách đấu             |    2 | Chapter 2: xử lý dữ liệu; Chapter 4: gửi/nhận; Chapter 6 hoặc 7: quản lý trạng thái | Kiểm tra chênh lệch tối đa 10 bậc và chuyển tới đúng người                       |
+| Từ chối hoặc nhận lời            |    1 | Chapter 4: giao thức; Chapter 6 hoặc 7: quản lý trạng thái                          | Theo dõi lời mời, xác nhận khả năng tham gia và tạo trận hợp lệ                  |
+| Chuyển thông tin nước đi         |    2 | Chapter 3–4: TCP hai chiều, send/recv                                               | Xác định trận và người gửi, chuyển nước đi được chấp nhận tới hai bên            |
+| Kiểm tra nước đi hợp lệ          |    1 | Chapter 2: lập trình và dữ liệu                                                     | Module luật cờ vua bằng C, chạy trên server                                      |
+| Xác định kết quả ván cờ          |    1 | Chapter 2: xử lý trạng thái; Chapter 6 hoặc 7: phối hợp truy cập                    | Xác định kết thúc, lưu kết quả và cập nhật điểm đúng một lần                     |
+| Ghi log                          |    1 | Chapter 2: file I/O; Chapter 3: địa chỉ IP                                          | Ghi bắt đầu, kết thúc, IP hai bên và danh sách nước đi                           |
+| Chuyển kết quả và log            |    2 | Chapter 2: đọc file; Chapter 4 và 6: truyền file                                    | Gửi kết quả và đủ byte của file log cho cả hai client                            |
+| Xin ngừng ván                    |    1 | Chapter 4: lệnh giao thức; Chapter 6 hoặc 7: quản lý trạng thái                     | Xử thua người xin ngừng, kết thúc trận, cập nhật điểm và trạng thái sẵn sàng     |
 
 ## Đề xuất kiến trúc để thảo luận
 
@@ -129,20 +129,20 @@ Các kiến thức trong slide là nền tảng lập trình. Logic tài khoản
 
 Hai phương án vào/ra socket phù hợp để lựa chọn:
 
-| Phương án | Kiến thức chính | Lợi ích cho project | Công việc cần chú ý |
-| --- | --- | --- | --- |
-| Một vòng lặp select | Chapter 4 và 7 | Trạng thái người chơi và bàn cờ tập trung, xử lý các thay đổi tuần tự | Bộ đệm từng kết nối, gửi/nhận không chặn, tránh thao tác lâu trong vòng lặp |
-| pthread cho từng kết nối | Chapter 4 và 6 | Dễ liên hệ bài server đa luồng, các thread chia sẻ dữ liệu | Mutex, vòng đời thread, tranh chấp trạng thái và gửi cùng socket |
+| Phương án                | Kiến thức chính | Lợi ích cho project                                                   | Công việc cần chú ý                                                         |
+| ------------------------ | --------------- | --------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| Một vòng lặp select      | Chapter 4 và 7  | Trạng thái người chơi và bàn cờ tập trung, xử lý các thay đổi tuần tự | Bộ đệm từng kết nối, gửi/nhận không chặn, tránh thao tác lâu trong vòng lặp |
+| pthread cho từng kết nối | Chapter 4 và 6  | Dễ liên hệ bài server đa luồng, các thread chia sẻ dữ liệu            | Mutex, vòng đời thread, tranh chấp trạng thái và gửi cùng socket            |
 
 Chọn một mô hình chính và giải thích bằng yêu cầu của project. Không cần ghép fork, pthread và select chỉ để có đủ tên các chương. Nếu giảng viên có yêu cầu cụ thể về mô hình server, yêu cầu đó cần được bổ sung trước khi chốt.
 
-Giao diện có thể dùng công nghệ riêng, nhưng các chức năng backend theo tiêu chí chấm điểm phải được thực hiện trong C. Nếu có yêu cầu phần socket phía client cũng dùng C, cần đưa yêu cầu đó vào thiết kế client.
+Frontend đã chốt HTML/CSS/JavaScript; kết nối phía trình duyệt dùng JavaScript. Các chức năng backend theo tiêu chí chấm điểm được thực hiện bằng C. Mã C thử nghiệm socket/truyền dòng đặt trong tests/, không đặt trong client/ hoặc tính là phần mạng đã hoàn thành của client web.
 
 ## Trình tự áp dụng
 
 1. Chốt môi trường chạy và mô hình vào/ra server dựa trên slide.
 2. Định nghĩa giao thức cờ vua, định dạng thông điệp và mã phản hồi.
-3. Làm server C và client dòng lệnh để kiểm chứng socket và truyền dòng.
+3. Làm server C và client trình duyệt để kiểm chứng kết nối; công cụ C dòng lệnh bổ sung chỉ dùng cho kiểm thử socket/truyền dòng trong tests/.
 4. Hoàn thiện tài khoản, phiên, danh sách sẵn sàng và thách đấu.
 5. Tích hợp luật cờ, nước đi, kết quả, điểm số và xin ngừng ván.
 6. Hoàn thiện ghi/truyền log và tích hợp giao diện.

@@ -4,11 +4,11 @@ Nhóm gồm Văn Thành Đạt, Đặng Hoàng Minh và Trần Văn Duy. Phân c
 
 ## Phân công chính
 
-| Thành viên | Phần mạng phụ trách | Phần còn lại | File phụ trách |
-| --- | --- | --- | --- |
-| Văn Thành Đạt | Socket server, phục vụ nhiều client, truyền dòng, giao thức đăng ký/đăng nhập và phiên | Lưu tài khoản/điểm, xếp hạng; giao diện tài khoản và khung mở/chuyển màn hình | server/main.c, network.c, account.c, server.h; client/app.*, auth.* |
-| Đặng Hoàng Minh | Kết nối và nhận/gửi phía client; danh sách sẵn sàng; chuyển, nhận/từ chối thách đấu | Luật cờ vua; giao diện sảnh | server/lobby.c, chess.c; client/network.*, lobby.* |
-| Trần Văn Duy | Chuyển nước đi, thông báo kết quả, xin ngừng; truyền và nhận đủ file log | Trạng thái trận, ghi log; giao diện bàn cờ/kết quả và gắn tài nguyên | server/game.c, log.c; client/board.*, result.*; res/ |
+| Thành viên      | Phần mạng phụ trách                                                                    | Phần còn lại                                                                  | File phụ trách                                                      |
+| --------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| Văn Thành Đạt   | Socket server, phục vụ nhiều client, truyền dòng, giao thức đăng ký/đăng nhập và phiên | Lưu tài khoản/điểm, xếp hạng; giao diện tài khoản và khung mở/chuyển màn hình | server/main.c, network.c, account.c, server.h; client/app._, auth._ |
+| Đặng Hoàng Minh | Kết nối và nhận/gửi phía client; danh sách sẵn sàng; chuyển, nhận/từ chối thách đấu    | Luật cờ vua; giao diện sảnh                                                   | server/lobby.c, chess.c; client/network.js, lobby.js                |
+| Trần Văn Duy    | Chuyển nước đi, thông báo kết quả, xin ngừng; truyền và nhận đủ file log               | Trạng thái trận, ghi log; giao diện bàn cờ/kết quả và gắn tài nguyên          | server/game.c, log.c; client/board._, result._; res/                |
 
 Ngày 02/12/2026 người dùng chốt server C và frontend HTML/JavaScript. Phần client tương ứng là app.js, auth.js (Đạt), network.js, lobby.js (Minh), board.js, result.js (Duy); HTML/CSS dùng chung theo khung app. Các ký hiệu * trong bảng chỉ nhóm file liên quan. Tách phần sảnh/thách đấu khỏi game.c thành lobby.c để Minh và Duy có file riêng. Server vẫn gọn với 7 file .c và server.h, không có tầng trung gian mới.
 
@@ -20,7 +20,7 @@ Cả ba đều triển khai một luồng mạng từ yêu cầu, xử lý, ph�
 - Minh sở hữu danh sách/lời mời trong lobby.c. Khi nhận lời, Minh gọi hàm tạo trận của Duy; hàm đó kiểm tra lại hai người còn sẵn sàng và chỉ tạo một trận hợp lệ.
 - Minh sở hữu luật trong chess.c: kiểm tra nước đi, cập nhật bàn cờ theo luật và nhận diện kết quả từ thế cờ. File này không gửi socket hoặc cộng điểm.
 - Duy sở hữu vòng đời trận trong game.c: tạo trận, kiểm tra người chơi/lượt, gọi luật cờ, chuyển nước đi, xử lý xin ngừng và kết thúc. Chỉ một hàm kết thúc trận của Duy gọi cập nhật điểm của Đạt, hoàn tất log và gửi kết quả, tránh xử lý hai lần.
-- Đạt quản lý socket và bộ đệm phía server. Minh quản lý kết nối và bộ đệm phía client, phát thông điệp đã nhận cho hàm xử lý tính năng của mỗi người. Mỗi kết nối chỉ có một nơi đọc socket phía C; frontend dùng một nơi nhận message trong network.js rồi phân phối sự kiện. WebSocket là đề xuất kết nối trình duyệt.
+- Đạt quản lý socket và bộ đệm phía server C. Minh quản lý kết nối phía trình duyệt bằng JavaScript, phát thông điệp đã nhận cho hàm xử lý tính năng của mỗi người. Mỗi kết nối chỉ có một nơi đọc socket phía server; frontend dùng một nơi nhận message trong network.js rồi phân phối sự kiện. WebSocket là đề xuất kết nối trình duyệt; browser xử lý framing WebSocket phía client.
 - Duy thực hiện giao thức truyền file log và lưu đủ dữ liệu nhận được; dùng hàm gửi chung, không tạo vòng recv riêng tranh dữ liệu với phần nhận của Minh.
 - Hình quân cờ/theme nằm trong res, Duy gắn vào giao diện. Đạt và Minh xây màn hình của mình bằng các màu/tài nguyên đã thống nhất, không tự tạo theme khác.
 
@@ -36,13 +36,13 @@ Server C và frontend HTML/JavaScript đã chốt. Hệ điều hành server, m�
 
 ## Các mốc đến khi hoàn thành
 
-| Mốc | Đạt | Minh | Duy | Điều kiện hoàn thành |
-| --- | --- | --- | --- | --- |
-| 1. Thống nhất | Đề xuất I/O server, framing và phiên; tổng hợp header | Đề xuất phía nhận client, dữ liệu sảnh và luật | Đề xuất dữ liệu trận, kết quả và định dạng truyền log | Chốt môi trường, GUI, giao thức/hàm chung và quy tắc còn thiếu |
-| 2. Làm nền song song | Server nhận nhiều client; đăng ký/đăng nhập; màn hình tài khoản | Client kết nối server; bàn cờ/luật thử độc lập; sảnh dữ liệu mẫu | Hàm tạo/kết thúc trận thử, ghi/gửi log mẫu, bàn cờ/kết quả dữ liệu mẫu | Có yêu cầu/phản hồi thật; cả ba có phần chạy thử mà không đợi toàn bộ project |
-| 3. Ghép tài khoản và thách đấu | Ghép tài khoản/phiên/điểm và chuyển màn hình | Danh sách sẵn sàng, gửi/nhận/từ chối lời mời và giới hạn 10 bậc | Tạo trận từ lời mời hợp lệ, đưa hai client vào bàn cờ | Hai client đăng nhập, thách đấu và vào cùng một trận; client khác vẫn dùng sảnh được |
-| 4. Ghép ván đấu hoàn chỉnh | Bảo đảm truyền nhận và lưu điểm, hỗ trợ kiểm tra thế cờ | Hoàn thiện kiểm tra luật và kết quả theo thế cờ | Chuyển nước đi, kết quả/xin ngừng, truyền/nhận log và trở lại sảnh | Chơi trọn ván, điểm đúng một lần, hai client có đủ log và chơi được ván tiếp |
-| 5. Kiểm tra và nộp | Demo mạng server/tài khoản, viết phần báo cáo và cách build tương ứng | Demo mạng client/sảnh/thách đấu/luật, viết phần báo cáo tương ứng | Demo nước đi/kết quả/truyền file, viết phần báo cáo tương ứng | Kiểm đủ 13 tiêu chí, chạy trên máy dự kiến demo, hoàn thiện báo cáo và tập bảo vệ |
+| Mốc                            | Đạt                                                                   | Minh                                                              | Duy                                                                    | Điều kiện hoàn thành                                                                 |
+| ------------------------------ | --------------------------------------------------------------------- | ----------------------------------------------------------------- | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| 1. Thống nhất                  | Đề xuất I/O server, framing và phiên; tổng hợp header                 | Đề xuất phía nhận client, dữ liệu sảnh và luật                    | Đề xuất dữ liệu trận, kết quả và định dạng truyền log                  | Chốt môi trường, GUI, giao thức/hàm chung và quy tắc còn thiếu                       |
+| 2. Làm nền song song           | Server nhận nhiều client; đăng ký/đăng nhập; màn hình tài khoản       | Client kết nối server; bàn cờ/luật thử độc lập; sảnh dữ liệu mẫu  | Hàm tạo/kết thúc trận thử, ghi/gửi log mẫu, bàn cờ/kết quả dữ liệu mẫu | Có yêu cầu/phản hồi thật; cả ba có phần chạy thử mà không đợi toàn bộ project        |
+| 3. Ghép tài khoản và thách đấu | Ghép tài khoản/phiên/điểm và chuyển màn hình                          | Danh sách sẵn sàng, gửi/nhận/từ chối lời mời và giới hạn 10 bậc   | Tạo trận từ lời mời hợp lệ, đưa hai client vào bàn cờ                  | Hai client đăng nhập, thách đấu và vào cùng một trận; client khác vẫn dùng sảnh được |
+| 4. Ghép ván đấu hoàn chỉnh     | Bảo đảm truyền nhận và lưu điểm, hỗ trợ kiểm tra thế cờ               | Hoàn thiện kiểm tra luật và kết quả theo thế cờ                   | Chuyển nước đi, kết quả/xin ngừng, truyền/nhận log và trở lại sảnh     | Chơi trọn ván, điểm đúng một lần, hai client có đủ log và chơi được ván tiếp         |
+| 5. Kiểm tra và nộp             | Demo mạng server/tài khoản, viết phần báo cáo và cách build tương ứng | Demo mạng client/sảnh/thách đấu/luật, viết phần báo cáo tương ứng | Demo nước đi/kết quả/truyền file, viết phần báo cáo tương ứng          | Kiểm đủ 13 tiêu chí, chạy trên máy dự kiến demo, hoàn thiện báo cáo và tập bảo vệ    |
 
 Ghép code từng mốc. Mỗi người sửa lỗi phần mình, không dồn việc ghép và kiểm thử cho Đạt hoặc Duy. Luật cờ là phần có thể tốn công nhất: Đạt chuẩn bị thêm thế cờ/test, Duy kiểm tra qua GUI; Minh sửa chess.c. Giao diện giữ tối thiểu để không lấn thời gian học phần mạng.
 
@@ -50,22 +50,22 @@ Ghép code từng mốc. Mỗi người sửa lỗi phần mình, không dồn v
 
 Phân chia dưới đây gần 7–7–6 theo trọng số của đề, dùng để cân đối trách nhiệm, không phải điểm cá nhân được bảo đảm. Các luồng tích hợp cần sự phối hợp của cả ba.
 
-| Tiêu chí | Điểm | Người phụ trách chính |
-| --- | ---: | --- |
-| Xử lý truyền dòng | 1 | Đạt; Minh thực hiện đúng cùng quy tắc phía client |
-| Cơ chế vào/ra socket trên server | 2 | Đạt |
-| Đăng ký và quản lý tài khoản | 2 | Đạt |
-| Đăng nhập và quản lý phiên | 2 | Đạt |
-| Danh sách người chơi sẵn sàng | 2 | Minh |
-| Chuyển lời thách đấu và giới hạn 10 bậc | 2 | Minh |
-| Nhận hoặc từ chối lời thách đấu | 1 | Minh |
-| Kiểm tra tính hợp lệ của nước đi | 1 | Minh |
-| Nhận diện kết quả từ thế cờ | 1 | Minh; Duy điều phối kết thúc trận |
-| Chuyển thông tin nước đi | 2 | Duy |
-| Ghi log | 1 | Duy |
-| Chuyển kết quả và log cho hai client | 2 | Duy |
-| Xin ngừng ván | 1 | Duy |
-| Tổng | 20 | Đạt 7, Minh 7, Duy 6 |
+| Tiêu chí                                | Điểm | Người phụ trách chính                                                                 |
+| --------------------------------------- | ---: | ------------------------------------------------------------------------------------- |
+| Xử lý truyền dòng                       |    1 | Đạt xử lý TCP/giao thức phía server C; Minh xử lý thông điệp ứng dụng phía client web |
+| Cơ chế vào/ra socket trên server        |    2 | Đạt                                                                                   |
+| Đăng ký và quản lý tài khoản            |    2 | Đạt                                                                                   |
+| Đăng nhập và quản lý phiên              |    2 | Đạt                                                                                   |
+| Danh sách người chơi sẵn sàng           |    2 | Minh                                                                                  |
+| Chuyển lời thách đấu và giới hạn 10 bậc |    2 | Minh                                                                                  |
+| Nhận hoặc từ chối lời thách đấu         |    1 | Minh                                                                                  |
+| Kiểm tra tính hợp lệ của nước đi        |    1 | Minh                                                                                  |
+| Nhận diện kết quả từ thế cờ             |    1 | Minh; Duy điều phối kết thúc trận                                                     |
+| Chuyển thông tin nước đi                |    2 | Duy                                                                                   |
+| Ghi log                                 |    1 | Duy                                                                                   |
+| Chuyển kết quả và log cho hai client    |    2 | Duy                                                                                   |
+| Xin ngừng ván                           |    1 | Duy                                                                                   |
+| Tổng                                    |   20 | Đạt 7, Minh 7, Duy 6                                                                  |
 
 ## Phối hợp và bàn giao
 

@@ -1,6 +1,7 @@
 # Bàn tự chơi và kiểm tra luật C
 
-Trang riêng: http://127.0.0.1:8020/
+Trang riêng: http://127.0.0.1:8020/lab
+Trang chủ và luồng giao diện: http://127.0.0.1:8020/
 Giao diện tổng quan đã sửa: http://127.0.0.1:8020/preview
 
 HTML/CSS/JavaScript hiển thị bàn cờ; chương trình C trong tests gọi trực tiếp
@@ -16,7 +17,7 @@ cd F:\laptrinhmang
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run_chess_lab.ps1 -Compiler F:\msys64\ucrt64\bin\gcc.exe
 ```
 
-Giữ cửa sổ đó chạy, mở http://127.0.0.1:8020/ trên trình duyệt.
+Giữ cửa sổ đó chạy, mở http://127.0.0.1:8020/lab trên trình duyệt.
 Ctrl+C dừng server. Nếu cổng đang có phiên bàn thử chạy sẵn, dùng phiên đó,
 hoặc thêm tham số -Port 8021 rồi mở URL tương ứng. Đóng phiên chạy trước khi
 biên dịch lại cùng file EXE đang được dùng.
@@ -35,32 +36,32 @@ sh tests/run_chess_lab.sh
 - Nhập trực tiếp e2e4 để đi; thử e2e5 ở bàn đầu để kiểm tra từ chối.
 - Hoàn tác quay về thế trước, gồm quyền nhập thành, bắt tốt qua đường và thời gian ở đầu lượt bị hoàn tác.
 - Đảo bàn chỉ đổi góc nhìn, không thay đổi thế cờ.
-- Chơi lại thế này xóa lịch sử và tải lại thế đang chọn.
+- Chơi lại xóa lịch sử và tải lại thế đang chọn.
 - Phong cấp: chọn quân trong hộp thoại, hoặc nhập a7a8q/r/b/n.
 - Các tab có lịch sử riêng. Tải lại trang đưa về bàn đầu; chưa lưu ván tự động.
 
-| Thế mẫu | Cách thử | Kết quả mong đợi |
-| --- | --- | --- |
-| Bàn đầu | e2e4, e7e5, g1f3 | Luân phiên lượt, hiện lịch sử |
-| Nhập thành | e1g1 rồi e8c8 | Vua và xe cùng đổi ô |
-| Bắt tốt qua đường | e5d6 | Tốt đen ở d5 bị lấy khỏi bàn |
-| Phong cấp | a7a8, chọn Mã | Có Mã trắng tại a8 |
-| Quân bị ghim | e2f2 | Từ chối vì xe rời đi làm lộ vua |
-| Chiếu hết trong một nước | g6g7 | Trắng thắng; ván dừng |
-| Hết nước nhưng không chiếu | Tải thế | Hòa ngay |
-| Giới hạn 75 nước | a1a2 | Hòa sau 150 nửa nước không đi tốt/bắt quân |
+| Thế mẫu                    | Cách thử         | Kết quả mong đợi                           |
+| -------------------------- | ---------------- | ------------------------------------------ |
+| Bàn đầu                    | e2e4, e7e5, g1f3 | Luân phiên lượt, hiện lịch sử              |
+| Nhập thành                 | e1g1 rồi e8c8    | Vua và xe cùng đổi ô                       |
+| Bắt tốt qua đường          | e5d6             | Tốt đen ở d5 bị lấy khỏi bàn               |
+| Phong cấp                  | a7a8, chọn Mã    | Có Mã trắng tại a8                         |
+| Quân bị ghim               | e2f2             | Từ chối vì xe rời đi làm lộ vua            |
+| Chiếu hết trong một nước   | g6g7             | Trắng thắng; ván dừng                      |
+| Hết nước nhưng không chiếu | Tải thế          | Hòa ngay                                   |
+| Giới hạn 75 nước           | a1a2             | Hòa sau 150 nửa nước không đi tốt/bắt quân |
 
 Phạm vi còn thiếu giữ đúng như module C: hòa do lặp thế, yêu cầu hòa 50 nước
-và mọi thế chết phức tạp chưa được triển khai đầy đủ. Chi tiết hiện ngay
-trong mục “Trang này kiểm tra những gì?” trên giao diện.
+và mọi thế chết phức tạp chưa được triển khai đầy đủ.
 
 ## Mã nguồn
 
 - client/chess-lab.html, chess-lab.css, chess-lab.js: trang tự chơi.
-- client/pieces.js: sáu mẫu SVG tự vẽ, phân biệt Trắng/Đen bằng màu,
-  không dùng font quân cờ, emoji hoặc CDN.
+- client/pieces.js: dùng 12 ảnh PNG do người dùng cung cấp trong
+  res/pieces/white và res/pieces/black, không phụ thuộc font quân cờ hoặc CDN.
 - output/chess-desktop-preview.html: đã thêm HTML document/UTF-8,
-  font chữ hệ thống hỗ trợ tiếng Việt và nhúng cùng bộ SVG để vẫn mở độc lập.
+  font chữ hệ thống hỗ trợ tiếng Việt và nạp cùng bộ PNG qua client/pieces.js;
+  có thể mở trực tiếp file HTML trong repo.
 - tests/chess_lab_server.c: server HTTP cục bộ trên 127.0.0.1, whitelist
   các file giao diện, nối bộ luật C với trình duyệt.
 - tests/run_chess_lab.ps1 và .sh: biên dịch/chạy.
@@ -90,8 +91,8 @@ của Duy vẫn giữ nguyên để nhóm tích hợp theo kế hoạch.
 
 Đã kiểm chứng trên Windows, GCC 13.2.0 và Microsoft Edge:
 
-- Test C hiện có: 333.573 lượt kiểm tra qua.
-- 23 bài test tích hợp HTTP qua, gồm thời gian/kết quả, phiên ván, UTF-8/tài nguyên, nước sai,
+- Test C hiện có: 333.349 lượt kiểm tra luật cờ và sảnh qua.
+- 25 bài test tích hợp HTTP, gồm tài nguyên giao diện chính, ảnh quân PNG, thời gian/kết quả, phiên ván, UTF-8/tài nguyên, nước sai,
   các nước đặc biệt, kết thúc và header HTTP nhận thiếu.
 - Test trình duyệt qua: bấm đi quân, gợi ý, hoàn tác/reset/đảo bàn,
   từ chối nước sai, nhập thành, bắt tốt qua đường, hộp chọn phong cấp,
@@ -120,12 +121,11 @@ của mô hình fd khi phân tích Winsock, chưa dùng để kết luận tài 
 socket đã được kiểm chứng. Các đường thoát của harness đã đóng socket
 được tạo và cân bằng WSACleanup sau khi khởi tạo thành công.
 
-
 ## Đồng hồ và popup kết quả
 
 - Mặc định 20 phút cho mỗi bên. Đồng hồ của bên đến lượt bắt đầu khi ván
   được tạo; không đợi nước đầu tiên.
-- Trong “Thiết lập ván”, đổi “Phút cho mỗi bên” rồi bấm “Bắt đầu ván mới”.
+- Trong “Ván mới”, đổi “Phút mỗi bên” rồi bấm “Bắt đầu”.
   Chấp nhận 0.1–180 phút, bước 0.1; 0.1 phút = 6 giây để thử hết giờ nhanh.
 - Chỉ đồng hồ bên đến lượt chạy. C chuyển lượt và chuyển đồng hồ sau
   một nước hợp lệ; nước sai không đổi lượt và không hoàn lại thời gian.
@@ -136,12 +136,12 @@ socket đã được kiểm chứng. Các đường thoát của harness đã đ
   đi đến sau hạn; quy tắc này áp dụng trực tiếp cho bản thử, chưa thêm
   ngoại lệ về khả năng chiếu hết của đối thủ khi hết giờ.
 - Chiếu hết, hòa hoặc hết giờ dừng cả hai đồng hồ và mở popup kết quả.
-  Popup có “Xem lại bàn cờ” và “Ván mới”; đóng popup không mở lại liên tục.
+  Popup có “Xem bàn cờ” và “Ván mới”; đóng popup không mở lại liên tục.
 - Hoàn tác của bàn thử khôi phục hai đồng hồ ở đầu lượt bị hoàn tác,
   bỏ kết quả kết thúc nếu thế trước đó còn chơi được. Đây là công cụ
   thực hành, không phải chính sách hoàn tác cho thi đấu trực tuyến.
-- Đổi thế mẫu hoặc “Chơi lại thế này” tạo ván mới với thời lượng đang áp dụng.
-  Thay số trong ô thiết lập chỉ có hiệu lực sau khi bấm “Bắt đầu ván mới”.
+- Đổi thế mẫu hoặc “Chơi lại” tạo ván mới với thời lượng đang áp dụng.
+  Thay số trong ô thiết lập chỉ có hiệu lực sau khi bấm “Bắt đầu”.
 
 Kiểm thử đồng hồ qua Edge, dùng hạn thật 6 giây, không sửa giả đồng hồ:
 
@@ -151,7 +151,6 @@ node tests/chess_lab_clock_browser.cjs
 
 Đã kiểm cả hai bên hết giờ, hết giờ khi đang phong cấp, popup thắng/hoà,
 nút ván mới, hoàn tác rồi chiếu hết lại cùng thế, chỉnh thời lượng và bố cục desktop/mobile.
-
 
 ## Đầu hàng để kết thúc sớm
 

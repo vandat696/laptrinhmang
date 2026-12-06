@@ -57,16 +57,35 @@ class ChessLabTest(unittest.TestCase):
         return state["board"][(int(square[1])-1)*8 + ord(square[0])-ord("a")]
 
     def test_utf8_and_assets(self):
-        for path, expected in [("/", "Tự chơi"), ("/preview", "Cờ vua"), ("/chess-lab.js", "Chiếu"), ("/pieces.js", "Tượng")]:
+        for path, expected in [("/", "Cờ vua trực tuyến"), ("/lab", "Tự chơi"), ("/preview", "Cờ vua"), ("/chess-lab.js", "chiếu"), ("/pieces.js", "Tượng")]:
             with self.subTest(path=path), urlopen(self.base + path) as response:
                 self.assertIn("charset=utf-8", response.headers["Content-Type"])
                 content = response.read().decode("utf-8")
                 self.assertIn(expected, content)
         with urlopen(self.base + "/preview") as response:
             content = response.read().decode("utf-8")
-            self.assertIn('<meta charset="utf-8">', content)
+            self.assertRegex(content, r'<meta\s+charset="utf-8"\s*/?>')
             self.assertNotIn("mark.textContent = glyph", content)
             self.assertIn("mark.innerHTML = ChessPieces.render(piece)", content)
+
+    def test_app_assets(self):
+        for filename in ["app.js", "auth.js", "network.js", "lobby.js", "board.js", "result.js", "app.css"]:
+            with self.subTest(file=filename), urlopen(self.base + "/" + filename) as response:
+                self.assertIn("charset=utf-8", response.headers["Content-Type"])
+                self.assertEqual(response.read(), (ROOT / "client" / filename).read_bytes())
+
+    def test_piece_images_and_preview_script(self):
+        for image in sorted((ROOT / "res" / "pieces").glob("*/*.png")):
+            path = "/" + image.relative_to(ROOT).as_posix()
+            with self.subTest(path=path), urlopen(self.base + path) as response:
+                self.assertEqual(response.headers["Content-Type"], "image/png")
+                self.assertEqual(response.read(), image.read_bytes())
+        with urlopen(self.base + "/client/pieces.js") as response:
+            self.assertEqual(response.read(), (ROOT / "client" / "pieces.js").read_bytes())
+        for path in ["/res/pieces/white/missing.png", "/res/pieces/white/../../../server/chess.c"]:
+            with self.subTest(path=path), self.assertRaises(HTTPError) as error:
+                urlopen(self.base + path)
+            self.assertEqual(error.exception.code, 404)
 
     def test_initial_and_replay(self):
         initial = self.state()

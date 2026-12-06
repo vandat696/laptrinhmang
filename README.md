@@ -4,32 +4,37 @@ Repository: https://github.com/vandat696/laptrinhmang
 
 Nhánh làm việc của Đặng Hoàng Minh: `minh_work`.
 
-Nhánh này có **bàn tự chơi để kiểm tra luật cờ**: bạn điều khiển cả hai bên
-trên trình duyệt, chương trình C kiểm tra nước đi, quản lý giờ và kết quả.
-Luồng đăng nhập, sảnh/thách đấu và ván trực tuyến của cả nhóm còn đang tích hợp.
+Nhánh này có giao diện **trang chủ → đăng nhập/đăng ký → sảnh → bàn cờ → kết quả**.
+Navbar đặt Đăng nhập/Đăng ký ở góc phải; sau khi vào tài khoản sẽ hiện tên và Đăng xuất.
+Bàn cờ và kết quả chỉ mở theo trạng thái trận, không có tab thường trực.
+
+Đây là bản hoàn thiện giao diện trước khi ghép backend: tài khoản, danh sách,
+lời mời, điểm và log đang dùng dữ liệu mẫu trong bộ nhớ, không lưu mật khẩu.
+Luật cờ, giờ và kết quả trên bàn cờ được kiểm tra qua server thử C.
+Đối thủ mẫu đi một nước hợp lệ ngẫu nhiên; chưa có hai client chơi cùng một trận.
 
 ## Chạy thử nhanh trên Windows
 
 Máy cần có Git, GCC/MinGW-w64 hỗ trợ C11 và một trình duyệt hiện đại.
-Trên máy đang phát triển, GCC nằm ở `F:\msys64\ucrt64\bin\gcc.exe`.
+Trên máy hiện tại, GCC đã có trong PATH (`C:\msys64\ucrt64\bin\gcc.exe`).
 
 **Bước 1 — mở PowerShell, vào repo và chọn nhánh:**
 
 ```powershell
-cd F:\laptrinhmang
+cd C:\Users\vatme\Desktop\Laptrinhmang
 git switch minh_work
 ```
 
 **Bước 2 — biên dịch và chạy server thử bằng C:**
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run_chess_lab.ps1 -Compiler F:\msys64\ucrt64\bin\gcc.exe
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run_chess_lab.ps1
 ```
 
-Nếu máy khác đã có `gcc` trong PATH:
+Nếu GCC chưa có trong PATH, chỉ định đường dẫn compiler của máy:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run_chess_lab.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run_chess_lab.ps1 -Compiler C:\msys64\ucrt64\bin\gcc.exe
 ```
 
 Giữ cửa sổ PowerShell này chạy. Khi thấy:
@@ -40,8 +45,9 @@ Chess C rule lab: http://127.0.0.1:8020/
 
 mở trình duyệt:
 
-- **Bàn tự chơi:** http://127.0.0.1:8020/
-- **Giao diện tổng quan mô phỏng:** http://127.0.0.1:8020/preview
+- **Giao diện chính:** http://127.0.0.1:8020/
+- **Bàn tự chơi thử luật:** http://127.0.0.1:8020/lab
+- **Bản phác thảo cũ:** http://127.0.0.1:8020/preview
 
 Có thể dùng một cửa sổ PowerShell khác để mở trang:
 
@@ -56,12 +62,29 @@ thêm một server. Sau khi cập nhật mã giao diện, nhấn **Ctrl+F5** đ�
 Runtime của bàn thử chỉ cần EXE C và trình duyệt. Python/Node.js chỉ cần
 nếu bạn muốn chạy các bộ kiểm thử tự động.
 
-## Cách dùng bàn tự chơi
+`client/` chỉ chứa HTML/CSS/JavaScript. Server thử và các bộ kiểm thử nằm trong `tests/`.
+
+## Thử giao diện chính
+
+1. Bấm Đăng nhập hoặc Đăng ký trên navbar. Tên gồm 3–24 chữ/số, dấu `_` hoặc `-`.
+   Mật khẩu không được xác thực với server trong bản giao diện này; đăng ký kiểm tra
+   tối thiểu 6 ký tự và hai ô mật khẩu trùng nhau.
+2. Sau khi vào sảnh, chọn thời gian mỗi bên. Có sẵn một lời mời để thử Nhận lời/Từ chối.
+3. Thách đấu MinhAnh: mẫu phản hồi nhận lời sau khoảng 2 giây. QuangHuy sẽ từ chối;
+   LinhChi bị vô hiệu do chênh hơn 10 bậc. Có thể hủy lời mời trước khi mẫu trả lời.
+4. Vào ván, bạn cầm Trắng; đối thủ mẫu tự đi Đen. Nước sai bị C từ chối.
+5. Đầu hàng hoặc hết giờ sẽ mở popup, rồi có thể xem kết quả, điểm mẫu và tải log mẫu.
+6. Về sảnh để chơi ván tiếp; đăng xuất khi đang chơi sẽ hỏi xác nhận đầu hàng.
+
+Tải lại trang đưa về trang chủ và xóa phiên giao diện mẫu. Tài khoản/điểm/log thật
+và thách đấu giữa hai client vẫn cần nối với backend C của nhóm.
+
+## Cách dùng bàn tự chơi tại /lab
 
 1. Chọn một quân của bên đến lượt rồi chọn ô đến. Chấm tròn chỉ nước hợp lệ.
 2. Bạn tự đi cả Trắng và Đen, không có AI. C kiểm tra mọi nước trước khi áp dụng.
 3. Có thể nhập tọa độ, ví dụ `e2e4`. Thử `e2e5` ở bàn đầu để kiểm tra từ chối.
-4. **Thiết lập ván → Phút cho mỗi bên → Bắt đầu ván mới** để chỉnh giờ.
+4. **Ván mới → Phút mỗi bên → Bắt đầu** để chỉnh giờ.
    Mặc định **20 phút mỗi bên**; chỉ giờ bên đến lượt chạy.
    Có thể nhập `0.1` phút (= 6 giây) để thử hết giờ nhanh.
 5. Bên hết giờ thua. Chiếu hết, hòa, hết giờ hoặc đầu hàng sẽ dừng hai đồng hồ
@@ -69,7 +92,7 @@ nếu bạn muốn chạy các bộ kiểm thử tự động.
 6. **Đầu hàng** xử thua bên đang đến lượt ngay cả khi vẫn còn nước đi và giờ.
    Popup cho phép xem lại hoặc bắt đầu ván mới.
 7. **Hoàn tác** khôi phục thế cờ và giờ đầu lượt bị hoàn tác.
-   **Đảo bàn cờ** chỉ đổi góc nhìn; **Chơi lại thế này** tạo lại ván với giờ đang áp dụng.
+   **Đảo bàn** chỉ đổi góc nhìn; **Chơi lại** tạo lại ván với giờ đang áp dụng.
 
 Danh sách thế mẫu có nhập thành, bắt tốt qua đường, phong cấp, quân bị ghim,
 chiếu hết, hết nước đi không bị chiếu và giới hạn 75 nước.
@@ -81,15 +104,15 @@ yêu cầu hòa 50 nước hoặc mọi thế chết phức tạp.
 
 ## Chạy kiểm thử
 
-Chạy các lệnh sau từ `F:\laptrinhmang`.
+Chạy các lệnh sau từ thư mục repo.
 
 ### Kiểm thử C độc lập
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run_minh.ps1 -Compiler F:\msys64\ucrt64\bin\gcc.exe
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run_minh.ps1
 ```
 
-Kết quả đã kiểm chứng: ba nhóm `PASS` và `All 333573 checks passed.`.
+Kết quả đã kiểm chứng: hai nhóm `PASS` (luật cờ và sảnh) và `All 333349 checks passed.`.
 
 ### Kiểm thử HTTP, giờ và đầu hàng
 
@@ -106,12 +129,22 @@ Nếu Python nằm trong PATH thì dùng:
 python tests/test_chess_lab.py
 ```
 
-Kết quả hiện tại: **23 bài test**, kết thúc bằng `OK`.
+Kết quả hiện tại: **25 bài test**, kết thúc bằng `OK`.
 
 ### Kiểm thử trình duyệt (tùy chọn)
 
-Cần Node.js/npm, Microsoft Edge và server thử đang chạy ở cổng 8020.
-Cài công cụ QA một lần vào `build/`, thư mục này được Git bỏ qua:
+Cần Node.js 22+, Microsoft Edge và server thử đang chạy ở cổng 8020.
+Test giao diện chính không cần cài thêm thư viện:
+
+```powershell
+node tests/app_browser.cjs
+```
+
+Test kiểm tra navbar, biểu mẫu, lời mời, ván đấu, kết quả, tải log và bố cục desktop/mobile.
+Ảnh nằm ở `build/ui-qa/`; hồ sơ Edge và log tải xuống trong lần test được tự dọn.
+Có thể đặt `CHESS_APP_URL` hoặc `EDGE_PATH` nếu đổi URL/trình duyệt.
+
+Các test riêng của bàn thử `/lab` dùng Playwright:
 
 ```powershell
 npm install --prefix build/browser-qa playwright-core --ignore-scripts --no-audit --no-fund
@@ -172,13 +205,13 @@ của máy đó.
 
 ## Lỗi thường gặp khi chạy
 
-| Hiện tượng | Cách xử lý |
-| --- | --- |
-| `gcc` không được nhận diện | Truyền `-Compiler` trỏ đúng tới `gcc.exe` hoặc thêm GCC vào PATH |
-| Không ghi được `chess_lab_server.exe` / linker báo Permission denied | Dừng bản EXE đang chạy trước khi biên dịch lại |
-| Báo cổng 8020 đang bận | Dùng phiên đang chạy, hoặc dừng phiên cũ rồi chạy với `-Port 8021` |
-| Trang báo không kết nối bộ luật C | Kiểm tra cửa sổ server còn chạy và mở đúng URL/cổng |
-| Chưa thấy tính năng mới | Nhấn Ctrl+F5; khi mã C thay đổi cần dừng, biên dịch và chạy lại server |
+| Hiện tượng                                                           | Cách xử lý                                                             |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------- |
+| `gcc` không được nhận diện                                           | Truyền `-Compiler` trỏ đúng tới `gcc.exe` hoặc thêm GCC vào PATH       |
+| Không ghi được `chess_lab_server.exe` / linker báo Permission denied | Dừng bản EXE đang chạy trước khi biên dịch lại                         |
+| Báo cổng 8020 đang bận                                               | Dùng phiên đang chạy, hoặc dừng phiên cũ rồi chạy với `-Port 8021`     |
+| Trang báo không kết nối bộ luật C                                    | Kiểm tra cửa sổ server còn chạy và mở đúng URL/cổng                    |
+| Chưa thấy tính năng mới                                              | Nhấn Ctrl+F5; khi mã C thay đổi cần dừng, biên dịch và chạy lại server |
 
 Nếu bản server trước được chạy nền trên chính máy này, có thể dừng đúng
 EXE của repo rồi chạy lại:

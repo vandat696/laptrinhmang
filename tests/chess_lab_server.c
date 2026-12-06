@@ -393,18 +393,46 @@ static void api(LabSocket sock,char *query)
 }
 static void static_file(LabSocket sock,const char *path)
 {
+    static const char *piece_paths[]={
+        "/res/pieces/white/white-pawn.png", "/res/pieces/white/white-rook.png",
+        "/res/pieces/white/white-knight.png", "/res/pieces/white/white-bishop.png",
+        "/res/pieces/white/white-queen.png", "/res/pieces/white/white-king.png",
+        "/res/pieces/black/black-pawn.png", "/res/pieces/black/black-rook.png",
+        "/res/pieces/black/black-knight.png", "/res/pieces/black/black-bishop.png",
+        "/res/pieces/black/black-queen.png", "/res/pieces/black/black-king.png"
+    };
     const char *filename=NULL,*type=NULL; FILE *file; long length; char *body;
-    if(strcmp(path,"/")==0 || strcmp(path,"/chess-lab.html")==0) {
+    if(strcmp(path,"/")==0 || strcmp(path,"/index.html")==0) {
+        filename="client/index.html"; type="text/html; charset=utf-8";
+    } else if(strcmp(path,"/app.css")==0) {
+        filename="client/app.css"; type="text/css; charset=utf-8";
+    } else if(strcmp(path,"/app.js")==0 || strcmp(path,"/auth.js")==0 ||
+              strcmp(path,"/lobby.js")==0 || strcmp(path,"/board.js")==0 ||
+              strcmp(path,"/result.js")==0 || strcmp(path,"/network.js")==0) {
+        filename=strcmp(path,"/app.js")==0?"client/app.js":
+            strcmp(path,"/auth.js")==0?"client/auth.js":
+            strcmp(path,"/lobby.js")==0?"client/lobby.js":
+            strcmp(path,"/board.js")==0?"client/board.js":
+            strcmp(path,"/result.js")==0?"client/result.js":"client/network.js";
+        type="text/javascript; charset=utf-8";
+    } else if(strcmp(path,"/lab")==0 || strcmp(path,"/chess-lab.html")==0) {
         filename="client/chess-lab.html"; type="text/html; charset=utf-8";
     } else if(strcmp(path,"/chess-lab.css")==0) {
         filename="client/chess-lab.css"; type="text/css; charset=utf-8";
     } else if(strcmp(path,"/chess-lab.js")==0) {
         filename="client/chess-lab.js"; type="text/javascript; charset=utf-8";
-    } else if(strcmp(path,"/pieces.js")==0) {
+    } else if(strcmp(path,"/pieces.js")==0 || strcmp(path,"/client/pieces.js")==0) {
         filename="client/pieces.js"; type="text/javascript; charset=utf-8";
     } else if(strcmp(path,"/preview")==0 || strcmp(path,"/chess-desktop-preview.html")==0) {
         filename="output/chess-desktop-preview.html"; type="text/html; charset=utf-8";
-    } else { text_error(sock,404,"Not found"); return; }
+    } else {
+        size_t i;
+        for(i=0;i<sizeof(piece_paths)/sizeof(piece_paths[0]);++i)
+            if(strcmp(path,piece_paths[i])==0) {
+                filename=piece_paths[i]+1; type="image/png"; break;
+            }
+        if(!filename) { text_error(sock,404,"Not found"); return; }
+    }
     file=fopen(filename,"rb");
     if(!file) { text_error(sock,500,"Run this program from the repository root"); return; }
     if(fseek(file,0,SEEK_END)!=0 || (length=ftell(file))<0 || length>1024*1024 || fseek(file,0,SEEK_SET)!=0) {

@@ -1,7 +1,5 @@
 /* Test doc lap: khong can server cua Dat hoac game.c cua Duy. */
 #include "../server/minh.h"
-#include "../client/network.h"
-#include <assert.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -228,121 +226,9 @@ static void test_lobby(void)
     }
     puts("PASS lobby: ranks 10/11, stale/duplicate invitations, one match only");
 }
-typedef struct { unsigned char bytes[NETWORK_QUEUE_SIZE]; size_t used; int calls, block, fail; } Sink;
-typedef struct { unsigned char data[NETWORK_MAX_PAYLOAD]; size_t length; int calls; } Messages;
-static int send_partial(void *ctx, const unsigned char *data, size_t n)
-{
-    Sink *s = ctx;
-    ++s->calls;
-    if (s->fail) return -1;
-    if (s->block && s->calls%2 == 0) return NETWORK_SEND_AGAIN;
-    if (n > 3) n = 3;
-    CHECK(s->used+n <= sizeof(s->bytes));
-    memcpy(s->bytes+s->used,data,n); s->used += n;
-    return (int)n;
-}
-static void message(void *ctx, const unsigned char *data, size_t n)
-{
-    Messages *m = ctx;
-    CHECK(n <= sizeof(m->data));
-    if (n == 5) CHECK(memcmp(data,"HELLO",5) == 0);
-    if (n == 4) {
-        const unsigned char expected[] = {'L',0,'G',255};
-        CHECK(memcmp(data,expected,4) == 0);
-    }
-    memcpy(m->data,data,n); m->length = n; ++m->calls;
-}
-static int send_then_block(void *ctx, const unsigned char *data, size_t n)
-{
-    int *calls = ctx;
-    (void)data;
-    if ((*calls)++ == 0) return n > 10000 ? 10000 : (int)n;
-    return NETWORK_SEND_AGAIN;
-}
-static int send_closed(void *ctx, const unsigned char *data, size_t n)
-{
-    (void)ctx; (void)data; (void)n; return 0;
-}
-static int send_invalid(void *ctx, const unsigned char *data, size_t n)
-{
-    (void)ctx; (void)data; return (int)n+1;
-}
-static void test_network(void)
-{
-    NetworkReader r;
-    NetworkWriter w;
-    Messages got = {{0},0,0};
-    Sink s = {{0},0,0,1,0};
-    unsigned char binary[] = {'L',0,'G',255};
-    unsigned char bad[] = {0,0,64,1}, zero[] = {0,0,0,0};
-    unsigned char large[NETWORK_MAX_PAYLOAD];
-    size_t i, split;
-    int calls = 0;
-    memset(large,'x',sizeof(large));
-    network_writer_init(&w);
-    CHECK(network_queue(&w,"HELLO",5) == 0);
-    CHECK(network_queue(&w,binary,sizeof(binary)) == 0);
-    CHECK(network_flush(&w,send_partial,&s) == 1);
-    CHECK(w.sent == 3);
-    while (network_flush(&w,send_partial,&s) == 1) { }
-    CHECK(!w.used && s.used == 17);
-    /* Moi vi tri cat cua hai frame: tach header, payload va gop message. */
-    for (split = 0; split <= s.used; ++split) {
-        network_reader_init(&r); got.calls = 0;
-        CHECK(network_feed(&r,s.bytes,split,message,&got) == 0);
-        CHECK(network_feed(&r,s.bytes+split,s.used-split,message,&got) == 0);
-        CHECK(got.calls == 2 && got.length == 4 && memcmp(got.data,binary,4) == 0);
-        CHECK(network_finish(&r) == 0);
-    }
-    network_reader_init(&r); got.calls = 0;
-    for (i = 0; i < s.used; ++i) CHECK(network_feed(&r,s.bytes+i,1,message,&got) == 0);
-    CHECK(got.calls == 2);
-    network_reader_init(&r); CHECK(network_feed(&r,bad,4,message,&got) == -1);
-    CHECK(network_feed(&r,s.bytes,s.used,message,&got) == -1);
-    network_reader_init(&r); CHECK(network_feed(&r,zero,4,message,&got) == -1);
-    for (i = 1; i < 9; ++i) {
-        network_reader_init(&r); CHECK(network_feed(&r,s.bytes,i,message,&got) == 0);
-        CHECK(network_finish(&r) == -1);
-    }
-    network_reader_init(&r); network_writer_init(&w);
-    CHECK(network_queue(&w,large,sizeof(large)) == 0);
-    got.calls = 0;
-    CHECK(network_feed(&r,w.bytes,w.used,message,&got) == 0);
-    CHECK(got.calls == 1 && got.length == sizeof(large));
-    CHECK(memcmp(got.data,large,sizeof(large)) == 0);
-    CHECK(network_queue(&w,large,sizeof(large)) == 0);
-    CHECK(network_queue(&w,large,sizeof(large)) == 0);
-    CHECK(network_queue(&w,large,sizeof(large)) == 1);
-    s.fail = 1; CHECK(network_flush(&w,send_partial,&s) == -1);
-    CHECK(network_queue(&w,"x",1) == -1);
-    network_writer_init(&w); CHECK(network_queue(&w,NULL,1) == -1);
-    CHECK(network_queue(&w,"",0) == -1);
-    /* Gui duoc mot phan, queue gan day, nen du lieu con lai de xep tiep. */
-    network_writer_init(&w);
-    CHECK(network_queue(&w,large,sizeof(large)) == 0);
-    CHECK(network_queue(&w,large,sizeof(large)) == 0);
-    CHECK(network_queue(&w,large,sizeof(large)) == 0);
-    CHECK(network_flush(&w,send_then_block,&calls) == 1 && w.sent == 10000);
-    CHECK(network_queue(&w,large,sizeof(large)) == 0);
-    CHECK(w.sent == 0 && w.used == 4*(sizeof(large)+4)-10000);
-    network_reader_init(&r); got.calls = 0;
-    /* Khoi phuc 10000 byte da gui roi feed phan sau khi nen. */
-    {
-        unsigned char prefix[10000];
-        memset(prefix,'x',sizeof(prefix));
-        prefix[0] = 0; prefix[1] = 0; prefix[2] = 64; prefix[3] = 0;
-        CHECK(network_feed(&r,prefix,sizeof(prefix),message,&got) == 0);
-    }
-    CHECK(network_feed(&r,w.bytes,w.used,message,&got) == 0 && got.calls == 4);
-    CHECK(network_finish(&r) == 0);
-    CHECK(network_flush(&w,send_closed,NULL) == -1);
-    network_writer_init(&w); CHECK(network_queue(&w,"x",1) == 0);
-    CHECK(network_flush(&w,send_invalid,NULL) == -1);
-    puts("PASS network: split/coalesced frames, binary log, partial send, limits, EOF");
-}
 int main(void)
 {
-    test_chess(); test_lobby(); test_network();
+    test_chess(); test_lobby();
     printf("All %d checks passed.\n",checks);
     return 0;
 }

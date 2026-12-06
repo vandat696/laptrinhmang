@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cờ vua trực tuyến</title>
+    <link rel="stylesheet" href="/app.css" />
+    <script src="/pieces.js" defer></script>
+    <script src="/network.js" defer></script>
+    <script src="/auth.js" defer></script>
+    <script src="/lobby.js" defer></script>
+    <script src="/board.js" defer></script>
+    <script src="/result.js" defer></script>
+    <script src="/app.js" defer></script>
+  </head>
+  <body>
+    <header class="navbar">
+      <a class="brand" href="/" id="nav-home">Cờ vua</a>
+      <nav aria-label="Điều hướng">
+        <div id="guest-nav" class="nav-actions">
+          <button class="text-button" data-screen="login">Đăng nhập</button>
+          <button class="button" data-screen="register">Đăng ký</button>
+        </div>
+        <div id="member-nav" class="nav-actions" hidden>
+          <button class="text-button" data-screen="lobby">Sảnh</button>
+          <span id="nav-username"></span>
+          <button id="logout" class="text-button">Đăng xuất</button>
+        </div>
+      </nav>
+    </header>
+    <main id="main">
+      <section id="home-screen" class="home" aria-labelledby="home-title">
+        <h1 id="home-title" tabindex="-1">Cờ vua trực tuyến</h1>
+        <p class="muted">20 phút mỗi bên · Thắng +3 điểm · Thua −3 điểm</p>
+        <button id="enter-lobby" class="button primary">Vào sảnh</button>
+      </section>
+
+      <section
+        id="login-screen"
+        class="auth"
+        aria-labelledby="login-title"
+        hidden
+      >
+        <h1 id="login-title" tabindex="-1">Đăng nhập</h1>
+      <form id="login-form" method="post">
+          <label for="login-username">Tên tài khoản</label>
+          <input
+            id="login-username"
+            name="username"
+            autocomplete="username"
+            maxlength="24"
+            required
+          />
+          <label for="login-password">Mật khẩu</label>
+          <input
+            id="login-password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+          />
+          <p id="login-error" class="error" role="alert" hidden></p>
+          <button class="button primary full" type="submit">Đăng nhập</button>
+        </form>
+        <p class="auth-switch">
+          Chưa có tài khoản?
+          <button class="text-button" data-screen="register">Đăng ký</button>
+        </p>
+      </section>
+
+      <section
+        id="register-screen"
+        class="auth"
+        aria-labelledby="register-title"
+        hidden
+      >
+        <h1 id="register-title" tabindex="-1">Đăng ký</h1>
+      <form id="register-form" method="post">
+          <label for="register-username">Tên tài khoản</label>
+          <input
+            id="register-username"
+            name="username"
+            autocomplete="username"
+            minlength="3"
+            maxlength="24"
+            required
+          />
+          <label for="register-password">Mật khẩu</label>
+          <input
+            id="register-password"
+            name="password"
+            type="password"
+            autocomplete="new-password"
+            minlength="6"
+            required
+          />
+          <label for="register-confirm">Nhập lại mật khẩu</label>
+          <input
+            id="register-confirm"
+            name="confirm"
+            type="password"
+            autocomplete="new-password"
+            minlength="6"
+            required
+          />
+          <p id="register-error" class="error" role="alert" hidden></p>
+          <button class="button primary full" type="submit">Đăng ký</button>
+        </form>
+        <p class="auth-switch">
+          Đã có tài khoản?
+          <button class="text-button" data-screen="login">Đăng nhập</button>
+        </p>
+      </section>
+
+      <section id="lobby-screen" aria-labelledby="lobby-title" hidden>
+        <div class="section-heading">
+          <h1 id="lobby-title" tabindex="-1">Sảnh chơi</h1>
+          <span id="player-summary" class="muted"></span>
+        </div>
+        <div class="lobby-layout">
+          <div>
+            <div class="section-heading">
+              <h2>Người chơi sẵn sàng</h2>
+              <button id="refresh-lobby" class="text-button">Làm mới</button>
+            </div>
+            <div class="table-scroll">
+              <table class="players">
+                <thead>
+                  <tr>
+                    <th>Người chơi</th>
+                    <th>Hạng</th>
+                    <th>Điểm</th>
+                    <th><span class="sr-only">Thao tác</span></th>
+                  </tr>
+                </thead>
+                <tbody id="players"></tbody>
+              </table>
+            </div>
+            <p id="lobby-message" class="message" role="status" hidden></p>
+          </div>
+          <aside class="lobby-sidebar">
+            <section class="panel">
+              <h2>Thời gian ván</h2>
+              <div class="time-setting">
+                <label for="match-minutes">Phút mỗi bên</label
+                ><input
+                  id="match-minutes"
+                  type="number"
+                  min="0.1"
+                  max="180"
+                  step="0.1"
+                  value="20"
+                  required
+                />
+              </div>
+            </section>
+            <section class="panel">
+              <h2>Lời thách đấu</h2>
+              <p id="invitation-text">Chưa có lời mời.</p>
+              <p id="invitation-time" class="muted small" hidden></p>
+              <div id="incoming-actions" class="actions" hidden>
+                <button id="accept-invite" class="button primary">
+                  Nhận lời</button
+                ><button id="decline-invite" class="button">Từ chối</button>
+              </div>
+              <div id="outgoing-actions" class="actions" hidden>
+                <button id="cancel-invite" class="button">Hủy lời mời</button>
+              </div>
+            </section>
+          </aside>
+        </div>
+      </section>
+
+      <section id="game-screen" aria-labelledby="game-title" hidden>
+        <div class="section-heading">
+          <h1 id="game-title" tabindex="-1">Ván cờ</h1>
+          <span id="game-players" class="muted"></span>
+        </div>
+        <div class="game-layout">
+          <div class="play-area">
+            <div class="board-top">
+              <span id="turn-label" role="status">Đang tải…</span
+              ><label class="toggle"
+                ><input id="show-legal" type="checkbox" checked /> Gợi ý nước
+                đi</label
+              >
+            </div>
+            <div class="clock-row" aria-label="Thời gian còn lại">
+              <div id="clock-white-card" class="clock-card">
+                <span class="clock-name"
+                  ><span class="disc" aria-hidden="true"></span
+                  ><span id="white-name">Trắng</span></span
+                ><span id="clock-white" class="clock-time" role="timer"
+                  >20:00</span
+                >
+              </div>
+              <div id="clock-black-card" class="clock-card">
+                <span class="clock-name"
+                  ><span class="disc black" aria-hidden="true"></span
+                  ><span id="black-name">Đen</span></span
+                ><span id="clock-black" class="clock-time" role="timer"
+                  >20:00</span
+                >
+              </div>
+            </div>
+            <div
+              id="board"
+              class="board"
+              role="group"
+              aria-label="Bàn cờ"
+              aria-busy="false"
+            ></div>
+            <p
+              id="board-message"
+              class="message error"
+              role="status"
+              hidden
+            ></p>
+            <div class="toolbar">
+              <button id="flip-board" class="button">Đảo bàn</button
+              ><button id="resign-game" class="button danger" disabled>
+                Đầu hàng</button
+              ><button id="view-result" class="button" hidden>Kết quả</button
+              ><button id="retry-game" class="button" hidden>Thử lại</button>
+            </div>
+          </div>
+          <aside class="game-sidebar">
+            <section class="panel">
+              <form id="move-form">
+                <label for="move-input">Nước đi</label>
+                <div class="move-entry">
+                  <input
+                    id="move-input"
+                    maxlength="5"
+                    placeholder="e2e4"
+                    title="Ví dụ: e2e4; phong cấp: a7a8q"
+                    autocomplete="off"
+                    spellcheck="false"
+                  /><button id="move-submit" class="button" type="submit">
+                    Đi
+                  </button>
+                </div>
+              </form>
+            </section>
+            <section class="panel">
+              <h2>Lịch sử</h2>
+              <ol id="move-history" class="history">
+                <li class="muted">Chưa có nước đi.</li>
+              </ol>
+            </section>
+          </aside>
+        </div>
+      </section>
+
+      <section
+        id="result-screen"
+        class="result"
+        aria-labelledby="result-title"
+        hidden
+      >
+        <h1 id="result-title" tabindex="-1">Kết quả</h1>
+        <p id="result-reason" class="muted"></p>
+        <p id="result-players" class="result-players"></p>
+        <table class="result-table">
+          <thead>
+            <tr>
+              <th>Người chơi</th>
+              <th>Kết quả</th>
+              <th>Điểm</th>
+            </tr>
+          </thead>
+          <tbody id="result-scores"></tbody>
+        </table>
+        <div class="actions">
+          <button id="return-lobby" class="button primary">Về sảnh</button
+          ><button id="review-board" class="button">Xem bàn cờ</button
+          ><button id="download-log" class="button">Tải log</button>
+        </div>
+        <details class="log">
+          <summary>Xem log</summary>
+          <pre id="match-log"></pre>
+        </details>
+      </section>
+    </main>
+    <footer>Giao diện thử</footer>
+
+    <dialog id="promotion-dialog" aria-labelledby="promotion-title">
+      <h2 id="promotion-title">Phong cấp</h2>
+      <div id="promotion-options" class="promotion-options"></div>
+      <button id="cancel-promotion" class="button">Hủy</button>
+    </dialog>
+    <dialog id="resign-dialog" aria-labelledby="resign-title">
+      <h2 id="resign-title">Đầu hàng ván này?</h2>
+      <div class="actions">
+        <button id="cancel-resign" class="button">Tiếp tục chơi</button
+        ><button id="confirm-resign" class="button danger">Đầu hàng</button>
+      </div>
+    </dialog>
+    <dialog id="leave-dialog" aria-labelledby="leave-title">
+      <h2 id="leave-title">Rời ván đang chơi?</h2>
+      <p>Bạn sẽ bị xử thua.</p>
+      <div class="actions">
+        <button id="stay-game" class="button">Tiếp tục chơi</button
+        ><button id="leave-game" class="button danger">Rời ván</button>
+      </div>
+    </dialog>
+    <dialog id="end-dialog" class="end-dialog" aria-labelledby="end-title">
+      <h2 id="end-title">Ván đã kết thúc</h2>
+      <p id="end-reason" class="muted"></p>
+      <div class="actions">
+        <button id="open-result" class="button primary">Xem kết quả</button
+        ><button id="close-end" class="button">Xem bàn cờ</button>
+      </div>
+    </dialog>
+    <noscript><p>Cần bật JavaScript để sử dụng trang.</p></noscript>
+  </body>
+</html>

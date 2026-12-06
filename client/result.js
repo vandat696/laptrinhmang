@@ -1,0 +1,91 @@
+/* Sample score/log presentation. Production scoring and logs must come from C. */
+(function () {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  let log = "",
+    file = "";
+  const reasons = {
+    CHECKMATE: "Chiếu hết.",
+    STALEMATE: "Hết nước đi, không bị chiếu.",
+    MATERIAL: "Không đủ vật chất chiếu hết.",
+    SEVENTYFIVE: "Giới hạn 75 nước.",
+  };
+  window.Result = {
+    render: function (match, data, user) {
+      const delta = data.winner === 0 ? 0 : data.winner === 1 ? 3 : -3;
+      const title =
+        data.winner === 0
+          ? "Ván cờ hòa"
+          : data.winner === 1
+            ? "Bạn thắng!"
+            : "Bạn thua ván này";
+      const reason =
+        data.reason === "RESIGNED"
+          ? data.winner === -1
+            ? "Bạn đã đầu hàng."
+            : match.opponent.name + " đã đầu hàng."
+          : data.reason === "TIMEOUT"
+            ? data.winner === -1
+              ? "Bạn đã hết thời gian."
+              : match.opponent.name + " đã hết thời gian."
+            : reasons[data.reason] || "Ván đã kết thúc.";
+      $("result-title").textContent = title;
+      $("result-reason").textContent = reason;
+      $("end-title").textContent = title;
+      $("end-reason").textContent = reason;
+      $("result-players").textContent = user.name + " — " + match.opponent.name;
+      $("result-scores").replaceChildren();
+      [
+        [user.name, delta, match.scoreBefore],
+        [match.opponent.name, -delta, match.opponent.score],
+      ].forEach(function (player) {
+        const row = document.createElement("tr");
+        [
+          player[0],
+          player[1] > 0 ? "Thắng" : player[1] < 0 ? "Thua" : "Hòa",
+          player[2] +
+            " → " +
+            (player[2] + player[1]) +
+            " (" +
+            (player[1] > 0 ? "+" : "") +
+            player[1] +
+            ")",
+        ].forEach(function (text) {
+          const cell = document.createElement("td");
+          cell.textContent = text;
+          row.appendChild(cell);
+        });
+        $("result-scores").appendChild(row);
+      });
+      file = "match_" + data.id + ".log";
+      log = [
+        "MATCH " + data.id,
+        "START " + match.started,
+        "END " + new Date().toISOString(),
+        "WHITE " + user.name + " 127.0.0.1",
+        "BLACK " + match.opponent.name + " 127.0.0.1",
+        "MOVES",
+        ...data.moves.map((move, i) => i + 1 + ". " + move),
+        "RESULT " +
+          (data.winner === 1 ? "1-0" : data.winner === -1 ? "0-1" : "1/2-1/2"),
+        "REASON " + data.reason,
+      ].join("\n");
+      $("match-log").textContent = log;
+      document.querySelector("details.log").open = false;
+      return delta;
+    },
+    download: function () {
+      if (!log) return;
+      const url = URL.createObjectURL(
+        new Blob([log], { type: "text/plain;charset=utf-8" }),
+      );
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = file;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    },
+  };
+})();

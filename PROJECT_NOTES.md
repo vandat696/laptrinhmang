@@ -67,10 +67,10 @@ Xem [cấu trúc thư mục đã thu gọn](docs/PROJECT_STRUCTURE.md).
 Người chơi tích lũy điểm qua các trận đấu để phân hạng.
 
 | Kết quả của người chơi | Thay đổi điểm |
-| --- | ---: |
-| Thắng | +3 |
-| Hòa | 0 |
-| Thua | -3 |
+| ---------------------- | ------------: |
+| Thắng                  |            +3 |
+| Hòa                    |             0 |
+| Thua                   |            -3 |
 
 Mỗi người chơi chỉ được gửi lời thách đấu cho người có vị trí hơn hoặc kém mình tối đa 10 bậc trên bảng xếp hạng. Giới hạn này tính theo **bậc xếp hạng**, không phải chênh lệch điểm số.
 
@@ -120,22 +120,22 @@ Khi ván cờ kết thúc, chuyển kết quả và file log trận đấu cho c
 
 ## Thang điểm của đề bài
 
-| STT | Tiêu chí | Điểm |
-| ---: | --- | ---: |
-| 1 | Xử lý truyền dòng | 1 |
-| 2 | Cài đặt cơ chế vào/ra socket trên server | 2 |
-| 3 | Đăng ký và quản lý tài khoản | 2 |
-| 4 | Đăng nhập và quản lý phiên | 2 |
-| 5 | Cung cấp danh sách người chơi sẵn sàng | 2 |
-| 6 | Chuyển lời thách đấu | 2 |
-| 7 | Từ chối/Nhận lời thách đấu | 1 |
-| 8 | Chuyển thông tin nước đi | 2 |
-| 9 | Kiểm tra tính hợp lệ của nước đi | 1 |
-| 10 | Xác định kết quả ván cờ | 1 |
-| 11 | Ghi log | 1 |
-| 12 | Chuyển kết quả và log ván cờ | 2 |
-| 13 | Xin ngừng ván cờ | 1 |
-| | **Tổng theo bảng được cung cấp** | **20** |
+| STT | Tiêu chí                                 |   Điểm |
+| --: | ---------------------------------------- | -----: |
+|   1 | Xử lý truyền dòng                        |      1 |
+|   2 | Cài đặt cơ chế vào/ra socket trên server |      2 |
+|   3 | Đăng ký và quản lý tài khoản             |      2 |
+|   4 | Đăng nhập và quản lý phiên               |      2 |
+|   5 | Cung cấp danh sách người chơi sẵn sàng   |      2 |
+|   6 | Chuyển lời thách đấu                     |      2 |
+|   7 | Từ chối/Nhận lời thách đấu               |      1 |
+|   8 | Chuyển thông tin nước đi                 |      2 |
+|   9 | Kiểm tra tính hợp lệ của nước đi         |      1 |
+|  10 | Xác định kết quả ván cờ                  |      1 |
+|  11 | Ghi log                                  |      1 |
+|  12 | Chuyển kết quả và log ván cờ             |      2 |
+|  13 | Xin ngừng ván cờ                         |      1 |
+|     | **Tổng theo bảng được cung cấp**         | **20** |
 
 ## Các nội dung cần chốt khi thảo luận tiếp
 
@@ -154,6 +154,12 @@ Những mục dưới đây chưa được đề bài quy định cụ thể; c�
 
 ## Nguyên tắc cập nhật ghi nhớ
 
+Luồng giao diện chốt ngày 07/12/2026: trang chủ có Đăng nhập/Đăng ký ở góc phải
+navbar; sau đăng nhập vào sảnh, nhận lời thách đấu thì mở bàn cờ, kết thúc thì
+hiện popup và trang kết quả. Không đặt Bàn cờ/Kết quả thành tab thường trực.
+Ưu tiên hoàn thiện giao diện đơn giản trước: các module client đã có giao diện
+dữ liệu mẫu; tài khoản, sảnh, điểm và log thật vẫn cần ghép backend C.
+
 - Giữ rõ yêu cầu của đề bài, quyết định đã thống nhất và nội dung còn chờ quyết định.
 - Chỉ ghi một lựa chọn kỹ thuật là đã chốt khi có trao đổi xác nhận lựa chọn đó.
 - Khi có yêu cầu mới hoặc thay đổi, cập nhật các mục liên quan để tài liệu phản ánh trạng thái hiện tại.
@@ -163,8 +169,8 @@ Những mục dưới đây chưa được đề bài quy định cụ thể; c�
 - Đã xác nhận từ người dùng: server bằng C, giao diện HTML/JavaScript; CSS trình bày.
 - Đề xuất kết nối: trình duyệt ↔ WebSocket ↔ server C. HTTP tải HTML/CSS/JS.
 - C tiếp tục quyết định luật, phiên, sẵn sàng, lời mời, trận, điểm và log.
-- client/network.c/.h hiện có là bản thử framing TCP độc lập; client trình duyệt sẽ dùng client/network.js.
-- Framing 4 byte độ dài hiện tại không phải WebSocket framing. Nếu dùng WebSocket, server phải xử lý HTTP Upgrade và frame theo RFC 6455, gồm dữ liệu TCP nhận thiếu/gộp, masking, phân mảnh và thông điệp điều khiển.
+- client/ chỉ chứa HTML/CSS/JavaScript. client/network.js hiện gọi HTTP API của server thử cho bàn cờ; kết nối tài khoản/sảnh/WebSocket thật chưa triển khai.
+- Nếu dùng WebSocket, server phải xử lý HTTP Upgrade và frame theo RFC 6455, gồm dữ liệu TCP nhận thiếu/gộp, masking, phân mảnh và thông điệp điều khiển.
 - Đề xuất mỗi thông điệp ứng dụng là một JSON message; không thêm tiền tố 4 byte vào JSON trên WebSocket. Schema, giới hạn payload và truyền log vẫn cần chốt.
 - Phân công giữ nguyên: Đạt làm socket/server và tài khoản; Minh làm kết nối JavaScript, sảnh/thách đấu và luật C; Duy làm trận, bàn cờ/kết quả JavaScript và log.
 
