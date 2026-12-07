@@ -146,3 +146,19 @@ Phần này hiện phục vụ bàn tự chơi, chưa ghép vào game.c của h�
 C quyết định bên đầu hàng thua, dừng đồng hồ và trả lý do RESIGNED;
 GUI hiện popup đối thủ thắng. Yêu cầu lặp hoặc yêu cầu sau kết thúc
 không ghi đè kết quả. Đã kiểm thử HTTP và Edge desktop/mobile.
+
+
+## Phase 12 — kiểm thử và chuẩn bị tích hợp (07/12/2026)
+
+- [x] Sửa test bàn cờ/preview theo ảnh PNG và tên hiển thị hiện tại.
+- [x] Kiểm tra 32 ảnh tải thành công ở bàn đầu, preview và mobile.
+- [x] Chuẩn hóa ví dụ chạy Windows cho repo/GCC trên ổ F, có lựa chọn GCC trong PATH.
+- [x] Soạn [đề xuất API phần Minh](MINH_API_PROPOSAL.md) để Đạt/Duy xem và thống nhất.
+- [ ] Đạt/Duy xác nhận giao thức và API chung **(còn thiếu)**.
+- [ ] Hàm hủy riêng một lời mời theo inviteId và test quyền người mời trong lobby.c **(còn thiếu)**.
+- [ ] Nối sảnh và lời mời qua mạng thật; cần socket/phiên/thứ hạng của Đạt **(còn thiếu)**.
+- [ ] Ghép nhận lời và mở cùng trận; cần hàm tạo trận/dữ liệu trận của Duy **(còn thiếu)**.
+
+Đề xuất chưa phải giao thức đã chốt. Không đổi server.h hoặc module của Đạt/Duy trong phase này.
+
+Kiểm chứng phase 12: test Edge bàn tự chơi/preview/mobile đã qua; 9 ví dụ JSON hợp lệ và các liên kết tài liệu đã được kiểm tra.

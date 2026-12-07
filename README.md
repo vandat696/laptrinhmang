@@ -16,25 +16,26 @@ Luật cờ, giờ và kết quả trên bàn cờ được kiểm tra qua serve
 ## Chạy thử nhanh trên Windows
 
 Máy cần có Git, GCC/MinGW-w64 hỗ trợ C11 và một trình duyệt hiện đại.
-Trên máy hiện tại, GCC đã có trong PATH (`C:\msys64\ucrt64\bin\gcc.exe`).
+Ví dụ bên dưới dùng repo `F:\laptrinhmang` và GCC `F:\msys64\ucrt64\bin\gcc.exe` trên máy Minh.
+Máy khác thay bằng đường dẫn repo/compiler thực tế, hoặc dùng `gcc` đã có trong PATH.
 
 **Bước 1 — mở PowerShell, vào repo và chọn nhánh:**
 
 ```powershell
-cd C:\Users\vatme\Desktop\Laptrinhmang
+cd F:\laptrinhmang
 git switch minh_work
 ```
 
 **Bước 2 — biên dịch và chạy server thử bằng C:**
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run_chess_lab.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run_chess_lab.ps1 -Compiler F:\msys64\ucrt64\bin\gcc.exe
 ```
 
-Nếu GCC chưa có trong PATH, chỉ định đường dẫn compiler của máy:
+Nếu GCC đã có trong PATH, có thể dùng lệnh rút gọn:
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run_chess_lab.ps1 -Compiler C:\msys64\ucrt64\bin\gcc.exe
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run_chess_lab.ps1
 ```
 
 Giữ cửa sổ PowerShell này chạy. Khi thấy:
@@ -109,7 +110,7 @@ Chạy các lệnh sau từ thư mục repo.
 ### Kiểm thử C độc lập
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run_minh.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run_minh.ps1 -Compiler F:\msys64\ucrt64\bin\gcc.exe
 ```
 
 Kết quả đã kiểm chứng: hai nhóm `PASS` (luật cờ và sảnh) và `All 333349 checks passed.`.
@@ -155,6 +156,7 @@ node tests/chess_lab_resign_browser.cjs
 
 Bộ test đồng hồ dùng hạn thật 6 giây nên cần chờ các lượt hết giờ.
 Ảnh kiểm tra desktop/mobile được lưu trong `build/`.
+Bộ test bàn thử xác nhận đủ 32 ảnh PNG tải thành công trên bàn cờ/preview và màn hình mobile.
 
 ## Push nhánh minh_work lên GitHub
 
@@ -234,6 +236,7 @@ Khi đó mở http://127.0.0.1:8021/.
 
 - [Hướng dẫn chi tiết bàn thử luật](docs/CHESS_LAB.md).
 - [Tiến độ và bàn giao phần Minh](docs/MINH_PROGRESS.md).
+- [Đề xuất API sảnh/thách đấu của Minh — chờ nhóm thống nhất](docs/MINH_API_PROPOSAL.md).
 - [Đề bài, yêu cầu và thang điểm](PROJECT_NOTES.md).
 - [Thiết kế thư mục](docs/PROJECT_STRUCTURE.md).
 - [Phân công nhóm](docs/TEAM_PLAN.md).

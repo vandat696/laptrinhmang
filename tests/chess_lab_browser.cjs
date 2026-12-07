@@ -29,6 +29,26 @@ const root = path.resolve(__dirname, "..");
         );
       });
     };
+    const assertPngPieces = async function (target, selector) {
+      await target.waitForFunction(
+        function (selector) {
+          const images = Array.from(document.querySelectorAll(selector));
+          return (
+            images.length === 32 &&
+            images.every(function (image) {
+              return (
+                image.complete &&
+                image.naturalWidth > 0 &&
+                image.naturalHeight > 0
+              );
+            })
+          );
+        },
+        selector,
+        { timeout: 10000 },
+      );
+      assert.equal(await target.locator(selector).count(), 32);
+    };
     const dismissResult = async function () {
       if (await page.locator("#result-dialog").evaluate((e) => e.open))
         await page.click("#result-close");
@@ -49,7 +69,7 @@ const root = path.resolve(__dirname, "..");
     await page.goto(base);
     await ready();
     assert.equal(await page.locator("#board .square").count(), 64);
-    assert.equal(await page.locator("#board .chess-piece").count(), 32);
+    await assertPngPieces(page, "#board img.chess-piece");
     assert.equal(
       await page.evaluate(function () {
         return document.characterSet;
@@ -155,15 +175,14 @@ const root = path.resolve(__dirname, "..");
     );
 
     await page.goto(new URL("/preview", base).href);
-    await page.waitForSelector(".cp-piece svg");
-    assert.equal(await page.locator(".cp-piece svg").count(), 32);
+    await assertPngPieces(page, ".cp-piece img.chess-piece");
     assert.equal(
       await page.evaluate(function () {
         return document.characterSet;
       }),
       "UTF-8",
     );
-    assert.match(await page.locator(".cp-brand").innerText(), /Cờ vua Online/);
+    assert.equal((await page.locator(".cp-brand").innerText()).trim(), "Cờ vua");
     await page.screenshot({
       path: path.join(root, "build/chess-preview-fixed.png"),
       fullPage: true,
@@ -194,6 +213,7 @@ const root = path.resolve(__dirname, "..");
       }),
       false,
     );
+    await assertPngPieces(small, "#board img.chess-piece");
     await small.click("#sq-e2");
     await small.click("#sq-e4");
     await small.waitForFunction(function () {
@@ -209,7 +229,7 @@ const root = path.resolve(__dirname, "..");
     await mobile.close();
     assert.deepEqual(errors, []);
     console.log(
-      "PASS browser: SVG/UTF-8, legal/illegal moves, undo/reset/flip, castling, en-passant, promotion dialog, mate/draw, desktop/mobile.",
+      "PASS browser: PNG/UTF-8, legal/illegal moves, undo/reset/flip, castling, en-passant, promotion dialog, mate/draw, desktop/mobile.",
     );
   } finally {
     await browser.close();
