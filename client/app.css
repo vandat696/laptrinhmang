@@ -425,7 +425,7 @@ th:last-child,
 td:last-child {
   padding-right: 0;
 }
-.players td:first-child {
+.players td:nth-child(2) {
   overflow-wrap: anywhere;
 }
 .players td:last-child {
@@ -797,7 +797,7 @@ input:focus-visible { outline: 0; border-color: #21aff2; background: #fff; }
 #empty-lobby a, .home a { color: var(--blue); font-weight: 700; }
 .players th { font-weight: 750; color: #62778a; }
 .players td { font-weight: 700; padding-block: 15px; }
-.players td:first-child::before {
+.players td:nth-child(2)::before {
   content: "";
   display: inline-block;
   width: 10px;
@@ -807,7 +807,16 @@ input:focus-visible { outline: 0; border-color: #21aff2; background: #fff; }
   background: #65ce20;
   box-shadow: 0 0 0 3px #edfbdc;
 }
-.players td:first-child { padding-left: 4px; }
+.players :is(th, td):first-child { padding-left: 8px; white-space: nowrap; }
+.players td:last-child { padding-right: 8px; }
+.rank-crown { width: 23px; height: 23px; margin-left: 4px; vertical-align: middle; }
+.players .self { background: #e5f8ff; color: #075f97; }
+.players .self td:first-child { box-shadow: inset 4px 0 #12a7ec; }
+.players .self td:last-child { font-weight: 800; }
+.players .offline { color: #637688; }
+.players .offline td:nth-child(2)::before { background: #a1b2c2; box-shadow: none; }
+.players .busy td:nth-child(2)::before { background: #ffae22; box-shadow: none; }
+.players :is(.busy, .offline) td:last-child { font-size: 13px; }
 .players tr:last-child td { border: 0; }
 .lobby-sidebar .panel:has(#incoming-actions:not([hidden])) { border-color: #b69afc; background: #f6f2ff; }
 #invitation-text, #game-players, .result-table td, .clock-name, #result-players { overflow-wrap: anywhere; }
@@ -859,6 +868,8 @@ input:focus-visible { outline: 0; border-color: #21aff2; background: #fff; }
   .players .button { padding: 4px 7px; font-size: 12px; }
   .players { font-size: 14px; }
   .players th { font-size: 12px; }
+  .rank-crown { width: 17px; height: 17px; margin-left: 2px; }
+  .players :is(th, td) { padding-inline: 4px; }
   .lobby-layout > div { padding-inline: 12px; }
   .lobby-sidebar:has(#incoming-actions:not([hidden])) {
     order: -1;

@@ -134,7 +134,8 @@ static int staticFile(Client *c, const char *path)
     static const char *icons[] = {"/res/icons/logo_main.png", "/res/icons/profile.png",
                                   "/res/icons/home.png", "/res/icons/history.png",
                                   "/res/icons/notifications.png", "/res/icons/clock.png",
-                                  "/res/icons/mail.png", "/res/icons/back.png", NULL};
+                                  "/res/icons/mail.png", "/res/icons/back.png",
+                                  "/res/icons/top1.png", NULL};
     const char *type = NULL;
     char filename[256];
     if (!strcmp(path, "/") || !strcmp(path, "/lobby") || !strcmp(path, "/index.html"))
@@ -206,7 +207,7 @@ static int roomRequest(char *action, const char *key, uint64_t now, char *json, 
     for (int i = 0; allowed[i]; ++i)
         if (!strcmp(action, allowed[i])) {
             LobbyResult result = roomAction(s, action, id, MATCH_DURATION_MS, now);
-            return roomJson(s, result, now, json, cap) ? 200 : 500;
+            return roomJson(s, result, now, json, cap) && appendStandings(json, cap) ? 200 : 500;
         }
     return 404;
 }

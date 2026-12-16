@@ -53,7 +53,7 @@
     onMatch({ ...player }, time);
   }
   function challenge(player, onChallenge) {
-    if (!user || Math.abs(player.rank - user.rank) > rankLimit) return;
+    if (!user || player.name === user.name || Math.abs(player.rank - user.rank) > rankLimit) return;
     if (onChallenge) return onChallenge(player.id, matchDurationMs);
     clearInvite();
     message("");
@@ -69,25 +69,37 @@
       } else enterMatch(player, matchDurationMs);
     }, 1800);
   }
-  function renderPlayers(onChallenge) {
+  function renderPlayers(onChallenge, standings) {
     $("player-summary").textContent =
       "Hạng " + user.rank + " · " + user.score + " điểm";
     $("players").replaceChildren();
-    players
-      .filter(
-        (player) =>
-          window.RoomAPI ||
-          player.name.toLowerCase() !== user.name.toLowerCase(),
-      )
-      .forEach(function (player) {
-        const row = document.createElement("tr");
-        [player.name, player.rank, player.score].forEach(function (value) {
-          const cell = document.createElement("td");
-          cell.textContent = value;
-          row.appendChild(cell);
-        });
-        const cell = document.createElement("td"),
-          button = document.createElement("button");
+    const ready = new Map(players.map((player) => [player.name, player]));
+    ready.delete(user.name);
+    const rows = standings || [user, ...ready.values()].sort((a, b) => a.rank - b.rank);
+    for (const entry of rows) {
+      const row = $("players").insertRow();
+      const rank = row.insertCell();
+      rank.textContent = entry.rank;
+      if (entry.rank === 1) {
+        const crown = document.createElement("img");
+        crown.src = "/res/icons/top1.png";
+        crown.alt = "";
+        crown.className = "rank-crown";
+        rank.append(crown);
+      }
+      row.insertCell().textContent = entry.name;
+      row.insertCell().textContent = entry.score;
+      const cell = row.insertCell();
+      const player = ready.get(entry.name);
+      if (entry.name === user.name) {
+        row.className = "self";
+        row.setAttribute("aria-current", "true");
+        cell.textContent = "Bạn";
+      } else if (!player) {
+        row.className = entry.online ? "busy" : "offline";
+        cell.textContent = entry.online ? "Đang bận" : "Ngoại tuyến";
+      } else {
+        const button = document.createElement("button");
         const gap = Math.abs(player.rank - user.rank);
         button.className = "button";
         const blocked = gap > rankLimit;
@@ -100,9 +112,8 @@
         if (blocked) button.title = "Chênh lệch tối đa " + rankLimit + " bậc";
         button.addEventListener("click", () => challenge(player, onChallenge));
         cell.appendChild(button);
-        row.appendChild(cell);
-        $("players").appendChild(row);
-      });
+      }
+    }
   }
 
   function liveLobby() {
@@ -141,10 +152,10 @@
     }
     function updatePlayers(data) {
       players = data.players.sort((a, b) => a.rank - b.rank);
-      const list = JSON.stringify([data.self, players]);
+      const list = JSON.stringify([data.self, players, data.standings]);
       if (list !== lastList) {
         lastList = list;
-        renderPlayers((id, durationMs) => sync("send", { id, durationMs }));
+        renderPlayers((id, durationMs) => sync("send", { id, durationMs }), data.standings);
         $("empty-lobby").hidden = players.length > 0;
       }
     }

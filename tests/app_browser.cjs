@@ -206,7 +206,7 @@ let browser, ws, closeBrowser;
   );
   assert.equal(
     await evaluate("document.querySelectorAll('#players tr').length"),
-    3,
+    4,
   );
   assert.equal(
     await evaluate(

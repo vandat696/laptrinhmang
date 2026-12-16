@@ -49,7 +49,7 @@ def streams():
         assert data.count(b"HTTP/1.1 200 OK") == 2
         assert b"login-form" in data
     conn = HTTPConnection(HOST, port, timeout=5)
-    for icon in ("home", "history", "notifications", "clock", "mail", "back"):
+    for icon in ("home", "history", "notifications", "clock", "mail", "back", "top1"):
         conn.request("GET", "/res/icons/" + icon + ".png")
         response = conn.getresponse()
         assert response.status == 200 and response.getheader("Content-Type") == "image/png"
@@ -80,6 +80,7 @@ with tempfile.TemporaryDirectory() as tmp:
         a2 = api("login", body=credentials)
         assert a2["key"] != key and a2["self"]["id"] != a["self"]["id"]
         white = a2["key"]
+        assert api("send?id=" + str(a2["self"]["id"]), white)["error"] == "INVALID"
         b = api("register", body="Minh\n123456Ab!")
         black = b["key"]
         assert b["self"] in api("list", white)["players"]
@@ -145,6 +146,10 @@ with tempfile.TemporaryDirectory() as tmp:
         first = api("login", body="Minh\n123456Ab!")
         assert api("history", first["key"])["games"][0]["id"] == match["id"]
         assert first["self"]["score"] == 3 and first["self"]["rank"] == 1
+        standings = api("list", first["key"])["standings"]
+        assert [row["rank"] for row in standings] == [1, 2, 3, 4]
+        assert standings[0] == {"rank": 1, "name": "Minh", "score": 3, "online": True}
+        assert [row["online"] for row in standings] == [True, False, False, True]
         for i in range(9):
             peer = api("register", body=f"test{i}\n123456")
             gap = peer["self"]["rank"] - 1

@@ -3,6 +3,7 @@
 #include <crypt.h>
 #include <errno.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/random.h>
 #include <wchar.h>
@@ -13,10 +14,12 @@
 
 typedef struct {
     char name[GAME_NAME_SIZE], hash[CRYPT_OUTPUT_SIZE];
-    int score, online;
+    int score;
+    LobbyPlayer *player;
 } Account;
 
 static Account users[MAX_USERS];
+static Account *standings[MAX_USERS];
 static int count, dirty;
 
 static Account *lookup(const char *name)
@@ -92,31 +95,53 @@ int accountsFlush(void)
     return 1;
 }
 
+static int compareRanks(const void *left, const void *right)
+{
+    const Account *a = *(Account *const *)left;
+    const Account *b = *(Account *const *)right;
+    if (a->score != b->score)
+        return a->score > b->score ? -1 : 1;
+    /* Các tài khoản trong users được lưu theo thứ tự đăng ký. */
+    return (a > b) - (a < b);
+}
+
+int appendStandings(char *json, size_t cap)
+{
+    size_t used = strlen(json) - 1;
+    if (!append(json, cap, &used, ",\"standings\":["))
+        return 0;
+    for (int i = 0; i < count; ++i) {
+        const Account *a = standings[i];
+        if (!append(json, cap, &used,
+                    "%s{\"name\":\"%s\",\"rank\":%d,\"score\":%d,\"online\":%s}",
+                    i ? "," : "", a->name, i + 1, a->score, a->player ? "true" : "false"))
+            return 0;
+    }
+    return append(json, cap, &used, "]}");
+}
+
 /* game.c gọi cập nhật điểm hai lần. Vòng lặp chính lưu sau khi xử lý xong lệnh. */
 void refreshAccounts(RoomSession sessions[], LobbyPlayer players[])
 {
-    for (int i = 0; i < count; ++i)
-        users[i].online = 0;
+    for (int i = 0; i < count; ++i) {
+        users[i].player = NULL;
+        standings[i] = &users[i];
+    }
     for (int i = 0; i < ROOM_SIZE; ++i) {
         if (!players[i].online)
             continue;
         Account *a = lookup(players[i].name);
-        a->online = 1;
+        a->player = &players[i];
         if (a->score != sessions[i].score) {
             a->score = sessions[i].score;
             dirty = 1;
         }
     }
     /* Tính cả tài khoản offline. Đồng điểm thì ưu tiên đăng ký trước. */
-    for (int i = 0; i < ROOM_SIZE; ++i) {
-        if (!players[i].online)
-            continue;
-        Account *a = lookup(players[i].name);
-        int rank = 1;
-        for (int j = 0; j < count; ++j)
-            if (users[j].score > a->score || (users[j].score == a->score && &users[j] < a))
-                ++rank;
-        players[i].rank = rank;
+    qsort(standings, count, sizeof(*standings), compareRanks);
+    for (int i = 0; i < count; ++i) {
+        if (standings[i]->player)
+            standings[i]->player->rank = i + 1;
     }
 }
 
@@ -146,7 +171,7 @@ int authenticate(int signup, char *body, const char *ip, uint64_t now, char *jso
         return 500;
     if (!signup && strcmp(hash, a->hash))
         return 401;
-    if (!signup && a->online)
+    if (!signup && a->player)
         return 409;
 
     unsigned char random[16];
