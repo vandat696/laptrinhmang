@@ -1,4 +1,4 @@
-/* Sample score/log presentation. Production scoring and logs must come from C. */
+/* Result presentation and C log download. Production scoring/log bytes come from C. */
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -58,18 +58,25 @@
         $("result-scores").appendChild(row);
       });
       file = "match_" + data.id + ".log";
-      log = [
-        "MATCH " + data.id,
-        "START " + match.started,
-        "END " + new Date().toISOString(),
-        "WHITE " + user.name + " 127.0.0.1",
-        "BLACK " + match.opponent.name + " 127.0.0.1",
-        "MOVES",
-        ...data.moves.map((move, i) => i + 1 + ". " + move),
-        "RESULT " +
-          (data.winner === 1 ? "1-0" : data.winner === -1 ? "0-1" : "1/2-1/2"),
-        "REASON " + data.reason,
-      ].join("\n");
+      log =
+        typeof data.log === "string"
+          ? data.log
+          : [
+              "MATCH " + data.id,
+              "START " + match.started,
+              "END " + new Date().toISOString(),
+              "WHITE " + user.name + " 127.0.0.1",
+              "BLACK " + match.opponent.name + " 127.0.0.1",
+              "MOVES",
+              ...data.moves.map((move, i) => i + 1 + ". " + move),
+              "RESULT " +
+                (data.winner === 1
+                  ? "1-0"
+                  : data.winner === -1
+                    ? "0-1"
+                    : "1/2-1/2"),
+              "REASON " + data.reason,
+            ].join("\n");
       $("match-log").textContent = log;
       document.querySelector("details.log").open = false;
       return delta;
