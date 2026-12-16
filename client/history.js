@@ -134,7 +134,7 @@
       const { total, games } = await RoomAPI.history({ offset });
       if (request !== generation) return;
       $("history-status").textContent = total
-        ? (start + 1) + "–" + (start + games.length) + " / " + total + " ván · Mới nhất trước"
+        ? total + " ván" + (total > 20 ? " · Trang " + (Math.floor(start / 20) + 1) : "")
         : "Bạn chưa có ván đấu nào. Các ván đã kết thúc sẽ xuất hiện ở đây.";
       $("history-pages").hidden = total <= 20;
       $("older-back").disabled = !start;

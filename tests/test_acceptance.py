@@ -17,7 +17,7 @@ with tempfile.TemporaryDirectory() as tmp:
         c = api("register", body="Charlie\n123456")
         white, black = a["key"], b["key"]
 
-        def invite(peer, duration=1200000):
+        def invite(peer, duration=300000):
             response = api("send?id=" + str(peer["self"]["id"]) +
                            "&durationMs=" + str(duration), white)
             assert not response["error"], response
@@ -61,8 +61,7 @@ with tempfile.TemporaryDirectory() as tmp:
         time.sleep(0.6)
         later = api("state?id=" + mid, black)
         assert later["whiteMs"] < initial["whiteMs"]
-        assert later["blackMs"] == initial["blackMs"] == 6000
-        time.sleep(5.6)
-        assert api("state?id=" + mid, white)["reason"] == "TIMEOUT"
-        finish(mid, b, -1, -3)
-print("PASS acceptance: decline, cancel, draw scores, resign, new opponent, clocks, timeout, both logs")
+        assert later["blackMs"] == initial["blackMs"] == 300000
+        assert later["durationMs"] == 300000
+        assert not later["ended"]
+print("PASS acceptance: decline, cancel, draw scores, resign, new opponent, fixed clocks, both logs")

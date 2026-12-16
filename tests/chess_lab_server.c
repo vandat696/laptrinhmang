@@ -558,6 +558,9 @@ static void api(LabSocket sock, char *query)
 static void staticFile(LabSocket sock, const char *path)
 {
     static const char *piece_paths[] = {
+        "/res/icons/logo_main.png", "/res/icons/profile.png",
+        "/res/icons/home.png", "/res/icons/history.png", "/res/icons/notifications.png",
+        "/res/icons/clock.png", "/res/icons/mail.png",
         "/res/pieces/white/white-pawn.png",   "/res/pieces/white/white-rook.png",
         "/res/pieces/white/white-knight.png", "/res/pieces/white/white-bishop.png",
         "/res/pieces/white/white-queen.png",  "/res/pieces/white/white-king.png",

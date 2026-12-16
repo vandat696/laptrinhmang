@@ -43,7 +43,6 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:8020";
     await has(a, "#lobby-message", "Mất kết nối");
     assert.equal(await a.locator("#players button").count(), 0);
     await a.unroute(listRoute);
-    await a.fill("#match-minutes", "5");
     await challenge(a, black);
     await has(b, "#invitation-text", "5 phút");
     assert(

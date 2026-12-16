@@ -48,6 +48,13 @@ def streams():
         data = b"".join(iter(lambda: slow.recv(4096), b""))
         assert data.count(b"HTTP/1.1 200 OK") == 2
         assert b"login-form" in data
+    conn = HTTPConnection(HOST, port, timeout=5)
+    for icon in ("home", "history", "notifications", "clock", "mail"):
+        conn.request("GET", "/res/icons/" + icon + ".png")
+        response = conn.getresponse()
+        assert response.status == 200 and response.getheader("Content-Type") == "image/png"
+        assert response.read().startswith(b"\x89PNG\r\n\x1a\n")
+    conn.close()
     with socket.create_connection((HOST, port), timeout=5) as conn:
         conn.sendall(b"POST /api/login HTTP/1.1\r\nContent-Length: 20000\r\n\r\n")
         assert conn.recv(64).startswith(b"HTTP/1.1 413")
@@ -77,11 +84,13 @@ with tempfile.TemporaryDirectory() as tmp:
         black = b["key"]
         assert b["self"] in api("list", white)["players"]
         third = api("register", body="Duy\n123456Ab!")["key"]
-        invite = api("send?id=" + str(b["self"]["id"]), white)["invites"][0]["id"]
+        offered = api("send?id=" + str(b["self"]["id"]) + "&durationMs=6000", white)["invites"][0]
+        assert offered["durationMs"] == 300000
+        invite = offered["id"]
         assert api("accept?id=" + invite, third)["error"] == "FORBIDDEN"
         match = api("accept?id=" + invite, black)["match"]
         mid = "?id=" + match["id"]
-        assert match["durationMs"] == 1200000
+        assert match["durationMs"] == 300000
         api("state" + mid, third, status=404)
         assert not any(p["name"] in ("Đạt", "Minh") for p in api("list", third)["players"])
         assert not api("move" + mid + "&move=e7e5", black)["valid"]

@@ -318,19 +318,16 @@ let browser, ws, closeBrowser;
     await evaluate("document.getElementById('player-summary').textContent"),
     /36 điểm/,
   );
-  await fill("match-minutes", "0.1");
   await click("refresh-lobby");
   await click("accept-invite");
-  await until(
-    "document.getElementById('end-dialog').open && document.getElementById('clock-white').textContent==='00:00'",
+  await until(ready);
+  assert.equal(
+    await evaluate("document.getElementById('clock-black').textContent"),
+    "05:00",
   );
-  await click("open-result");
-  assert.match(
-    await evaluate("document.getElementById('result-reason').textContent"),
-    /hết thời gian/,
-  );
-  await click("return-lobby");
   await click("logout");
+  await until("document.getElementById('leave-dialog').open");
+  await click("leave-game");
   await until(visible("home-screen"));
   assert.equal(
     await evaluate("document.getElementById('guest-nav').hidden"),

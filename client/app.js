@@ -212,10 +212,7 @@
   show("home");
   if (window.AccountAPI) {
     MatchHistory.init(go);
-    $("enter-lobby").textContent = "Đăng nhập để chơi";
     document.querySelector("#home-screen a").parentElement.hidden = true;
-    document.querySelector("footer").textContent =
-      "Cờ vua trực tuyến · Lập trình mạng";
   } else if (window.RoomAPI) {
     $("guest-nav").hidden = true;
     $("enter-lobby").hidden = true;
@@ -223,6 +220,7 @@
     $("lobby-title").textContent = "Sảnh hai người";
     document.querySelector("footer").textContent =
       "Thử trên máy này · Tên, hạng và điểm tạm thời";
+    document.querySelector("footer").hidden = false;
     RoomAPI.join()
       .then((profile) => {
         user = profile;

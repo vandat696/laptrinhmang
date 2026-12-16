@@ -17,6 +17,7 @@
 #define MAX_CLIENTS 128
 #define INPUT_SIZE 16384
 #define OUTPUT_SIZE (1024 * 1024)
+#define MATCH_DURATION_MS (5 * 60 * 1000)
 
 typedef struct {
     int fd, closing;
@@ -130,6 +131,10 @@ static int staticFile(Client *c, const char *path)
 {
     static const char *scripts[] = {"/app.js", "/auth.js", "/network.js", "/board.js",
                                     "/lobby.js", "/pieces.js", "/result.js", "/history.js", NULL};
+    static const char *icons[] = {"/res/icons/logo_main.png", "/res/icons/profile.png",
+                                  "/res/icons/home.png", "/res/icons/history.png",
+                                  "/res/icons/notifications.png", "/res/icons/clock.png",
+                                  "/res/icons/mail.png", NULL};
     const char *type = NULL;
     char filename[256];
     if (!strcmp(path, "/") || !strcmp(path, "/lobby") || !strcmp(path, "/index.html"))
@@ -146,6 +151,9 @@ static int staticFile(Client *c, const char *path)
         for (int i = 0; scripts[i]; ++i)
             if (!strcmp(path, scripts[i]))
                 type = "text/javascript";
+    for (int i = 0; !type && icons[i]; ++i)
+        if (!strcmp(path, icons[i]))
+            type = "image/png";
     if (!type)
         return errorResponse(c, 404);
     const char *dir = !strcmp(type, "image/png") ? "" : "client/";
@@ -168,12 +176,11 @@ static int roomRequest(char *action, const char *key, uint64_t now, char *json, 
     char *query = strchr(action, '?');
     if (query)
         *query++ = '\0';
-    char number[32] = "0", time[32] = "1200000", move[8] = "";
-    uint64_t id, duration;
+    char number[32] = "0", move[8] = "";
+    uint64_t id;
     if (queryValue(query, "id", number, sizeof(number)) < 0 ||
-        queryValue(query, "durationMs", time, sizeof(time)) < 0 ||
         queryValue(query, "move", move, sizeof(move)) < 0 ||
-        !unsignedValue(number, &id) || !unsignedValue(time, &duration))
+        !unsignedValue(number, &id))
         return 400;
     if (!strcmp(action, "history")) {
         char page[24] = "0";
@@ -198,7 +205,7 @@ static int roomRequest(char *action, const char *key, uint64_t now, char *json, 
     const char *allowed[] = {"list", "send", "accept", "decline", "cancel", "back", NULL};
     for (int i = 0; allowed[i]; ++i)
         if (!strcmp(action, allowed[i])) {
-            LobbyResult result = roomAction(s, action, id, duration, now);
+            LobbyResult result = roomAction(s, action, id, MATCH_DURATION_MS, now);
             return roomJson(s, result, now, json, cap) ? 200 : 500;
         }
     return 404;

@@ -3,6 +3,7 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const rankLimit = 10;
+  const matchDurationMs = 5 * 60 * 1000;
   let players = window.RoomAPI
     ? []
     : [
@@ -45,14 +46,6 @@
     $("invitation-time").textContent = "Hết hạn sau " + seconds + " giây";
   }
 
-  function duration() {
-    const input = $("match-minutes");
-    if (!input.checkValidity()) {
-      input.reportValidity();
-      return null;
-    }
-    return Math.round(Number(input.value) * 60000);
-  }
   function enterMatch(player, time) {
     clearInvite();
     renderInvite();
@@ -60,9 +53,8 @@
     onMatch({ ...player }, time);
   }
   function challenge(player, onChallenge) {
-    const time = duration();
-    if (!time || !user || Math.abs(player.rank - user.rank) > rankLimit) return;
-    if (onChallenge) return onChallenge(player.id, time);
+    if (!user || Math.abs(player.rank - user.rank) > rankLimit) return;
+    if (onChallenge) return onChallenge(player.id, matchDurationMs);
     clearInvite();
     message("");
     invitation = { player, direction: "outgoing", expires: Date.now() + 60000 };
@@ -74,7 +66,7 @@
         clearInvite();
         renderInvite();
         message(player.name + " đã từ chối lời mời.");
-      } else enterMatch(player, time);
+      } else enterMatch(player, matchDurationMs);
     }, 1800);
   }
   function renderPlayers(onChallenge) {
@@ -292,8 +284,7 @@
           message("Lời mời đã hết hạn.");
           return;
         }
-        const time = duration();
-        if (time) enterMatch(invitation.player, time);
+        enterMatch(invitation.player, matchDurationMs);
       });
       $("decline-invite").addEventListener("click", function () {
         clearInvite();

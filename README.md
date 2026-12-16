@@ -113,7 +113,7 @@ nếu bạn muốn chạy các bộ kiểm thử tự động.
 1. Chạy server như trên rồi mở [sảnh hai người](http://127.0.0.1:8020/lobby).
    Bấm **Mở tab thứ hai** hoặc mở cùng địa chỉ trong một tab mới.
    Mỗi tab tự nhận một tên dạng `Player_1`, không nhập mật khẩu.
-2. Tab A chọn thời lượng, mặc định 20 phút mỗi bên. Bấm **Thách đấu** đối thủ.
+2. Tab A bấm **Thách đấu** đối thủ. Mỗi bên có 5 phút.
    Tab B có 60 giây để nhận hoặc từ chối. A có thể hủy trước khi B nhận.
    Nếu có nhiều lời mời, chọn **Lời mời tiếp theo** để xem từng lời mời.
 3. B nhận lời. A cầm Trắng, B cầm Đen, mỗi bên thấy quân mình phía dưới.
@@ -144,7 +144,7 @@ Lịch sử ván hỗ trợ trên 512 lượt đi đơn. Log của trận thử 
 1. Bấm Đăng nhập hoặc Đăng ký trên navbar. Tên gồm 3–24 chữ/số, dấu `_` hoặc `-`.
    Mật khẩu không được xác thực với server trong bản giao diện này; đăng ký kiểm tra
    tối thiểu 6 ký tự và hai ô mật khẩu trùng nhau.
-2. Sau khi vào sảnh, chọn thời gian mỗi bên. Có sẵn một lời mời để thử Nhận lời/Từ chối.
+2. Sau khi vào sảnh, có sẵn một lời mời để thử Nhận lời hoặc Từ chối. Mỗi bên có 5 phút.
 3. Thách đấu MinhAnh: mẫu phản hồi nhận lời sau khoảng 2 giây. QuangHuy sẽ từ chối;
    LinhChi bị vô hiệu do chênh hơn 10 bậc. Có thể hủy lời mời trước khi mẫu trả lời.
 4. Vào ván, bạn cầm Trắng; đối thủ mẫu tự đi Đen. Nước sai bị C từ chối.
