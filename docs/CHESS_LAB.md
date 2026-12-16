@@ -91,8 +91,8 @@ của Duy vẫn giữ nguyên để nhóm tích hợp theo kế hoạch.
 
 Đã kiểm chứng trên Windows, GCC 13.2.0 và Microsoft Edge:
 
-- Test C hiện có: 333.349 lượt kiểm tra luật cờ và sảnh qua.
-- 25 bài test tích hợp HTTP, gồm tài nguyên giao diện chính, ảnh quân PNG, thời gian/kết quả, phiên ván, UTF-8/tài nguyên, nước sai,
+- Test C hiện có: 333.364 lượt kiểm tra luật cờ và sảnh qua.
+- 29 bài test tích hợp HTTP, gồm sảnh nhiều phiên, tài nguyên giao diện chính, ảnh quân PNG, thời gian/kết quả, phiên ván, UTF-8/tài nguyên, nước sai,
   các nước đặc biệt, kết thúc và header HTTP nhận thiếu.
 - Test trình duyệt qua: bấm đi quân, gợi ý, hoàn tác/reset/đảo bàn,
   từ chối nước sai, nhập thành, bắt tốt qua đường, hộp chọn phong cấp,

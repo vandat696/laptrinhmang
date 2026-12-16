@@ -4,19 +4,23 @@
 Ngày: 07/12/2026. Chủ phần: Đặng Hoàng Minh.
 Duy tổng hợp giao thức chính thức; Đạt tổng hợp khai báo chung vào server.h.
 
-## Hiện trạng và đầu vào
+## Cập nhật tích hợp ngày 16/12/2026
 
-| Thành phần | Hiện trạng | Đầu vào cần để ghép thật |
+Đã ghép `duy-match` tại `5550141`. Phần dưới mô tả đề xuất cho server chính.
+Đường dẫn [thử hai tab](../README.md#thử-hai-người-trên-cùng-máy-tại-lobby)
+hiện chạy bằng HTTP. Chỉ dùng phiên tạm trên máy, không chuyển mật khẩu.
+
+| Nhóm | Lệnh thử POST dưới `/api/room/` | Dữ liệu |
 | --- | --- | --- |
-| server/lobby.c | Có danh sách, giới hạn hạng, gửi/nhận/từ chối/hết hạn và callback tạo trận | Phiên/thứ hạng thật của Đạt **(còn thiếu)** |
-| client/lobby.js | GUI và phản hồi mẫu bằng setTimeout | Sự kiện danh sách/lời mời từ server **(còn thiếu)** |
-| client/network.js | HTTP adapter cho API bàn cờ thử | Kết nối và điều phối thông điệp tài khoản/sảnh **(còn thiếu)** |
-| server/server.h | Khung khai báo | Kiểu dữ liệu/API chung được nhóm chốt **(còn thiếu)** |
-| Callback tạo trận | LobbyCreateGame(context, challenger, recipient), trả 1/0 | Triển khai game.c và cách lấy ID trận/màu quân của Duy **(còn thiếu)** |
-| Giao thức chính thức | Chưa có docs/PROTOCOL.md | Cả nhóm xác nhận nội dung, Duy tổng hợp **(còn thiếu)** |
+| Phiên | `join`, `list`, `leave` | Khóa riêng trong header `X-Lab-Key`, tên và hạng do C cấp |
+| Mời | `send?id=...&durationMs=...` | ID người nhận, thời lượng mỗi bên |
+| Trả lời | `accept`, `decline`, `cancel` | Tham số `id` là ID lời mời, người thao tác lấy từ phiên |
+| Ván | `state`, `move`, `resign`, `back` | Tham số `id` là ID trận, `move` nhận thêm nước đi dạng `move=e2e4` |
 
-Không thay đổi chữ ký hàm chung hoặc mã của Đạt/Duy trong phase 12.
-Các tên lệnh và trường dưới đây là ví dụ để trao đổi, cần được nhóm xác nhận.
+Mỗi phản hồi sảnh có `self`, `players`, `invites`, `error`, `notice` và khi đã ghép
+có thêm `match`. Lệnh rời phiên trả về đối tượng rỗng. Hai tab nhận cùng ID
+trận và màu đối nhau. Bàn cờ nhận trạng thái và log qua HTTP. Giao thức chung
+và dữ liệu tài khoản, phiên, hạng của Đạt **(còn thiếu)**.
 
 ## 1. Quy tắc chung đề xuất
 
@@ -30,7 +34,7 @@ Các tên lệnh và trường dưới đây là ví dụ để trao đổi, c�
   lấy lại snapshot sau khi phiên hợp lệ được thiết lập.
 - playerId tương ứng ID phiên của LobbyPlayer.id và thay đổi khi đăng nhập lại.
   inviteId truyền dưới dạng chuỗi số thập phân vì C đang dùng uint64_t.
-  Kiểu gameId do Duy/cả nhóm chốt **(còn thiếu)**; không đổi API lab đang dùng số.
+  Duy dùng uint64_t cho gameId. Sảnh thử gửi ID dạng chuỗi, bàn thử dùng số nguyên trong miền an toàn của JavaScript.
 - Có một điểm tiếp nhận/điều phối thông điệp ở network.js; các màn hình gọi
   hàm gửi chung. Phía server cũng có một nơi đọc mỗi socket.
 - Tên/mật khẩu/phiên và điểm thuộc module của Đạt. Lời mời/sảnh thuộc Minh.
@@ -137,7 +141,7 @@ LOBBY_FULL, LOBBY_NOT_FOUND, LOBBY_FORBIDDEN, LOBBY_EXPIRED, LOBBY_CREATE_FAILED
    lobby_challenge/lobby_reply bằng ID phiên tin cậy.
 3. Giới hạn 10 bậc được quyết định ở C theo vị trí xếp hạng. GUI có thể vô
    hiệu nút để hỗ trợ sử dụng; server vẫn phải kiểm tra.
-4. Khi nhận lời, callback của Duy kiểm tra lại hai người rảnh, tạo đúng một
+4. Khi nhận lời, callback trong tests/lobby_lab.c kiểm tra lại hai người rảnh và gọi game_create của Duy, tạo đúng một
    trận và đánh dấu cả hai đang chơi trước khi trả 1. Trả 0 giữ nguyên trạng thái.
 5. Chữ ký callback hiện chỉ trả 1/0; cách trao ID trận và màu quân cho handler
    gửi match.started cần Duy/cả nhóm chốt **(còn thiếu)**.
@@ -146,11 +150,10 @@ LOBBY_FULL, LOBBY_NOT_FOUND, LOBBY_FORBIDDEN, LOBBY_EXPIRED, LOBBY_CREATE_FAILED
 7. Minh gọi lobby_expire theo thời gian đơn điệu cùng đơn vị TTL; gọi
    lobby_remove_player khi rời sảnh/mất kết nối. Handler giữ thông tin lời
    mời cần báo trước khi thay đổi để gửi sự kiện hủy/hết hạn đúng client.
-8. lobby_remove_player hủy mọi lời mời liên quan một người. Nó không thay thế
-   thao tác hủy một lời mời theo inviteId. Hàm hủy riêng và test quyền người
-   mời trong lobby.c **(còn thiếu)**; đây là việc Minh có thể làm độc lập ở mốc sau.
-9. Sau thay đổi online/đang chơi, server phát snapshot danh sách mới;
-   nguồn sự kiện đăng nhập/đăng xuất của Đạt và vòng đời trận của Duy **(còn thiếu)**.
+8. `lobby_cancel` hủy riêng theo inviteId và kiểm tra quyền người mời.
+   `lobby_remove_player` hủy mọi lời mời liên quan một người.
+9. Sau thay đổi, tab cập nhật danh sách bằng HTTP. Để dùng server chính cần
+   nguồn sự kiện đăng nhập/đăng xuất của Đạt **(còn thiếu)**.
 
 ## 5. Tiêu chí nghiệm thu khi ghép
 
@@ -170,8 +173,7 @@ LOBBY_FULL, LOBBY_NOT_FOUND, LOBBY_FORBIDDEN, LOBBY_EXPIRED, LOBBY_CREATE_FAILED
 | --- | --- |
 | Minh | Ví dụ JSON, handler sảnh, GUI và ánh xạ lỗi; đề xuất này đã có |
 | Đạt | Transport/endpoint, phiên tin cậy, nguồn thứ hạng, hàm gửi và dispatch **(còn thiếu)** |
-| Duy | Hàm tạo trận thật, dữ liệu match.started, màu quân và thông báo vòng đời trận **(còn thiếu)** |
+| Duy | Đã có game_create. Quy ước match.started và chuyển log qua kết nối chính **(còn thiếu)** |
 | Cả nhóm | Xác nhận giao thức, TTL, giới hạn và chính sách mất kết nối **(còn thiếu)** |
 
-Phase 12 chỉ chuẩn bị hợp đồng để trao đổi. Các luồng giả lập trong
-client/lobby.js và API bàn cờ thử vẫn giữ nguyên trong lúc chờ ghép.
+Xem [kết quả tích hợp và các bước tiếp theo](MINH_PROGRESS.md).

@@ -3,7 +3,43 @@
 Tình trạng mã nguồn trên nhánh `minh_work` sau khi loại bỏ thử nghiệm TCP cũ.
 Theo [phân công](TEAM_PLAN.md), Minh phụ trách mạng client, danh sách sẵn sàng,
 thách đấu, luật cờ và giao diện sảnh; nhóm tiêu chí chính tương ứng khoảng 7/20 điểm.
-Đây là bản nền C độc lập đã viết trước khi chốt frontend, chưa phải ứng dụng hoàn chỉnh. Ngày 02/12/2026 người dùng xác nhận server C, giao diện HTML/JavaScript; phần tiếp theo của client chuyển sang JavaScript.
+
+## Đối chiếu ngày 16/12/2026
+
+Đã ghép `origin/duy-match` tại `5550141` vào `minh_work`. Các hàm của Duy trong
+`game.c` và `log.c` đã chạy cùng sảnh và luật của Minh. Xem
+[hướng dẫn chạy hai tab](../README.md#thử-hai-người-trên-cùng-máy-tại-lobby).
+
+| Bước | Đầu việc của Minh | Kết quả và điều kiện còn lại |
+| --- | --- | --- |
+| 1 | Kết nối và nhận dữ liệu trong `network.js` | Đã gửi và đọc JSON qua HTTP. Máy chủ chung, phiên tin cậy và giao thức của nhóm **(còn thiếu)** |
+| 2 | Lọc danh sách sẵn sàng | Đã loại chính mình, người vắng mặt, chưa xác thực hoặc đang chơi. Cần thay phiên và hạng thử bằng dữ liệu của Đạt **(còn thiếu)** |
+| 3 | Thách đấu và giới hạn 10 bậc | Đã kiểm tra tại C cả lúc gửi lẫn nhận. Đúng 10 được phép, 11 bị chặn. Hạng thử cố định |
+| 4 | Nhận, từ chối, hủy, hết hạn | Đã kiểm quyền theo ID phiên, hủy riêng theo ID lời mời và thu hồi lời mời cạnh tranh |
+| 5 | Chuyển vào cùng trận | Đã gọi `game_create` của Duy, hai tab cùng ID trận, chơi được hai màu, về sảnh và tái đấu |
+| 6 | Luật và kết quả | Đã thử perft, nước đặc biệt, chiếu hết và các loại hòa nêu dưới. Phạm vi hòa theo lịch sử và thế chết phức tạp **(còn thiếu)** |
+| 7 | Kiểm thử và báo cáo | Có kết quả C, HTTP, Edge và tóm tắt kỹ thuật bên dưới. Báo cáo của hai thành viên, chạy trên máy demo và nghiệm thu đủ 13 tiêu chí **(còn thiếu)** |
+
+### Báo cáo kỹ thuật phần Minh
+
+- **Phase 13.** `lobby_challenge_timed` lưu thời lượng vào lời mời.
+  `lobby_cancel` chỉ cho người gửi hủy ID đang còn hiệu lực.
+  `lobby_remove_player` thu hồi toàn bộ lời mời liên quan khi rời sảnh hoặc vào trận.
+- **Phase 14.** Trong server thử, `tests/lobby_lab.c` tra khóa ngẫu nhiên của tab
+  từ header `X-Lab-Key` để xác định người thao tác. Các yêu cầu chạy tuần tự.
+  Callback của `lobby_reply` kiểm tra hai người còn rảnh, gọi `game_create`,
+  gắn cùng trận cho hai phiên và đặt cả hai bận trước khi trả thành công.
+  Khi kết thúc, callback nhận điểm tạm và log từ C. Mỗi bên giữ được kết quả
+  đến khi tự về sảnh. Chỉ tái sử dụng vùng nhớ trận khi cả hai đã rời.
+- **Phase 15.** `client/network.js` gửi lệnh và đọc trọn JSON bằng Fetch.
+  `client/lobby.js` cập nhật danh sách mỗi 750 ms, xếp thứ tự yêu cầu, bỏ phản hồi
+  của màn hình cũ và ẩn nút cũ khi mất mạng. Bàn cờ hỏi trạng thái mỗi 500 ms.
+  Đã nối các điểm chuyển màn hình, màu quân và kết quả trong `app.js`,
+  `board.js`, `result.js` trên nhánh Minh. Chế độ chơi với máy vẫn ở `/`.
+- **Giới hạn.** Đây là môi trường thử cục bộ dùng HTTP, một yêu cầu mỗi kết nối.
+  Trình duyệt xử lý ranh giới phản hồi theo HTTP. C đọc đến hết header và gửi lặp
+  cho đủ độ dài. Chưa kiểm chứng đóng khung nhiều lệnh trên socket lâu dài,
+  quản lý tài khoản hay truyền file theo giao thức chính thức.
 
 ## Đã triển khai
 
@@ -14,9 +50,8 @@ thách đấu, luật cờ và giao diện sảnh; nhóm tiêu chí chính tươ
 | `server/minh.h`     | API đề xuất riêng cho hai module, để kiểm thử mà chưa sửa header do Đạt quản lý                                                                                                                                                                     |
 | `tests/test_minh.c` | Test luật, số nước perft, sảnh và lời mời; callback giả lập phần tạo trận                                                                                                                                                                           |
 
-Không sửa `server.h`, tài khoản, mạng server, quản lý trận hoặc log của hai bạn.
-Header `minh.h` là khai báo tạm để chạy độc lập; Đạt có thể tổng hợp vào
-`server.h` khi nhóm thống nhất kiểu dữ liệu. Không thêm tầng xử lý trung gian.
+Duy đã đưa `#include "minh.h"` vào `server.h` cùng khai báo trận và log.
+Các hàm tài khoản, phiên và mạng dùng chung vẫn cần Đạt bổ sung.
 
 ## Chạy kiểm thử
 
@@ -87,41 +122,31 @@ Hướng dẫn bàn tự chơi nằm trong [CHESS_LAB.md](CHESS_LAB.md).
 - [ ] Chốt môi trường, định dạng lệnh và framing với cả nhóm.
 - [ ] client/network.js kết nối WebSocket theo đề xuất, xử lý message/lỗi/đóng và phân phối sự kiện.
 - [x] client/lobby.js có GUI sảnh và thao tác lời mời bằng dữ liệu mẫu.
-- [ ] Ghép GUI sảnh với dữ liệu thật từ server/lobby.c qua network.js.
+- [x] Ghép GUI sảnh với server/lobby.c qua network.js ở chế độ thử hai tab.
 - [ ] Chuyển thông báo lời mời, danh sách thay đổi, hết hạn/hủy qua socket.
-- [ ] Ghép callback game.c và chơi bằng hai client đăng nhập thật.
+- [x] Ghép callback game.c và chơi bằng hai tab thử.
+- [ ] Chơi bằng hai tài khoản đăng nhập thật **(còn thiếu)**.
 - [ ] Chốt/tích hợp hòa theo lịch sử, hòa theo yêu cầu và thế chết còn thiếu.
 - [ ] Kiểm thử điểm +3/0/-3 đúng một lần và nhận đủ log cùng Đạt/Duy.
 - [ ] Thu báo cáo của hai bạn để tổng hợp; quay demo mạng và hoàn thiện báo cáo.
 
-Các mục liên quan tài khoản, socket server, điểm, log và GUI hiện chưa
-được kiểm chứng bằng sản phẩm tích hợp; test dùng callback giả không
-thay thế bài demo hai client/server thật.
+## Kết quả kiểm tra trên Windows
 
-## Kết quả kiểm tra
+- `tests/run_minh.ps1` qua 333.364 phép kiểm tra C. Bộ `test_duy.c` cũng đạt khi chạy trong thư mục riêng có `logs/`.
+- `tests/test_chess_lab.py` qua 29 bài HTTP, gồm 4 bài cho sảnh và trận nhiều phiên.
+- `tests/lobby_browser.cjs` qua ba tab Edge, kiểm tra mất kết nối tạm thời,
+  hai lời mời cạnh tranh, lượt đi, màu quân, chiếu hết, log giống nhau, tái đấu và đầu hàng.
+- `tests/app_browser.cjs` và ba bộ Edge cho bàn tự chơi đều đạt.
+- Chưa kiểm chứng trên Linux hoặc server chính của nhóm.
 
-- 333.349 lượt kiểm tra C cho luật cờ và sảnh qua trên Windows.
-- 25 bài test HTTP cho tài nguyên giao diện và bàn tự chơi; hướng dẫn ở CHESS_LAB.md.
-- tests/app_browser.cjs kiểm tra luồng giao diện chính trên Edge desktop, 390px và 360px.
-- Chưa kiểm chứng trên Linux hoặc demo hai client chơi cùng một trận.
+## Thứ tự ghép vào server chính
 
-## Kế hoạch tiếp theo với frontend HTML/JavaScript
-
-Đã chốt: server C, frontend HTML/JavaScript. Đề xuất đường truyền:
-HTML/CSS/JS trên trình duyệt ↔ WebSocket ↔ server C.
-WebSocket và schema thông điệp vẫn cần nhóm thống nhất; chưa có mã triển khai.
-
-1. Chuẩn bị ví dụ thông điệp sảnh, lời mời, tạo trận và mã lỗi; phối hợp Đạt/Duy chốt API và giao thức. Đề xuất một JSON message cho mỗi sự kiện.
-2. Làm server thử bằng C riêng trong tests, đủ HTTP/WebSocket để kiểm tra kết nối, gửi/nhận và đóng với trình duyệt. Ghi rõ dữ liệu phiên/trận giả lập trong tài liệu demo.
-3. client/network.js hiện gọi HTTP API thử cho bàn cờ; bổ sung kết nối và sự kiện tài khoản/sảnh theo giao thức đã thống nhất. Browser API lo WebSocket framing; server C vẫn phải xử lý TCP và WebSocket đúng quy tắc.
-4. client/lobby.js đã có giao diện dữ liệu mẫu; thay phản hồi giả lập bằng danh sách và lời mời thật từ server/lobby.c.
-5. Demo hai tab trình duyệt với server thử: dữ liệu phiên giả lập, danh sách thật qua mạng, lời mời và xác nhận tạo trận giả lập; chưa tính là chơi được ván cờ.
-6. Ghép phiên/tài khoản của Đạt và tạo trận của Duy; nối board.js/result.js với vòng đời trận thật, gọi luật từ chess.c.
-7. Hoàn thiện luật còn thiếu theo phạm vi chốt, kiểm thử ván thật/kết quả/log/chơi tiếp và báo cáo.
-
-server/network.c thuộc Đạt xử lý HTTP/WebSocket thật; Minh dùng server thử để phát triển trước.
-Minh tiếp tục sở hữu server/chess.c và server/lobby.c. JavaScript gửi thao tác và hiển thị kết quả server xác nhận.
-Bản HTML trong output giữ vai trò mẫu bố cục, chưa phải ứng dụng chơi cờ.
+1. Đạt cung cấp cách tra phiên, lấy hạng, gửi và nhận thông điệp. Nhóm chốt
+   giao thức và cách xử lý mất kết nối với Duy. Xem [đề xuất API](MINH_API_PROPOSAL.md).
+2. Minh nối `network.js` vào giao thức đó và thay nguồn người chơi thử bằng dữ liệu thật.
+   Giữ quy trình kiểm tra và tạo trận đã thử. Duy ghép chuyển nước đi và log trên cùng kết nối.
+3. Chạy lại với ba phiên đăng nhập, kiểm tra nhận thiếu/gộp, mất mạng, cộng điểm
+   một lần, nhận đủ log ở hai phía và tái đấu. Tổng hợp minh chứng cùng hai bạn.
 
 ## Bổ sung bàn tự chơi thử luật
 
@@ -137,7 +162,7 @@ ván mới. C quản lý thời gian và kết quả: nước sai không dừng 
 giờ trước thua, chiếu hết/hòa dừng hai đồng hồ. Popup hiển thị người thắng
 hoặc kết quả hòa. Hoàn tác khôi phục thế cờ và thời gian đầu lượt trước.
 API thử luật cũ vẫn giữ; giao diện dùng phiên ván có giờ trong HTTP harness.
-Bộ test hiện có 25 bài HTTP và kiểm tra Edge desktop/mobile; chi tiết ở CHESS_LAB.md.
+Bộ test hiện có 29 bài HTTP và kiểm tra Edge desktop/mobile; chi tiết ở CHESS_LAB.md.
 Phần này hiện phục vụ bàn tự chơi, chưa ghép vào game.c của hệ thống trực tuyến.
 
 ## Đầu hàng trong bàn tự chơi
@@ -155,9 +180,9 @@ không ghi đè kết quả. Đã kiểm thử HTTP và Edge desktop/mobile.
 - [x] Chuẩn hóa ví dụ chạy Windows cho repo/GCC trên ổ F, có lựa chọn GCC trong PATH.
 - [x] Soạn [đề xuất API phần Minh](MINH_API_PROPOSAL.md) để Đạt/Duy xem và thống nhất.
 - [ ] Đạt/Duy xác nhận giao thức và API chung **(còn thiếu)**.
-- [ ] Hàm hủy riêng một lời mời theo inviteId và test quyền người mời trong lobby.c **(còn thiếu)**.
+- [x] Hủy riêng một lời mời và kiểm quyền người gửi, hoàn tất ở phase 13.
 - [ ] Nối sảnh và lời mời qua mạng thật; cần socket/phiên/thứ hạng của Đạt **(còn thiếu)**.
-- [ ] Ghép nhận lời và mở cùng trận; cần hàm tạo trận/dữ liệu trận của Duy **(còn thiếu)**.
+- [x] Ghép nhận lời với game_create của Duy, hoàn tất ở phase 14–15 trên máy.
 
 Đề xuất chưa phải giao thức đã chốt. Không đổi server.h hoặc module của Đạt/Duy trong phase này.
 

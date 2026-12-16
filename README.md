@@ -8,10 +8,9 @@ Nhánh này có giao diện **trang chủ → đăng nhập/đăng ký → sản
 Navbar đặt Đăng nhập/Đăng ký ở góc phải; sau khi vào tài khoản sẽ hiện tên và Đăng xuất.
 Bàn cờ và kết quả chỉ mở theo trạng thái trận, không có tab thường trực.
 
-Đây là bản hoàn thiện giao diện trước khi ghép backend: tài khoản, danh sách,
-lời mời, điểm và log đang dùng dữ liệu mẫu trong bộ nhớ, không lưu mật khẩu.
-Luật cờ, giờ và kết quả trên bàn cờ được kiểm tra qua server thử C.
-Đối thủ mẫu đi một nước hợp lệ ngẫu nhiên; chưa có hai client chơi cùng một trận.
+**Chơi hai người trên cùng máy** tại [`/lobby`](http://127.0.0.1:8020/lobby).
+Hai tab dùng chung ván do C quản lý. Trang `/` giữ chế độ đối thủ mẫu và
+`/lab` cho phép tự đi cả hai bên. Tài khoản và xếp hạng chính thức đang chờ ghép.
 
 ## Chạy thử nhanh trên Windows
 
@@ -46,6 +45,7 @@ Chess C rule lab: http://127.0.0.1:8020/
 
 mở trình duyệt:
 
+- **Sảnh hai người trên cùng máy** http://127.0.0.1:8020/lobby
 - **Giao diện chính:** http://127.0.0.1:8020/
 - **Bàn tự chơi thử luật:** http://127.0.0.1:8020/lab
 - **Bản phác thảo cũ:** http://127.0.0.1:8020/preview
@@ -65,6 +65,29 @@ nếu bạn muốn chạy các bộ kiểm thử tự động.
 
 `client/` chỉ chứa HTML/CSS/JavaScript. Server thử và các bộ kiểm thử nằm trong `tests/`.
 
+## Thử hai người trên cùng máy tại /lobby
+
+1. Chạy server như trên rồi mở [sảnh hai người](http://127.0.0.1:8020/lobby).
+   Bấm **Mở tab thứ hai** hoặc mở cùng địa chỉ trong một tab mới.
+   Mỗi tab tự nhận một tên dạng `Player_1`, không nhập mật khẩu.
+2. Tab A chọn thời lượng, mặc định 20 phút mỗi bên. Bấm **Thách đấu** đối thủ.
+   Tab B có 60 giây để nhận hoặc từ chối. A có thể hủy trước khi B nhận.
+   Nếu có nhiều lời mời, chọn **Lời mời tiếp theo** để xem từng lời mời.
+3. B nhận lời. A cầm Trắng, B cầm Đen, mỗi bên thấy quân mình phía dưới.
+   Thử lần lượt A `f2f3`, B `e7e5`, A `g2g4`, B `d8h4`. Đen thắng do chiếu hết.
+4. Mở kết quả ở cả hai tab, đối chiếu log và điểm rồi bấm **Về sảnh** ở từng tab.
+   Đổi bên gửi lời mời để đổi màu. Có thể đầu hàng cả khi chưa tới lượt.
+5. Mở tab C để kiểm tra danh sách. Người trong trận không xuất hiện ở sảnh.
+   Khi đã về sảnh, họ có thể nhận lời mời mới.
+
+Chế độ thử dùng HTTP trên `127.0.0.1`. Server cấp tối đa 16 phiên thử,
+gán hạng theo ô trống trong danh sách và 42 điểm ban đầu. Chỉ số điểm thay đổi
+sau trận. Tên, hạng và điểm không lưu vào tài khoản. Đóng hoặc tải lại tab
+sẽ yêu cầu rời phiên và tính đầu hàng nếu ván đang diễn ra. Khi mất liên lạc,
+server thu hồi phiên sau 120 giây ở yêu cầu tiếp theo. Trận đã hết giờ được xử lý trước.
+Giới hạn lịch sử của game.c là 512 lượt đi đơn. Log của trận thử nằm trong
+`logs/match_<id>.log` và có thể tải từ màn hình kết quả.
+
 ## Thử giao diện chính
 
 1. Bấm Đăng nhập hoặc Đăng ký trên navbar. Tên gồm 3–24 chữ/số, dấu `_` hoặc `-`.
@@ -77,8 +100,8 @@ nếu bạn muốn chạy các bộ kiểm thử tự động.
 5. Đầu hàng hoặc hết giờ sẽ mở popup, rồi có thể xem kết quả, điểm mẫu và tải log mẫu.
 6. Về sảnh để chơi ván tiếp; đăng xuất khi đang chơi sẽ hỏi xác nhận đầu hàng.
 
-Tải lại trang đưa về trang chủ và xóa phiên giao diện mẫu. Tài khoản/điểm/log thật
-và thách đấu giữa hai client vẫn cần nối với backend C của nhóm.
+Tải lại trang đưa về trang chủ và xóa phiên giao diện mẫu. Chọn đường dẫn
+**Thử chơi hai người trên máy này** nếu muốn thách đấu một tab khác.
 
 ## Cách dùng bàn tự chơi tại /lab
 
@@ -113,7 +136,7 @@ Chạy các lệnh sau từ thư mục repo.
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run_minh.ps1 -Compiler F:\msys64\ucrt64\bin\gcc.exe
 ```
 
-Kết quả đã kiểm chứng: hai nhóm `PASS` (luật cờ và sảnh) và `All 333349 checks passed.`.
+Kết quả đã kiểm chứng: hai nhóm `PASS` (luật cờ và sảnh) và `All 333364 checks passed.`.
 
 ### Kiểm thử HTTP, giờ và đầu hàng
 
@@ -130,7 +153,7 @@ Nếu Python nằm trong PATH thì dùng:
 python tests/test_chess_lab.py
 ```
 
-Kết quả hiện tại: **25 bài test**, kết thúc bằng `OK`.
+Kết quả hiện tại: **29 bài test**, kết thúc bằng `OK`.
 
 ### Kiểm thử trình duyệt (tùy chọn)
 
@@ -145,10 +168,11 @@ Test kiểm tra navbar, biểu mẫu, lời mời, ván đấu, kết quả, t�
 Ảnh nằm ở `build/ui-qa/`; hồ sơ Edge và log tải xuống trong lần test được tự dọn.
 Có thể đặt `CHESS_APP_URL` hoặc `EDGE_PATH` nếu đổi URL/trình duyệt.
 
-Các test riêng của bàn thử `/lab` dùng Playwright:
+Các test ba tab của sảnh và các test bàn thử `/lab` dùng Playwright:
 
 ```powershell
 npm install --prefix build/browser-qa playwright-core --ignore-scripts --no-audit --no-fund
+node tests/lobby_browser.cjs
 node tests/chess_lab_browser.cjs
 node tests/chess_lab_clock_browser.cjs
 node tests/chess_lab_resign_browser.cjs
