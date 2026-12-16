@@ -1,29 +1,8 @@
 """Run against real loopback TCP sockets, with disposable accounts and logs."""
 import json
 import socket
-import subprocess
-import tempfile
-from contextlib import contextmanager
 from http.client import HTTPConnection
-from pathlib import Path
-
-ROOT = Path(__file__).resolve().parents[1]
-HOST = "127.0.0.1"
-
-
-@contextmanager
-def server(folder):
-    with socket.socket() as probe:
-        probe.bind((HOST, 0))
-        port = probe.getsockname()[1]
-    proc = subprocess.Popen([ROOT / "build/chess_server", str(port)],
-                            cwd=folder, stdout=subprocess.PIPE)
-    try:
-        assert proc.stdout.readline().startswith(b"Chess server")
-        yield port
-    finally:
-        proc.terminate()
-        assert proc.wait(timeout=5) == 0
+from online_server import HOST, server, workspace
 
 
 def api(action, key="", body="", status=200):
@@ -53,12 +32,7 @@ def streams():
         assert conn.recv(64).startswith(b"HTTP/1.1 413")
 
 
-with tempfile.TemporaryDirectory() as tmp:
-    folder = Path(tmp)
-    for name in ("data", "logs"):
-        (folder / name).mkdir()
-    for name in ("client", "res"):
-        (folder / name).symlink_to(ROOT / name)
+with workspace() as folder:
     credentials = "Đạt\n123456Ab!"
     with server(folder) as port:
         streams()
@@ -92,10 +66,10 @@ with tempfile.TemporaryDirectory() as tmp:
         assert again["winner"] == -1 and again["scores"] == result["scores"]
         assert again["scores"]["white"]["after"] == -3
         assert again["scores"]["black"]["after"] == 3
-        log = (folder / "logs" / ("match_" + match["id"] + ".log")).read_text()
+        log = (folder / "logs" / ("match_" + match["id"] + ".log")).read_text(encoding="utf-8")
         assert log == again["log"] == result["log"]
         assert "Đạt 127.0.0.1" in log and "4. d8h4" in log
-        assert "123456Ab!" not in (folder / "data/accounts.txt").read_text()
+        assert "123456Ab!" not in (folder / "data/accounts.txt").read_text(encoding="utf-8")
 
     with server(folder) as port:
         api("list", white, status=404)
@@ -115,3 +89,35 @@ with tempfile.TemporaryDirectory() as tmp:
         api("leave", sessions[0]["key"])
         api("register", body="later\n123456")
     print("PASS TCP streams, sessions, accounts, lobby, mate, logs, restart and rank gap 10/11")
+
+# The rank gap is checked again at acceptance, including offline accounts.
+with workspace() as folder, server(folder) as port:
+    players = [api("register", body=f"rank{i}\n123456") for i in range(1, 14)]
+    leader, target, climber, loser = players[0], players[11], players[12], players[1]
+    for peer in players[2:11]:
+        api("leave", peer["key"])
+
+    def challenge(sender, receiver):
+        response = api("send?id=" + str(receiver["self"]["id"]), sender["key"])
+        assert not response["error"]
+        return response["invites"][0]["id"]
+
+    def win(winner):
+        invitation = challenge(winner, loser)
+        match = api("accept?id=" + invitation, loser["key"])["match"]
+        query = "?id=" + match["id"]
+        assert api("resign" + query, loser["key"])["winner"] == 1
+        for player in (winner, loser):
+            assert not api("back" + query, player["key"])["error"]
+
+    # Rank 1 beats rank 2. The original ranks 12/13 move to 11/12.
+    win(leader)
+    assert api("list", target["key"])["self"]["rank"] == 11
+    pending = challenge(leader, target)
+    win(climber)
+    assert api("list", leader["key"])["self"]["rank"] == 1
+    assert api("list", target["key"])["self"]["rank"] == 12
+    rejected = api("accept?id=" + pending, target["key"])
+    assert rejected["error"] == "RANK_GAP" and "match" not in rejected
+    assert not rejected["invites"] and not api("list", leader["key"])["invites"]
+    print("PASS real ranks: 9 offline accounts, gap 10 to 11 while invitation pending")
