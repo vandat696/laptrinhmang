@@ -149,7 +149,11 @@
     for (let i = 0; i < notation.length; i += 2) {
       const row = document.createElement("li");
       row.className = "move-row";
-      for (const text of [i / 2 + 1 + ".", notation[i], notation[i + 1] || ""]) {
+      for (const text of [
+        i / 2 + 1 + ".",
+        notation[i],
+        notation[i + 1] || "",
+      ]) {
         const cell = document.createElement("span");
         cell.textContent = text;
         row.append(cell);

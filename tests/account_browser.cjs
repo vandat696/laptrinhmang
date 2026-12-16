@@ -30,12 +30,21 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:18087";
       await page.waitForSelector("#players tr:nth-child(2)");
       assert.equal(await page.locator("#players .self").count(), 1);
       assert.equal(await page.locator("#players .self button").count(), 0);
-      assert.equal(await page.textContent("#players .self td:nth-child(2)"), await page.textContent("#nav-username"));
-      assert.equal(await page.textContent("#players tr:first-child td:first-child"), "1");
+      assert.equal(
+        await page.textContent("#players .self td:nth-child(2)"),
+        await page.textContent("#nav-username"),
+      );
+      assert.equal(
+        await page.textContent("#players tr:first-child td:first-child"),
+        "1",
+      );
       await page.waitForSelector("#players tr:first-child .rank-crown");
     }
     await b.click("#history-tab");
-    await b.locator("#history-status").filter({ hasText: "chưa có ván" }).waitFor();
+    await b
+      .locator("#history-status")
+      .filter({ hasText: "chưa có ván" })
+      .waitFor();
     await a.click("#players button");
     await b.waitForSelector("#unread");
     await b.click("#bell");
@@ -62,7 +71,12 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:18087";
       await p.click(".history-row button");
       await p.waitForSelector("#replay-board .square");
       assert.equal(await p.textContent("#step-list button"), "e4");
-      assert.equal(await p.locator("#close-replay img").evaluate(img => img.naturalWidth > 0), true);
+      assert.equal(
+        await p
+          .locator("#close-replay img")
+          .evaluate((img) => img.naturalWidth > 0),
+        true,
+      );
       assert.equal(await p.locator("#replay-board .square").count(), 64);
       await p.click("#play-steps");
       await p.waitForSelector('#replay-board [title^="e4 "] img');

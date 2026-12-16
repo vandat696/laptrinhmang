@@ -69,11 +69,11 @@ file đồng bộ có thể làm các client khác phải chờ ngắn hạn.
 
 ## Kiểm chứng theo thang điểm
 
-| Tiêu chí                   | Mã cần giải thích                                   | Cách thử                                                 |
-| -------------------------- | --------------------------------------------------- | -------------------------------------------------------- |
-| Truyền dòng, 1 điểm        | `processInput`, `transfer`                         | Cắt giữa header và thân, gộp hai yêu cầu vào một lần gửi |
-| I/O socket, 2 điểm         | `listenTcp`, `acceptClient`, `serverRun`         | Để một kết nối gửi dở, kết nối khác vẫn nhận phản hồi    |
-| Tài khoản, 2 điểm          | `accountsLoad`, `authenticate`, `accountsFlush`   | Đăng ký trùng, khởi động lại, kiểm tra điểm và hạng      |
+| Tiêu chí                   | Mã cần giải thích                               | Cách thử                                                 |
+| -------------------------- | ----------------------------------------------- | -------------------------------------------------------- |
+| Truyền dòng, 1 điểm        | `processInput`, `transfer`                      | Cắt giữa header và thân, gộp hai yêu cầu vào một lần gửi |
+| I/O socket, 2 điểm         | `listenTcp`, `acceptClient`, `serverRun`        | Để một kết nối gửi dở, kết nối khác vẫn nhận phản hồi    |
+| Tài khoản, 2 điểm          | `accountsLoad`, `authenticate`, `accountsFlush` | Đăng ký trùng, khởi động lại, kiểm tra điểm và hạng      |
 | Đăng nhập và phiên, 2 điểm | `roomOpen`, `roomFind`, `roomLeave`, `roomTick` | Sai mật khẩu, đăng nhập kép, khóa cũ, hết hạn, sảnh đầy  |
 
 Chạy `wsl --exec make test` để chạy các ca C và [kiểm thử TCP](../tests/test_server.py).

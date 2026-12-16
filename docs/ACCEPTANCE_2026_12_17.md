@@ -5,21 +5,21 @@ Nguồn nghiệm thu là yêu cầu và bảng 20 điểm trong PROJECT_NOTES.md
 trên Linux/WSL, dùng TCP localhost, tài khoản và log trong thư mục tạm.
 Đây là đánh giá kỹ thuật, không dự đoán điểm giảng viên.
 
-| STT | Tiêu chí | Điểm | Kết quả và phạm vi |
-| --- | --- | --- | --- |
-| 1 | Truyền dòng | 1 | Qua bài thử chia header, chia thân, gộp hai yêu cầu, giữ phần dư. Có vòng gửi theo số byte thực gửi. Chưa ép hệ điều hành tạo mọi trường hợp gửi thiếu dưới tải. |
-| 2 | Vào/ra socket | 2 | Có socket, bind, listen, accept, select, O_NONBLOCK. Client gửi dở không ngăn kết nối khác được phản hồi. Chưa đo tải hoặc LAN. |
-| 3 | Đăng ký và tài khoản | 2 | Qua đăng ký hợp lệ, dữ liệu sai, trùng tên, sảnh đầy, lưu file và khởi động lại. Mật khẩu lưu dạng băm. |
-| 4 | Đăng nhập và phiên | 2 | Qua mật khẩu sai, đăng nhập trùng, đăng xuất, khóa cũ, phiên mới. Hết hạn 120 giây được kiểm tra bằng thời gian giả lập trong bài C dùng chung. |
-| 5 | Danh sách sẵn sàng | 2 | Danh sách loại bản thân và người đang chơi. Qua bài thử tài khoản thứ ba quan sát. Người xem kết quả chỉ sẵn sàng lại sau khi quay về sảnh. |
-| 6 | Chuyển thách đấu | 2 | Qua lời mời giữa phiên thật, chênh hạng 10/11 trên toàn bộ tài khoản, kể cả offline. |
-| 7 | Nhận/từ chối | 1 | Qua chấp nhận, từ chối, hủy và người thứ ba trả lời trái phép. Module sảnh có bài thử lời mời cạnh tranh và hết hạn. |
-| 8 | Chuyển nước đi | 2 | Qua ván chiếu hết trên server chính, nước sai lượt bị từ chối và hai bên đọc chung trạng thái. |
-| 9 | Kiểm tra luật | 1 | Qua bộ C có nhập thành, bắt tốt qua đường, phong cấp, an toàn vua và perft. Không khẳng định bao phủ mọi thế cờ. |
-| 10 | Xác định kết quả | 1 | Qua chiếu hết, đầu hàng, hòa lặp ba lần và hết giờ trên server chính. Hòa thế chết phức tạp chưa đầy đủ. |
-| 11 | Ghi log | 1 | File có START, END, WHITE/BLACK kèm IP, MOVES, RESULT, REASON. Log có nước đi đúng thứ tự. IP thực nghiệm hiện đều là loopback. |
-| 12 | Chuyển kết quả và log | 2 | Hai phiên nhận kết quả và nội dung log khớp file server từng byte. Chưa bảo đảm phục hồi sau mất phiên và chưa có xác nhận trình duyệt đã nhận log. |
-| 13 | Xin ngừng | 1 | Qua đầu hàng, điểm -3/+3, quay về sảnh và tạo ván với đối thủ khác. |
+| STT | Tiêu chí              | Điểm | Kết quả và phạm vi                                                                                                                                               |
+| --- | --------------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Truyền dòng           | 1    | Qua bài thử chia header, chia thân, gộp hai yêu cầu, giữ phần dư. Có vòng gửi theo số byte thực gửi. Chưa ép hệ điều hành tạo mọi trường hợp gửi thiếu dưới tải. |
+| 2   | Vào/ra socket         | 2    | Có socket, bind, listen, accept, select, O_NONBLOCK. Client gửi dở không ngăn kết nối khác được phản hồi. Chưa đo tải hoặc LAN.                                  |
+| 3   | Đăng ký và tài khoản  | 2    | Qua đăng ký hợp lệ, dữ liệu sai, trùng tên, sảnh đầy, lưu file và khởi động lại. Mật khẩu lưu dạng băm.                                                          |
+| 4   | Đăng nhập và phiên    | 2    | Qua mật khẩu sai, đăng nhập trùng, đăng xuất, khóa cũ, phiên mới. Hết hạn 120 giây được kiểm tra bằng thời gian giả lập trong bài C dùng chung.                  |
+| 5   | Danh sách sẵn sàng    | 2    | Danh sách loại bản thân và người đang chơi. Qua bài thử tài khoản thứ ba quan sát. Người xem kết quả chỉ sẵn sàng lại sau khi quay về sảnh.                      |
+| 6   | Chuyển thách đấu      | 2    | Qua lời mời giữa phiên thật, chênh hạng 10/11 trên toàn bộ tài khoản, kể cả offline.                                                                             |
+| 7   | Nhận/từ chối          | 1    | Qua chấp nhận, từ chối, hủy và người thứ ba trả lời trái phép. Module sảnh có bài thử lời mời cạnh tranh và hết hạn.                                             |
+| 8   | Chuyển nước đi        | 2    | Qua ván chiếu hết trên server chính, nước sai lượt bị từ chối và hai bên đọc chung trạng thái.                                                                   |
+| 9   | Kiểm tra luật         | 1    | Qua bộ C có nhập thành, bắt tốt qua đường, phong cấp, an toàn vua và perft. Không khẳng định bao phủ mọi thế cờ.                                                 |
+| 10  | Xác định kết quả      | 1    | Qua chiếu hết, đầu hàng, hòa lặp ba lần và hết giờ trên server chính. Hòa thế chết phức tạp chưa đầy đủ.                                                         |
+| 11  | Ghi log               | 1    | File có START, END, WHITE/BLACK kèm IP, MOVES, RESULT, REASON. Log có nước đi đúng thứ tự. IP thực nghiệm hiện đều là loopback.                                  |
+| 12  | Chuyển kết quả và log | 2    | Hai phiên nhận kết quả và nội dung log khớp file server từng byte. Chưa bảo đảm phục hồi sau mất phiên và chưa có xác nhận trình duyệt đã nhận log.              |
+| 13  | Xin ngừng             | 1    | Qua đầu hàng, điểm -3/+3, quay về sảnh và tạo ván với đối thủ khác.                                                                                              |
 
 Yêu cầu bổ sung về đồng hồ cũng có bằng chứng. Mặc định mỗi bên 20 phút,
 chọn được thời lượng khác, chỉ bên đến lượt bị trừ và hết giờ bị xử thua.

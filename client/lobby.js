@@ -53,7 +53,12 @@
     onMatch({ ...player }, time);
   }
   function challenge(player, onChallenge) {
-    if (!user || player.name === user.name || Math.abs(player.rank - user.rank) > rankLimit) return;
+    if (
+      !user ||
+      player.name === user.name ||
+      Math.abs(player.rank - user.rank) > rankLimit
+    )
+      return;
     if (onChallenge) return onChallenge(player.id, matchDurationMs);
     clearInvite();
     message("");
@@ -75,17 +80,23 @@
     $("players").replaceChildren();
     const ready = new Map(players.map((player) => [player.name, player]));
     ready.delete(user.name);
-    const rows = standings || [user, ...ready.values()].sort((a, b) => a.rank - b.rank);
+    const rows =
+      standings || [user, ...ready.values()].sort((a, b) => a.rank - b.rank);
     for (const entry of rows) {
       const row = $("players").insertRow();
       const rank = row.insertCell();
       rank.textContent = entry.rank;
       if (entry.rank === 1) {
+        const rankLabel = document.createElement("span");
+        rankLabel.className = "rank-label";
+        const number = document.createElement("span");
+        number.textContent = entry.rank;
         const crown = document.createElement("img");
         crown.src = "/res/icons/top1.png";
         crown.alt = "";
         crown.className = "rank-crown";
-        rank.append(crown);
+        rankLabel.append(number, crown);
+        rank.replaceChildren(rankLabel);
       }
       row.insertCell().textContent = entry.name;
       row.insertCell().textContent = entry.score;
@@ -155,7 +166,10 @@
       const list = JSON.stringify([data.self, players, data.standings]);
       if (list !== lastList) {
         lastList = list;
-        renderPlayers((id, durationMs) => sync("send", { id, durationMs }), data.standings);
+        renderPlayers(
+          (id, durationMs) => sync("send", { id, durationMs }),
+          data.standings,
+        );
         $("empty-lobby").hidden = players.length > 0;
       }
     }
