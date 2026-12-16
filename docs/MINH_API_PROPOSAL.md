@@ -12,10 +12,14 @@ hiện chạy bằng HTTP. Chỉ dùng phiên tạm trên máy, không chuyển 
 
 | Nhóm | Lệnh thử POST dưới `/api/room/` | Dữ liệu |
 | --- | --- | --- |
-| Phiên | `join`, `list`, `leave` | Khóa riêng trong header `X-Lab-Key`, tên và hạng do C cấp |
+| Phiên | `join`, `list`, `ping`, `leave` | Khóa riêng trong header `X-Lab-Key`, tên và hạng do C cấp |
 | Mời | `send?id=...&durationMs=...` | ID người nhận, thời lượng mỗi bên |
 | Trả lời | `accept`, `decline`, `cancel` | Tham số `id` là ID lời mời, người thao tác lấy từ phiên |
-| Ván | `state`, `move`, `resign`, `back` | Tham số `id` là ID trận, `move` nhận thêm nước đi dạng `move=e2e4` |
+| Ván | `state`, `move`, `claim`, `resign`, `back` | Tham số `id` là ID trận, `move` nhận thêm nước đi dạng `move=e2e4` |
+
+Trong bản thử, `events` là danh sách thông báo có mã, ID lời mời và ID đối thủ.
+`notice` giữ mã cuối cho client cũ. `ping` gia hạn phiên trong lúc đọc kết quả.
+Phản hồi bàn cờ có `claim`, kết thúc ván có thêm `logSaved`, `logSize` và nội dung log.
 
 Mỗi phản hồi sảnh có `self`, `players`, `invites`, `error`, `notice` và khi đã ghép
 có thêm `match`. Lệnh rời phiên trả về đối tượng rỗng. Hai tab nhận cùng ID

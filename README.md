@@ -4,6 +4,9 @@ Repository: https://github.com/vandat696/laptrinhmang
 
 Nhánh làm việc của Đặng Hoàng Minh: `minh_work`.
 
+Xem [đánh giá phase 24](docs/MINH_REVIEW_PHASE_24.md) để đối chiếu công việc
+của Minh, các lỗi đã kiểm tra lại và 13 tiêu chí của hệ thống.
+
 Nhánh này có giao diện **trang chủ → đăng nhập/đăng ký → sảnh → bàn cờ → kết quả**.
 Navbar đặt Đăng nhập/Đăng ký ở góc phải; sau khi vào tài khoản sẽ hiện tên và Đăng xuất.
 Bàn cờ và kết quả chỉ mở theo trạng thái trận, không có tab thường trực.
@@ -81,11 +84,12 @@ nếu bạn muốn chạy các bộ kiểm thử tự động.
    Khi đã về sảnh, họ có thể nhận lời mời mới.
 
 Chế độ thử dùng HTTP trên `127.0.0.1`. Server cấp tối đa 16 phiên thử,
-gán hạng theo ô trống trong danh sách và 42 điểm ban đầu. Chỉ số điểm thay đổi
-sau trận. Tên, hạng và điểm không lưu vào tài khoản. Đóng hoặc tải lại tab
+mỗi phiên bắt đầu với 42 điểm. C xếp các phiên online theo điểm giảm dần,
+bằng điểm thì phiên vào trước xếp trước. Hạng thay đổi khi có người vào, rời
+hoặc kết thúc ván. Phiên, hạng và điểm chỉ tồn tại trong bộ nhớ. Đóng hoặc tải lại tab
 sẽ yêu cầu rời phiên và tính đầu hàng nếu ván đang diễn ra. Khi mất liên lạc,
 server thu hồi phiên sau 120 giây ở yêu cầu tiếp theo. Trận đã hết giờ được xử lý trước.
-Giới hạn lịch sử của game.c là 512 lượt đi đơn. Log của trận thử nằm trong
+Lịch sử ván hỗ trợ trên 512 lượt đi đơn. Log của trận thử nằm trong
 `logs/match_<id>.log` và có thể tải từ màn hình kết quả.
 
 ## Thử giao diện chính
@@ -123,8 +127,16 @@ chiếu hết, hết nước đi không bị chiếu và giới hạn 75 nước
 Phong cấp có thể chọn Hậu/Xe/Tượng/Mã trong hộp thoại hoặc nhập `a7a8q`.
 
 Mỗi tab có ván riêng. Tải lại trang hoặc khởi động lại server không khôi phục
-ván cũ. Bản thử chưa có tài khoản hay tính điểm, và chưa bao phủ hòa do lặp thế,
-yêu cầu hòa 50 nước hoặc mọi thế chết phức tạp.
+ván cũ. Bàn tự chơi không dùng tài khoản hoặc tính điểm.
+
+### Thử hòa trên /lab hoặc /lobby
+
+Từ thế đầu, đi `g1f3 g8f6 f3g1 f6g8` hai vòng. Bên tới lượt có nút
+**Yêu cầu hòa** vì thế đầu đã xuất hiện ba lần. Bỏ qua nút và đi thêm
+hai vòng để kiểm tra tự động hòa khi thế đó xuất hiện năm lần.
+Bên tới lượt cũng có thể yêu cầu hòa sau 50 nước mỗi bên liên tục không
+đi tốt hoặc bắt quân. Không có yêu cầu hòa trước khi đi nước dự kiến.
+Xem [phạm vi luật](docs/CHESS_LAB.md).
 
 ## Chạy kiểm thử
 
@@ -153,7 +165,7 @@ Nếu Python nằm trong PATH thì dùng:
 python tests/test_chess_lab.py
 ```
 
-Kết quả hiện tại: **29 bài test**, kết thúc bằng `OK`.
+Kết quả hiện tại: **37 bài test**, kết thúc bằng `OK`.
 
 ### Kiểm thử trình duyệt (tùy chọn)
 
@@ -181,6 +193,19 @@ node tests/chess_lab_resign_browser.cjs
 Bộ test đồng hồ dùng hạn thật 6 giây nên cần chờ các lượt hết giờ.
 Ảnh kiểm tra desktop/mobile được lưu trong `build/`.
 Bộ test bàn thử xác nhận đủ 32 ảnh PNG tải thành công trên bàn cờ/preview và màn hình mobile.
+
+### Kiểm tra hai vòng tự động trên Windows
+
+Sau khi cài các công cụ ở trên, chạy lệnh này từ thư mục repo.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run_review.ps1 -Compiler F:\msys64\ucrt64\bin\gcc.exe -Python F:\msys64\ucrt64\bin\python.exe
+```
+
+Script kiểm tra **commit HEAD**, bỏ qua thay đổi chưa commit. Mỗi lần chạy
+tạo thư mục riêng trong `build/review-*` để giữ log và ảnh kiểm tra. Mặc định
+dùng cổng 8051 và 8052. Hai vòng lần lượt dùng `-O2` và `-O0 -g`.
+Script chỉ biên dịch chương trình chính, chạy các ca web trên server thử C.
 
 ## Push nhánh minh_work lên GitHub
 

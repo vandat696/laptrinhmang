@@ -6,6 +6,9 @@ thách đấu, luật cờ và giao diện sảnh; nhóm tiêu chí chính tươ
 
 ## Đối chiếu ngày 16/12/2026
 
+Bản mới nhất nằm ở [đánh giá phase 24](MINH_REVIEW_PHASE_24.md).
+Báo cáo [phase 17](MINH_QA_PHASE_17.md) ghi nhận lỗi ở phiên bản cũ.
+
 Đã ghép `origin/duy-match` tại `5550141` vào `minh_work`. Các hàm của Duy trong
 `game.c` và `log.c` đã chạy cùng sảnh và luật của Minh. Xem
 [hướng dẫn chạy hai tab](../README.md#thử-hai-người-trên-cùng-máy-tại-lobby).
@@ -14,10 +17,10 @@ thách đấu, luật cờ và giao diện sảnh; nhóm tiêu chí chính tươ
 | --- | --- | --- |
 | 1 | Kết nối và nhận dữ liệu trong `network.js` | Đã gửi và đọc JSON qua HTTP. Máy chủ chung, phiên tin cậy và giao thức của nhóm **(còn thiếu)** |
 | 2 | Lọc danh sách sẵn sàng | Đã loại chính mình, người vắng mặt, chưa xác thực hoặc đang chơi. Cần thay phiên và hạng thử bằng dữ liệu của Đạt **(còn thiếu)** |
-| 3 | Thách đấu và giới hạn 10 bậc | Đã kiểm tra tại C cả lúc gửi lẫn nhận. Đúng 10 được phép, 11 bị chặn. Hạng thử cố định |
+| 3 | Thách đấu và giới hạn 10 bậc | Đã kiểm tra tại C cả lúc gửi lẫn nhận. Đúng 10 được phép, 11 bị chặn. Hạng thử tính theo điểm các phiên online |
 | 4 | Nhận, từ chối, hủy, hết hạn | Đã kiểm quyền theo ID phiên, hủy riêng theo ID lời mời và thu hồi lời mời cạnh tranh |
 | 5 | Chuyển vào cùng trận | Đã gọi `game_create` của Duy, hai tab cùng ID trận, chơi được hai màu, về sảnh và tái đấu |
-| 6 | Luật và kết quả | Đã thử perft, nước đặc biệt, chiếu hết và các loại hòa nêu dưới. Phạm vi hòa theo lịch sử và thế chết phức tạp **(còn thiếu)** |
+| 6 | Luật và kết quả | Đã thử perft, nước đặc biệt, chiếu hết và các loại hòa nêu dưới. Đã có hòa lặp thế và yêu cầu hòa. Thế chết phức tạp **(còn thiếu)** |
 | 7 | Kiểm thử và báo cáo | Có kết quả C, HTTP, Edge và tóm tắt kỹ thuật bên dưới. Báo cáo của hai thành viên, chạy trên máy demo và nghiệm thu đủ 13 tiêu chí **(còn thiếu)** |
 
 ### Báo cáo kỹ thuật phần Minh
@@ -76,10 +79,9 @@ Hướng dẫn bàn tự chơi nằm trong [CHESS_LAB.md](CHESS_LAB.md).
   Dùng `out=NULL, capacity=0` để đếm trước khi cấp chỗ.
 - `chess_same_position` so sánh bàn cờ, lượt, quyền nhập thành và khả năng
   bắt tốt qua đường hợp lệ. Game giữ lịch sử để đếm lặp vị trí.
-- Chưa tự xử lý yêu cầu hòa 50 nước, lặp 3/5 lần hoặc mọi thế chết phức tạp
-  (ví dụ khóa tốt). Bộ đếm `halfmove` và hàm so sánh đã có để tích hợp.
-  Hòa 50 nước là yêu cầu của người chơi, không tự xử hòa ngay ở 100 nửa nước.
-  Phạm vi cuối cùng vẫn cần nhóm thống nhất.
+- Có thể yêu cầu hòa ở lần lặp ba hoặc sau 50 nước mỗi bên không đi tốt,
+  không bắt quân. Tự hòa khi lặp năm lần. Cần chốt thêm quy tắc của nhóm
+  về nước đi dự kiến và các thế chết phức tạp.
 - Tham khảo luật đi và kết quả: [FIDE Laws of Chess](https://handbook.fide.com/chapter/E012023).
   Không tuyên bố bản nền đã bao phủ toàn bộ luật thi đấu FIDE.
 
@@ -102,7 +104,7 @@ Hướng dẫn bàn tự chơi nằm trong [CHESS_LAB.md](CHESS_LAB.md).
   hai trận. Hàm không gửi thông báo; tầng dispatch dùng snapshot lời mời
   để báo nhận/từ chối/hết hạn/hủy cho những client liên quan.
 - Gọi `lobby_remove_player` khi logout/disconnect; `lobby_expire` theo
-  thời gian đơn điệu cùng đơn vị với TTL. Chưa tự xử thua do disconnect.
+  thời gian đơn điệu cùng đơn vị với TTL. Bản thử tính đầu hàng khi rời phiên trong ván.
 - Lời mời hết hạn dùng slot lại được; ID không được tái sử dụng.
   Có giới hạn 128 người và 128 lời mời, báo lỗi khi đầy.
 
@@ -126,14 +128,15 @@ Hướng dẫn bàn tự chơi nằm trong [CHESS_LAB.md](CHESS_LAB.md).
 - [ ] Chuyển thông báo lời mời, danh sách thay đổi, hết hạn/hủy qua socket.
 - [x] Ghép callback game.c và chơi bằng hai tab thử.
 - [ ] Chơi bằng hai tài khoản đăng nhập thật **(còn thiếu)**.
-- [ ] Chốt/tích hợp hòa theo lịch sử, hòa theo yêu cầu và thế chết còn thiếu.
+- [x] Đếm thế lặp và cho yêu cầu hòa trên thế hiện tại.
+- [ ] Chốt phạm vi thế chết nâng cao **(còn thiếu)**.
 - [ ] Kiểm thử điểm +3/0/-3 đúng một lần và nhận đủ log cùng Đạt/Duy.
 - [ ] Thu báo cáo của hai bạn để tổng hợp; quay demo mạng và hoàn thiện báo cáo.
 
 ## Kết quả kiểm tra trên Windows
 
 - `tests/run_minh.ps1` qua 333.364 phép kiểm tra C. Bộ `test_duy.c` cũng đạt khi chạy trong thư mục riêng có `logs/`.
-- `tests/test_chess_lab.py` qua 29 bài HTTP, gồm 4 bài cho sảnh và trận nhiều phiên.
+- `tests/test_chess_lab.py` qua 37 bài HTTP, gồm kiểm tra 16 phiên và 8 trận đồng thời.
 - `tests/lobby_browser.cjs` qua ba tab Edge, kiểm tra mất kết nối tạm thời,
   hai lời mời cạnh tranh, lượt đi, màu quân, chiếu hết, log giống nhau, tái đấu và đầu hàng.
 - `tests/app_browser.cjs` và ba bộ Edge cho bàn tự chơi đều đạt.
@@ -162,7 +165,7 @@ ván mới. C quản lý thời gian và kết quả: nước sai không dừng 
 giờ trước thua, chiếu hết/hòa dừng hai đồng hồ. Popup hiển thị người thắng
 hoặc kết quả hòa. Hoàn tác khôi phục thế cờ và thời gian đầu lượt trước.
 API thử luật cũ vẫn giữ; giao diện dùng phiên ván có giờ trong HTTP harness.
-Bộ test hiện có 29 bài HTTP và kiểm tra Edge desktop/mobile; chi tiết ở CHESS_LAB.md.
+Bộ test hiện có 37 bài HTTP và kiểm tra Edge desktop/mobile; chi tiết ở CHESS_LAB.md.
 Phần này hiện phục vụ bàn tự chơi, chưa ghép vào game.c của hệ thống trực tuyến.
 
 ## Đầu hàng trong bàn tự chơi

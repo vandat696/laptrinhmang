@@ -51,8 +51,14 @@ sh tests/run_chess_lab.sh
 | Hết nước nhưng không chiếu | Tải thế          | Hòa ngay                                   |
 | Giới hạn 75 nước           | a1a2             | Hòa sau 150 nửa nước không đi tốt/bắt quân |
 
-Phạm vi còn thiếu giữ đúng như module C: hòa do lặp thế, yêu cầu hòa 50 nước
-và mọi thế chết phức tạp chưa được triển khai đầy đủ.
+Từ bàn đầu, lặp `g1f3 g8f6 f3g1 f6g8` hai vòng. Bấm **Yêu cầu hòa**
+ở lần xuất hiện thứ ba, hoặc tiếp tục đến lần thứ năm để tự hòa.
+Nút cũng xuất hiện nếu đã có 100 lượt đi đơn liên tiếp không đi tốt hay bắt quân.
+Thử nhanh bằng thế “Giới hạn 75 nước” trước khi đi `a1a2`.
+
+Bản thử tham khảo [Điều 9 của FIDE](https://handbook.fide.com/chapter/E012023).
+C chỉ xét yêu cầu ở thế hiện tại. Chưa áp dụng yêu cầu trước nước dự kiến,
+quy trình trọng tài hoặc nhận diện tất cả thế chết phức tạp.
 
 ## Mã nguồn
 
@@ -74,6 +80,7 @@ cho kiểm thử không trạng thái. Trang tự chơi chuyển sang API phiên
 - POST /api/game/start?scenario=initial&durationMs=1200000 tạo ván.
 - GET /api/game?id=ID lấy thế cờ, giờ còn lại và kết quả.
 - POST /api/game/move?id=ID&move=e2e4 gửi nước đi.
+- POST /api/game/claim?id=ID yêu cầu hòa khi có quyền.
 - POST /api/game/undo?id=ID hoàn tác nước đi và thời gian đầu lượt.
 - POST /api/game/resign?id=ID xử thua bên đến lượt và kết thúc sớm.
 - start có thể nhận replace=ID để thay ván cũ của cùng tab.
@@ -92,7 +99,7 @@ của Duy vẫn giữ nguyên để nhóm tích hợp theo kế hoạch.
 Đã kiểm chứng trên Windows, GCC 13.2.0 và Microsoft Edge:
 
 - Test C hiện có: 333.364 lượt kiểm tra luật cờ và sảnh qua.
-- 29 bài test tích hợp HTTP, gồm sảnh nhiều phiên, tài nguyên giao diện chính, ảnh quân PNG, thời gian/kết quả, phiên ván, UTF-8/tài nguyên, nước sai,
+- 37 bài test tích hợp HTTP, gồm sảnh nhiều phiên, tài nguyên giao diện chính, ảnh quân PNG, thời gian/kết quả, phiên ván, UTF-8/tài nguyên, nước sai,
   các nước đặc biệt, kết thúc và header HTTP nhận thiếu.
 - Test trình duyệt qua: bấm đi quân, gợi ý, hoàn tác/reset/đảo bàn,
   từ chối nước sai, nhập thành, bắt tốt qua đường, hộp chọn phong cấp,
