@@ -135,6 +135,20 @@ class ChessLabTest(unittest.TestCase):
         self.assertEqual(self.room(a, "resign", id=again)["winner"], 1)
         self.assertEqual(self.room(b, "state", id=again)["reason"], "RESIGNED")
 
+    def test_room_notices_belong_to_invites(self):
+        (a, aid), (b, bid), (c, cid) = self.join_tabs(3)
+        first = self.room(a, "send", id=bid)["invites"][0]["id"]
+        self.room(a, "cancel", id=first)
+        second = self.room(c, "send", id=bid)["invites"][0]["id"]
+        self.room(c, "cancel", id=second)
+        third = self.room(a, "send", id=bid)["invites"][0]["id"]
+        data = self.room(b, "list")
+        self.assertEqual(data["events"], [
+            {"id": first, "peer": aid, "code": "CANCELLED"},
+            {"id": second, "peer": cid, "code": "CANCELLED"}])
+        self.assertEqual([v["id"] for v in data["invites"]], [third])
+        self.assertEqual(self.room(b, "list")["events"], [])
+
     def test_room_timeout(self):
         (a, _), (b, bid) = self.join_tabs(2)
         invite = self.room(a, "send", id=bid, durationMs=6000)["invites"][0]["id"]

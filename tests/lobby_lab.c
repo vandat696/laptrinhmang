@@ -133,10 +133,42 @@ static int create_match(void *context, int white, int black)
     return 0;
 }
 
+static void notify(int id, int peer, uint64_t invite, const char *code)
+{
+    RoomSession *s = room_player(id);
+    if (!s) return;
+    if (s->event_count == LOBBY_MAX_INVITES) {
+        --s->event_count;
+        memmove(s->events,s->events+1,s->event_count*sizeof(s->events[0]));
+    }
+    size_t i = s->event_count++;
+    s->events[i].code = code;
+    s->events[i].id = invite;
+    s->events[i].peer = peer;
+}
+
+/* Publish before any command can recycle the slot. */
+static void expire_invites(uint64_t now)
+{
+    for (size_t i = 0; i < LOBBY_MAX_INVITES; ++i) {
+        const LobbyInvite *v = &lobby.invites[i];
+        if (!v->active || now < v->expires_at) continue;
+        notify(v->from,v->to,v->id,"EXPIRED");
+        notify(v->to,v->from,v->id,"EXPIRED");
+    }
+    lobby_expire(&lobby,now);
+}
+
 LobbyResult room_action(RoomSession *s, const char *action, uint64_t id,
                         uint64_t duration, uint64_t now)
 {
     int actor = s->player->id;
+    const LobbyInvite *prior = lobby_invite(&lobby,id);
+    int expired = prior && now >= prior->expires_at &&
+        ((!strcmp(action,"cancel") && prior->from == actor) ||
+         ((!strcmp(action,"accept") || !strcmp(action,"decline")) && prior->to == actor));
+    expire_invites(now);
+    if (expired) return LOBBY_EXPIRED;
     if (!strcmp(action,"join") || !strcmp(action,"list")) return LOBBY_OK;
     if (!strcmp(action,"back")) {
         if (s->match && (s->match->game.id != id || game_is_active(&s->match->game)))
@@ -153,12 +185,12 @@ LobbyResult room_action(RoomSession *s, const char *action, uint64_t id,
     const LobbyInvite *v = lobby_invite(&lobby,id);
     if (!v) return LOBBY_NOT_FOUND;
     int cancel = !strcmp(action,"cancel"), accept = !strcmp(action,"accept");
-    RoomSession *other = room_player(cancel ? v->to : v->from);
+    int other = cancel ? v->to : v->from;
     Start start = {now,v->duration_ms};
     LobbyResult result = cancel ? lobby_cancel(&lobby,actor,id,now) :
         lobby_reply(&lobby,players,ROOM_SIZE,actor,id,accept,now,create_match,&start);
-    if (result == LOBBY_OK && !accept && other)
-        other->notice = cancel ? "CANCELLED" : "DECLINED";
+    if (result == LOBBY_OK && !accept)
+        notify(other,actor,id,cancel ? "CANCELLED" : "DECLINED");
     return result;
 }
 
@@ -166,17 +198,12 @@ size_t room_list(RoomSession *s, LobbyPlayer *ready, LobbyInvite *invites,
                  size_t *count, uint64_t now)
 {
     int actor = s->player->id;
+    expire_invites(now);
     *count = 0;
     for (int i = 0; i < LOBBY_MAX_INVITES; ++i) {
         LobbyInvite v = lobby.invites[i];
-        if (!v.active) continue;
-        if (v.expires_at <= now) {
-            RoomSession *a = room_player(v.from), *b = room_player(v.to);
-            if (a) a->notice = "EXPIRED";
-            if (b) b->notice = "EXPIRED";
-        } else if (actor == v.from || actor == v.to) invites[(*count)++] = v;
+        if (v.active && (actor == v.from || actor == v.to)) invites[(*count)++] = v;
     }
-    lobby_expire(&lobby,now);
     return lobby_list(players,ROOM_SIZE,actor,ready,ROOM_SIZE);
 }
 

@@ -387,7 +387,7 @@ static int room_json(RoomSession *s,LobbyResult result,uint64_t now,char *out,si
     LobbyPlayer *p=s->player;
     if(!append(out,cap,&used,"{\"error\":\"%s\",\"notice\":\"%s\","
         "\"self\":{\"id\":%d,\"name\":\"%s\",\"rank\":%d,\"score\":%d},\"players\":[",
-        errors[result],s->notice?s->notice:"",p->id,p->name,p->rank,s->score)) return 0;
+        errors[result],s->event_count?s->events[s->event_count-1].code:"",p->id,p->name,p->rank,s->score)) return 0;
     for(size_t i=0;i<n;++i) {
         LobbyPlayer *r=&ready[i];
         if(!append(out,cap,&used,"%s{\"id\":%d,\"name\":\"%s\",\"rank\":%d,\"score\":%d}",
@@ -413,7 +413,13 @@ static int room_json(RoomSession *s,LobbyResult result,uint64_t now,char *out,si
             white?g->black_id:g->white_id,white?g->black_name:g->white_name,
             m->before[white?1:0])) return 0;
     }
-    s->notice=NULL;
+    if(!append(out,cap,&used,",\"events\":[")) return 0;
+    for(size_t i=0;i<s->event_count;++i)
+        if(!append(out,cap,&used,"%s{\"id\":\"%llu\",\"peer\":%d,\"code\":\"%s\"}",
+            i?",":"",(unsigned long long)s->events[i].id,s->events[i].peer,
+            s->events[i].code)) return 0;
+    if(!append(out,cap,&used,"]")) return 0;
+    s->event_count=0;
     return append(out,cap,&used,"}");
 }
 

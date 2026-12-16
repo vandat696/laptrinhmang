@@ -123,7 +123,7 @@
       renderInvite();
       next.hidden = invites.length < 2;
       if (invitation) {
-        $("invitation-text").textContent += " " + item.durationMs / 60000 + " phút mỗi bên.";
+        $("invitation-text").textContent = "#" + item.id + " · " + $("invitation-text").textContent + " " + item.durationMs / 60000 + " phút mỗi bên.";
         next.textContent = "Lời mời tiếp theo (" + (invites.indexOf(item) + 1) + "/" + invites.length + ")";
       }
     }
@@ -154,11 +154,18 @@
         };
       }).filter((v) => v.player);
       display(invites.find((v) => v.id === previous) || invites[0]);
-      const notice = data.error || data.notice;
-      if (notice) message(notices[notice] || "Không xử lý được yêu cầu.");
+      const updates = (data.events || []).map((event) => {
+        const peer = players.find((p) => p.id === event.peer);
+        const label = peer ? peer.name : "Đối thủ";
+        const text = event.code === "EXPIRED" ? "Lời mời đã hết hạn." :
+          notices[event.code]?.replace("Đối thủ", label);
+        return "#" + event.id + " · " + text;
+      });
+      if (data.error) message(notices[data.error] || "Không xử lý được yêu cầu.");
+      else if (updates.length) message(updates.join(" "));
       else if (action === "cancel") message("Đã hủy lời mời.");
       else if (action === "decline") message("Đã từ chối lời mời.");
-      else if (failed || action !== "list") message("");
+      else if (failed || action !== "list" || (!previous && invitation)) message("");
       else if (previous && !invites.some((v) => v.id === previous))
         message("Lời mời không còn hiệu lực.");
       failed = false;

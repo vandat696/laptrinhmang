@@ -15,7 +15,8 @@ typedef struct {
     RoomMatch *match;
     uint64_t seen;
     int score;
-    const char *notice;
+    struct { uint64_t id; int peer; const char *code; } events[LOBBY_MAX_INVITES];
+    size_t event_count;
 } RoomSession;
 
 RoomSession *room_player(int id);
