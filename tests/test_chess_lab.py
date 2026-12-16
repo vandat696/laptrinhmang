@@ -5,6 +5,8 @@ import json
 import os
 from pathlib import Path
 import socket
+import secrets
+from urllib.parse import urlencode
 import subprocess
 import time
 import unittest
@@ -55,6 +57,91 @@ class ChessLabTest(unittest.TestCase):
 
     def piece(self, state, square):
         return state["board"][(int(square[1])-1)*8 + ord(square[0])-ord("a")]
+
+    def room(self, key, action, **values):
+        path = "/api/room/" + action + "?" + urlencode(values)
+        request = Request(self.base + path, method="POST", headers={"X-Lab-Key": key})
+        with urlopen(request, timeout=5) as response:
+            return json.load(response)
+
+    def join_tabs(self, count):
+        tabs = []
+        for _ in range(count):
+            key = secrets.token_hex(16)
+            data = self.room(key, "join")
+            self.addCleanup(self.room, key, "leave")
+            tabs.append((key, data["self"]["id"]))
+        return tabs
+
+    def test_room_ranks_and_session(self):
+        tabs = self.join_tabs(12)
+        a, aid = tabs[0]
+        ready = self.room(a, "list")["players"]
+        self.assertEqual(len(ready), 11)
+        self.assertNotIn(aid, [p["id"] for p in ready])
+        self.assertEqual(self.room(a, "send", id=tabs[11][1], actor=tabs[10][1])["error"], "RANK_GAP")
+        self.assertEqual(self.room(a, "send", id=tabs[10][1], durationMs=1)["error"], "INVALID")
+        self.assertEqual(self.room(a, "send", id=tabs[10][1])["error"], "")
+        self.assertEqual(self.room(tabs[10][0], "send", id=aid)["error"], "DUPLICATE")
+        with self.assertRaises(HTTPError) as error:
+            self.room(secrets.token_hex(16), "list", actor=aid)
+        self.assertEqual(error.exception.code, 404)
+
+    def test_room_permissions_decline_cancel_and_leave(self):
+        (a, aid), (b, bid), (c, _) = self.join_tabs(3)
+        first = self.room(a, "send", id=bid)["invites"][0]["id"]
+        self.assertEqual(self.room(c, "accept", id=first)["error"], "FORBIDDEN")
+        self.assertEqual(self.room(b, "cancel", id=first)["error"], "FORBIDDEN")
+        self.assertFalse(self.room(a, "cancel", id=first)["invites"])
+        self.assertEqual(self.room(b, "list")["notice"], "CANCELLED")
+        second = self.room(b, "send", id=aid)["invites"][0]["id"]
+        self.assertFalse(self.room(a, "decline", id=second)["invites"])
+        self.assertEqual(self.room(b, "list")["notice"], "DECLINED")
+        guest = secrets.token_hex(16)
+        self.room(guest, "join")
+        self.room(guest, "send", id=bid)
+        self.room(guest, "leave")
+        self.assertFalse(self.room(b, "list")["invites"])
+
+    def test_room_shared_match_and_rematch(self):
+        (a, aid), (b, bid), (c, _) = self.join_tabs(3)
+        first = self.room(a, "send", id=bid, durationMs=120000)["invites"][0]["id"]
+        other = self.room(c, "send", id=bid)["invites"][0]["id"]
+        black = self.room(b, "accept", id=first, durationMs=6000)["match"]
+        white = self.room(a, "list")["match"]
+        game = white["id"]
+        self.assertEqual((black["id"], black["side"], white["side"]), (game, -1, 1))
+        self.assertEqual(black["durationMs"], 120000)
+        self.assertEqual(self.room(b, "accept", id=other)["error"], "NOT_FOUND")
+        self.assertFalse(self.room(c, "list")["players"])
+        self.assertFalse(self.room(c, "list")["invites"])
+        with self.assertRaises(HTTPError):
+            self.room(c, "state", id=game)
+        self.assertFalse(self.room(b, "move", id=game, move="e2e4")["valid"])
+        self.assertFalse(self.room(a, "move", id=game, move="e2e5")["valid"])
+        for key, move in [(a, "f2f3"), (b, "e7e5"), (a, "g2g4"), (b, "d8h4")]:
+            result = self.room(key, "move", id=game, move=move)
+            self.assertTrue(result["valid"])
+        self.assertEqual((result["reason"], result["winner"]), ("CHECKMATE", -1))
+        self.assertEqual(self.room(a, "state", id=game)["log"], result["log"])
+        self.assertIn("4. d8h4\n", result["log"])
+        self.assertEqual(self.room(a, "resign", id=game)["reason"], "CHECKMATE")
+        self.assertEqual(self.room(a, "back", id=game)["self"]["score"], 39)
+        self.assertEqual(self.room(b, "back", id=game)["self"]["score"], 45)
+        self.assertEqual(len(self.room(c, "list")["players"]), 2)
+        invite = self.room(b, "send", id=aid)["invites"][0]["id"]
+        again = self.room(a, "accept", id=invite)["match"]["id"]
+        self.assertNotEqual(again, game)
+        self.assertEqual(self.room(a, "resign", id=again)["winner"], 1)
+        self.assertEqual(self.room(b, "state", id=again)["reason"], "RESIGNED")
+
+    def test_room_timeout(self):
+        (a, _), (b, bid) = self.join_tabs(2)
+        invite = self.room(a, "send", id=bid, durationMs=6000)["invites"][0]["id"]
+        game = self.room(b, "accept", id=invite)["match"]["id"]
+        time.sleep(6.1)
+        result = self.room(a, "move", id=game, move="e2e4")
+        self.assertEqual((result["reason"], result["winner"], result["whiteMs"]), ("TIMEOUT", -1, 0))
 
     def test_utf8_and_assets(self):
         for path, expected in [("/", "Cờ vua trực tuyến"), ("/lab", "Tự chơi"), ("/preview", "Cờ vua"), ("/chess-lab.js", "chiếu"), ("/pieces.js", "Tượng")]:
