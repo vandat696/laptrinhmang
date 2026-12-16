@@ -32,7 +32,8 @@
       <section id="home-screen" class="home" aria-labelledby="home-title">
         <h1 id="home-title" tabindex="-1">Cờ vua trực tuyến</h1>
         <p class="muted">20 phút mỗi bên · Thắng +3 điểm · Thua −3 điểm</p>
-        <button id="enter-lobby" class="button primary">Vào sảnh</button>
+        <button id="enter-lobby" class="button primary">Vào sảnh chơi với máy</button>
+        <p><a href="/lobby">Thử chơi hai người trên máy này</a></p>
       </section>
 
       <section
@@ -136,6 +137,9 @@
                 <tbody id="players"></tbody>
               </table>
             </div>
+            <p id="empty-lobby" class="muted" hidden>
+              Chưa có đối thủ sẵn sàng. <a href="/lobby" target="_blank" rel="noopener">Mở tab thứ hai</a> để chơi cùng.
+            </p>
             <p id="lobby-message" class="message" role="status" hidden></p>
           </div>
           <aside class="lobby-sidebar">
@@ -157,6 +161,7 @@
             <section class="panel">
               <h2>Lời thách đấu</h2>
               <p id="invitation-text">Chưa có lời mời.</p>
+              <button id="next-invite" class="text-button" hidden>Lời mời tiếp theo</button>
               <p id="invitation-time" class="muted small" hidden></p>
               <div id="incoming-actions" class="actions" hidden>
                 <button id="accept-invite" class="button primary">

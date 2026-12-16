@@ -1,4 +1,4 @@
-/* Screen flow for the frontend demo. No real account or multiplayer session yet. */
+/* Screen flow for the demo and local two-tab sessions. */
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -51,6 +51,11 @@
     document
       .querySelectorAll("dialog[open]")
       .forEach((dialog) => dialog.close());
+    if (window.RoomAPI) {
+      RoomAPI.leave();
+      location.replace("/");
+      return;
+    }
     show("home");
   }
   async function startMatch(opponent, duration) {
@@ -64,10 +69,11 @@
     };
     $("game-title").textContent = "Ván cờ";
     $("game-players").textContent = user.name + " — " + opponent.name;
-    $("white-name").textContent = user.name;
-    $("white-name").title = user.name + " · Trắng";
-    $("black-name").textContent = opponent.name;
-    $("black-name").title = opponent.name + " · Đen";
+    const [white, black] = GameAPI.side === -1 ? [opponent, user] : [user, opponent];
+    $("white-name").textContent = white.name;
+    $("white-name").title = white.name + " · Trắng";
+    $("black-name").textContent = black.name;
+    $("black-name").title = black.name + " · Đen";
     show("game");
     await Board.start(duration);
   }
@@ -150,4 +156,18 @@
   });
   $("download-log").addEventListener("click", Result.download);
   show("home");
+  if (window.RoomAPI) {
+    $("guest-nav").hidden = true;
+    $("enter-lobby").hidden = true;
+    $("home-title").textContent = "Đang kết nối với sảnh…";
+    $("lobby-title").textContent = "Sảnh hai người";
+    document.querySelector("footer").textContent = "Thử trên máy này · Tên, hạng và điểm tạm thời";
+    RoomAPI.join().then((profile) => {
+      user = profile;
+      show("lobby");
+    }).catch((error) => {
+      $("home-title").textContent = error.message === "HTTP 503" ?
+        "Sảnh đã đầy. Hãy thử lại sau." : "Không kết nối được sảnh. Tải lại trang để thử lại.";
+    });
+  }
 })();

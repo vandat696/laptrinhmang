@@ -15,6 +15,7 @@
     opponentTimer = null,
     promotion = null,
     onEnd;
+  const mySide = () => GameAPI.side || 1;
   const name = (i) => "abcdefgh"[i % 8] + (Math.floor(i / 8) + 1);
   const sideOf = (p) => (p === "." ? 0 : p === p.toUpperCase() ? 1 : -1);
   function message(text, connection) {
@@ -31,8 +32,8 @@
     );
   }
   function controls() {
-    const disabled = busy || !data || data.ended || data.turn !== 1;
-    $("resign-game").disabled = disabled;
+    const disabled = busy || !data || data.ended || data.turn !== mySide();
+    $("resign-game").disabled = GameAPI.multiplayer ? busy || !data || data.ended : disabled;
     $("move-submit").disabled = disabled;
     $("move-input").disabled = disabled;
     $("board").setAttribute("aria-busy", String(busy));
@@ -129,7 +130,7 @@
       ? "Ván đã kết thúc"
       : data.status === 1
         ? (data.turn === 1 ? "Trắng" : "Đen") + " đang bị chiếu"
-        : data.turn === 1
+        : data.turn === mySide()
           ? "Lượt của bạn"
           : "Lượt đối thủ";
     $("move-history").replaceChildren();
@@ -173,6 +174,7 @@
     }
   }
   function advance() {
+    if (GameAPI.multiplayer) return;
     if (
       !active ||
       busy ||
@@ -211,7 +213,8 @@
           : await GameAPI.move(data.id, move);
       if (!active || version !== revision) return null;
       accept(next, true);
-      message(next.valid || next.ended ? "" : "Nước đi không hợp lệ.");
+      message(next.error === "HISTORY_LIMIT" ? "Ván thử đã đạt giới hạn ghi nước đi." :
+        next.valid || next.ended ? "" : "Nước đi không hợp lệ.");
       return next;
     } catch (error) {
       if (active && version === revision)
@@ -252,7 +255,7 @@
         button = document.createElement("button");
       button.className = "promotion-option";
       button.setAttribute("aria-label", "Phong " + names[type]);
-      button.innerHTML = ChessPieces.render(type.toUpperCase());
+      button.innerHTML = ChessPieces.render(mySide() === 1 ? type.toUpperCase() : type);
       const label = document.createElement("span");
       label.textContent = names[type];
       button.appendChild(label);
@@ -267,7 +270,7 @@
     $("promotion-dialog").showModal();
   }
   function move(text) {
-    if (!active || busy || !data || data.ended || data.turn !== 1) return;
+    if (!active || busy || !data || data.ended || data.turn !== mySide()) return;
     const options = data.legal.filter(
       (m) => m.length === 5 && m.slice(0, 4) === text,
     );
@@ -275,8 +278,8 @@
     else void action("move", text);
   }
   function click(i) {
-    if (!active || busy || !data || data.ended || data.turn !== 1) return;
-    if (sideOf(data.board[i]) === 1) {
+    if (!active || busy || !data || data.ended || data.turn !== mySide()) return;
+    if (sideOf(data.board[i]) === mySide()) {
       selected = selected === i ? null : i;
       message("");
       board();
@@ -322,7 +325,7 @@
       data = null;
       endedId = null;
       selected = null;
-      flipped = false;
+      flipped = mySide() === -1;
       clearTimeout(opponentTimer);
       opponentTimer = null;
       promotion = null;
@@ -358,7 +361,7 @@
       // The lab resigns the side to move. Wait for the sample black reply first.
       for (let i = 0; i < 100; i++) {
         if (!active || (!busy && !data) || (data && data.ended)) return true;
-        if (!busy && data.turn === 1) return !!(await action("resign"));
+        if (!busy && (GameAPI.multiplayer || data.turn === 1)) return !!(await action("resign"));
         await new Promise((resolve) => setTimeout(resolve, 50));
       }
       message("Chưa thể kết thúc ván. Hãy thử lại.", true);

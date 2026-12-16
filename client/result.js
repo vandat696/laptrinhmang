@@ -12,20 +12,21 @@
   };
   window.Result = {
     render: function (match, data, user) {
-      const delta = data.winner === 0 ? 0 : data.winner === 1 ? 3 : -3;
+      const outcome = data.winner * (GameAPI.side || 1);
+      const delta = outcome === 0 ? 0 : outcome === 1 ? 3 : -3;
       const title =
-        data.winner === 0
+        outcome === 0
           ? "Ván cờ hòa"
-          : data.winner === 1
+          : outcome === 1
             ? "Bạn thắng!"
             : "Bạn thua ván này";
       const reason =
         data.reason === "RESIGNED"
-          ? data.winner === -1
+          ? outcome === -1
             ? "Bạn đã đầu hàng."
             : match.opponent.name + " đã đầu hàng."
           : data.reason === "TIMEOUT"
-            ? data.winner === -1
+            ? outcome === -1
               ? "Bạn đã hết thời gian."
               : match.opponent.name + " đã hết thời gian."
             : reasons[data.reason] || "Ván đã kết thúc.";

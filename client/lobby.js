@@ -1,8 +1,8 @@
-/* Sample lobby for completing the frontend before the C lobby API is connected. */
+/* The normal home page uses samples. /lobby uses server snapshots. */
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  const players = [
+  let players = [
     { id: 1, name: "MinhAnh", rank: 16, score: 48 },
     { id: 2, name: "QuangHuy", rank: 27, score: 27 },
     { id: 3, name: "LinhChi", rank: 31, score: 21 },
@@ -55,6 +55,7 @@
   function challenge(player) {
     const time = duration();
     if (!time || !user || Math.abs(player.rank - user.rank) > 10) return;
+    if (window.RoomAPI) return window.Lobby.challenge(player, time);
     clearInvite();
     message("");
     invitation = { player, direction: "outgoing", expires: Date.now() + 60000 };
@@ -99,6 +100,135 @@
         $("players").appendChild(row);
       });
     renderInvite();
+  }
+  function liveLobby() {
+    let invites = [], generation = 0, lastList = "", failed = false;
+    let pending = 0, returning = false;
+    const notices = {
+      DECLINED: "Đối thủ đã từ chối lời mời.",
+      CANCELLED: "Đối thủ đã hủy lời mời.",
+      EXPIRED: "Lời mời đã hết hạn.",
+      DUPLICATE: "Đã có lời mời giữa hai người.",
+      INVALID: "Kiểm tra lại người chơi và thời lượng ván.",
+      UNAVAILABLE: "Đối thủ không còn sẵn sàng.",
+      RANK_GAP: "Chênh lệch tối đa 10 bậc.",
+      FULL: "Sảnh đã đầy lời mời.",
+      NOT_FOUND: "Lời mời không còn hiệu lực.",
+      FORBIDDEN: "Bạn không thể thực hiện thao tác này.",
+      CREATE_FAILED: "Chưa tạo được ván. Hãy thử lại.",
+    };
+    const next = $("next-invite");
+    function display(item) {
+      invitation = item || null;
+      renderInvite();
+      next.hidden = invites.length < 2;
+      if (invitation) {
+        $("invitation-text").textContent += " " + item.durationMs / 60000 + " phút mỗi bên.";
+        next.textContent = "Lời mời tiếp theo (" + (invites.indexOf(item) + 1) + "/" + invites.length + ")";
+      }
+    }
+    function update(data, action) {
+      Object.assign(user, data.self);
+      if (data.match) {
+        const match = data.match;
+        user.score = match.before;
+        RoomAPI.enter(match);
+        enterMatch(match.opponent, match.durationMs);
+        return;
+      }
+      players = data.players;
+      const list = JSON.stringify([data.self, players]);
+      if (list !== lastList) {
+        lastList = list;
+        render();
+        $("empty-lobby").hidden = players.length > 0;
+      }
+      const previous = invitation?.id;
+      invites = data.invites.map((v) => {
+        const incoming = v.to === user.id;
+        return {
+          ...v,
+          direction: incoming ? "incoming" : "outgoing",
+          player: players.find((p) => p.id === (incoming ? v.from : v.to)),
+          expires: Date.now() + v.expiresInMs,
+        };
+      }).filter((v) => v.player);
+      display(invites.find((v) => v.id === previous) || invites[0]);
+      const notice = data.error || data.notice;
+      if (notice) message(notices[notice] || "Không xử lý được yêu cầu.");
+      else if (action === "cancel") message("Đã hủy lời mời.");
+      else if (action === "decline") message("Đã từ chối lời mời.");
+      else if (failed || action !== "list") message("");
+      else if (previous && !invites.some((v) => v.id === previous))
+        message("Lời mời không còn hiệu lực.");
+      failed = false;
+    }
+    // Serialize refreshes and actions. An old poll cannot reopen a closed screen.
+    let queue = Promise.resolve();
+    function sync(action, values) {
+      if (!visible || (pending && action === "list")) return;
+      const version = generation;
+      pending++;
+      queue = queue.then(async () => {
+        if (!visible || version !== generation) return;
+        try {
+          const data = await (returning ? RoomAPI.back() : RoomAPI.lobby(action, values));
+          if (!visible || version !== generation) return;
+          returning = false;
+          update(data, action);
+        } catch (error) {
+          if (!visible || version !== generation) return;
+          failed = true;
+          lastList = "";
+          players = [];
+          invites = [];
+          display(null);
+          $("players").replaceChildren();
+          $("empty-lobby").hidden = true;
+          message(error.message === "HTTP 404" ? "Phiên thử đã hết. Tải lại trang để vào sảnh." :
+            "Mất kết nối với sảnh. Đang thử lại…");
+        } finally {
+          if (version === generation) pending--;
+        }
+      });
+    }
+    return {
+      init(callback) {
+        onMatch = callback;
+        next.onclick = () => display(invites[(invites.indexOf(invitation) + 1) % invites.length]);
+        for (const action of ["accept", "decline", "cancel"]) {
+          $(action + "-invite").onclick = () => {
+            if (invitation) sync(action, { id: invitation.id });
+          };
+        }
+        $("refresh-lobby").onclick = () => sync("list");
+        setInterval(() => sync("list"), 750);
+      },
+      challenge(player, durationMs) {
+        sync("send", { id: player.id, durationMs });
+      },
+      show(profile) {
+        if (visible) return;
+        user = profile;
+        visible = true;
+        lastList = "";
+        message("");
+        returning = true;
+        sync("list");
+      },
+      hide() {
+        visible = false;
+        pending = 0;
+        generation++;
+        invites = [];
+        display(null);
+      },
+      updateScore() {}, // Scores come from the next C snapshot.
+    };
+  }
+  if (window.RoomAPI) {
+    window.Lobby = liveLobby();
+    return;
   }
   window.Lobby = {
     init: function (callback) {

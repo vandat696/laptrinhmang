@@ -1,4 +1,4 @@
-/* HTTP adapter for the existing C lab. Account/lobby server APIs are not implemented. */
+/* Local C HTTP adapters for timed games and two-tab lobby tests. */
 (function () {
   "use strict";
   async function request(action, values) {
@@ -8,7 +8,9 @@
       cache: "no-store",
     });
     if (!response.ok) throw new Error("HTTP " + response.status);
-    const data = await response.json();
+    return validateGame(await response.json());
+  }
+  function validateGame(data) {
     if (
       typeof data.id !== "number" ||
       typeof data.board !== "string" ||
@@ -39,5 +41,66 @@
     resign: function (id) {
       return request("resign", { id: id });
     },
+  };
+  // Separate loopback test sessions for /lobby. One key per tab, never in a URL.
+  if (location.pathname !== "/lobby") return;
+  const key = crypto.randomUUID().replaceAll("-", "");
+  let match = null, joined = false;
+
+  async function room(action, values = {}) {
+    const response = await fetch("/api/room/" + action + "?" + new URLSearchParams(values), {
+      method: "POST",
+      headers: { "X-Lab-Key": key },
+      cache: "no-store",
+      keepalive: action === "leave",
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!response.ok) throw new Error("HTTP " + response.status);
+    return response.json();
+  }
+  async function lobby(action, values) {
+    const data = await room(action, values);
+    if (!Number.isInteger(data.self?.id) || !Array.isArray(data.players) ||
+        !Array.isArray(data.invites) || (data.match &&
+        (!/^\d+$/.test(data.match.id) || ![1, -1].includes(data.match.side)))) {
+      throw new Error("Invalid lobby response");
+    }
+    return data;
+  }
+  async function play(action, id, move) {
+    const data = await room(action, move ? { id, move } : { id });
+    if (String(data.id) !== String(id)) throw new Error("Unexpected game ID");
+    return validateGame(data);
+  }
+  function leave() {
+    if (!joined) return;
+    joined = false;
+    void room("leave").catch(() => {}); // Server also expires inactive tabs.
+  }
+  window.addEventListener("pagehide", leave);
+  window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
+  window.RoomAPI = {
+    join: async function () {
+      const data = await lobby("join");
+      joined = true;
+      return data.self;
+    },
+    lobby,
+    leave,
+    enter: function (current) { match = current; },
+    back: async function () {
+      if (!match) return lobby("list");
+      const data = await lobby("back", { id: match.id });
+      if (!data.error) match = null;
+      return data;
+    },
+  };
+  window.GameAPI = {
+    multiplayer: true,
+    get side() { return match?.side || 1; },
+    start: () => play("state", match.id),
+    state: (id) => play("state", id),
+    move: (id, move) => play("move", id, move),
+    resign: (id) => play("resign", id),
   };
 })();
