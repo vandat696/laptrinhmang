@@ -20,7 +20,8 @@ typedef struct {
 typedef struct { int from, to; char promotion; } ChessMove;
 typedef enum {
     CHESS_PLAYING, CHESS_CHECK, CHESS_WHITE_WINS, CHESS_BLACK_WINS,
-    CHESS_DRAW_STALEMATE, CHESS_DRAW_MATERIAL, CHESS_DRAW_75_MOVES
+    CHESS_DRAW_STALEMATE, CHESS_DRAW_MATERIAL, CHESS_DRAW_75_MOVES,
+    CHESS_DRAW_FIVEFOLD
 } ChessStatus;
 void chess_init(ChessPosition *position);
 int chess_parse_move(const char *text, ChessMove *move);
@@ -31,6 +32,16 @@ size_t chess_legal_moves(const ChessPosition *position, ChessMove *out, size_t c
 ChessStatus chess_status(const ChessPosition *position);
 /* Ho tro game.c dem lap lai; bo qua halfmove, chi so EP khi bat duoc. */
 int chess_same_position(const ChessPosition *a, const ChessPosition *b);
+/* Only positions since the last capture/pawn move can repeat.
+ * At 150 halfmoves the game ends even without a claim. */
+typedef struct {
+    ChessPosition positions[151];
+    size_t count;
+    unsigned occurrences;
+} ChessHistory;
+void chess_record(ChessHistory *history, const ChessPosition *position);
+ChessStatus chess_history_status(const ChessPosition *position, const ChessHistory *history);
+const char *chess_claim_reason(const ChessPosition *position, const ChessHistory *history);
 #define LOBBY_MAX_PLAYERS 128
 #define LOBBY_MAX_INVITES 128
 #define LOBBY_NAME_SIZE 32

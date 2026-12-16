@@ -33,6 +33,8 @@
   }
   function controls() {
     const disabled = busy || !data || data.ended || data.turn !== mySide();
+    $("claim-draw").hidden = !data?.claim || data.turn !== mySide();
+    $("claim-draw").disabled = disabled;
     $("resign-game").disabled = GameAPI.multiplayer ? busy || !data || data.ended : disabled;
     $("move-submit").disabled = disabled;
     $("move-input").disabled = disabled;
@@ -207,10 +209,7 @@
     const version = ++revision;
     controls();
     try {
-      const next =
-        type === "resign"
-          ? await GameAPI.resign(data.id)
-          : await GameAPI.move(data.id, move);
+      const next = await GameAPI[type](data.id, move);
       if (!active || version !== revision) return null;
       accept(next, true);
       message(next.error === "HISTORY_LIMIT" ? "Ván thử đã đạt giới hạn ghi nước đi." :
@@ -289,6 +288,7 @@
   window.Board = {
     init: function (callback) {
       onEnd = callback;
+      $("claim-draw").addEventListener("click", () => action("claim"));
       $("flip-board").addEventListener("click", function () {
         flipped = !flipped;
         board();

@@ -216,6 +216,8 @@ const char *room_move(RoomSession *s, const char *action, const char *move, uint
         game_retry_delivery(g,"logs",deliver,m);
     if (!strcmp(action,"state")) return "";
     if (!game_is_active(g)) return "GAME_OVER";
+    if (!strcmp(action,"claim"))
+        return game_claim_draw(g,s->player->id,now,score,NULL,deliver,m) ? "" : "NO_CLAIM";
     if (!strcmp(action,"resign"))
         return game_resign(g,s->player->id,now,score,NULL,deliver,m) ? "" : "FORBIDDEN";
     if (g->move_count == GAME_MAX_MOVES) return "HISTORY_LIMIT";

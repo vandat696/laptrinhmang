@@ -43,6 +43,9 @@
     $("feedback").hidden = !text;
   }
   function description(data) {
+    if (data.reason === "THREEFOLD") return "Hòa do lặp thế ba lần";
+    if (data.reason === "FIVEFOLD") return "Hòa do lặp thế năm lần";
+    if (data.reason === "FIFTY") return "Hòa theo yêu cầu sau 50 nước mỗi bên";
     if (data.reason === "RESIGNED")
       return (
         sideName(data.winner) +
@@ -59,6 +62,8 @@
   }
   function updateResign() {
     const side = state.data ? state.data.turn : 1;
+    $("claim-draw").hidden = !state.data?.claim;
+    $("claim-draw").disabled = state.busy;
     $("resign").disabled = state.busy || !state.data || state.data.ended;
     $("resign").setAttribute("aria-label", "Đầu hàng cho " + sideName(side));
     $("resign").title =
@@ -446,6 +451,7 @@
   $("undo").addEventListener("click", function () {
     request("undo", { id: state.gameId });
   });
+  $("claim-draw").addEventListener("click", () => request("claim", { id: state.gameId }));
   $("resign").addEventListener("click", function () {
     if (state.busy || !state.data || state.data.ended) return;
     request("resign", { id: state.gameId });

@@ -110,21 +110,24 @@ static int state_json(const char *scenario,char *history,char *out,size_t capaci
     int start_turn,played=0,valid=1,check_square=-1;
     const char *error=""; size_t n,i,used=0; char *current=history;
     if(!preset(scenario,&p)) return 0;
+    ChessHistory seen={0};
+    chess_record(&seen,&p);
     start_turn=p.turn;
     while(current && *current) {
         char *comma=strchr(current,','); ChessMove move;
         if(comma) *comma='\0';
         if(played>=MAX_PLIES) { valid=0; error="HISTORY_LIMIT"; break; }
-        status=chess_status(&p);
+        status=chess_history_status(&p,&seen);
         if(status!=CHESS_PLAYING && status!=CHESS_CHECK) { valid=0; error="GAME_OVER"; break; }
         if(!chess_parse_move(current,&move) || !chess_play(&p,move)) {
             valid=0; error="ILLEGAL_MOVE"; break;
         }
+        chess_record(&seen,&p);
         ++played;
         if(comma && !comma[1]) { valid=0; error="BAD_MOVES"; break; }
         current=comma?comma+1:NULL;
     }
-    status=chess_status(&p);
+    status=chess_history_status(&p,&seen);
     if(chess_in_check(&p,p.turn))
         for(i=0;i<64;++i) if(p.board[i]==(p.turn==1?'K':'k')) check_square=(int)i;
     if(!append(out,capacity,&used,"{\"valid\":%s,\"error\":\"%s\",\"played\":%d,"
@@ -151,6 +154,7 @@ static int state_json(const char *scenario,char *history,char *out,size_t capaci
 typedef struct {
     uint64_t id, duration_ms, remaining[2], turn_started, touched;
     ChessPosition board;
+    ChessHistory history;
     char scenario[32], moves[MAX_PLIES][6];
     uint64_t before_move[MAX_PLIES][2];
     size_t played;
@@ -176,13 +180,13 @@ static size_t side_index(int side) { return side==CHESS_WHITE?0u:1u; }
 static uint64_t elapsed_ms(uint64_t now,uint64_t start) { return now>=start?now-start:0; }
 static void finish_from_board(LabGame *game)
 {
-    ChessStatus status=chess_status(&game->board);
+    ChessStatus status=chess_history_status(&game->board,&game->history);
     game->ended=status!=CHESS_PLAYING && status!=CHESS_CHECK;
     game->winner=status==CHESS_WHITE_WINS?CHESS_WHITE:
         status==CHESS_BLACK_WINS?CHESS_BLACK:0;
     game->reason=status==CHESS_WHITE_WINS || status==CHESS_BLACK_WINS?"CHECKMATE":
         status==CHESS_DRAW_STALEMATE?"STALEMATE":status==CHESS_DRAW_MATERIAL?"MATERIAL":
-        status==CHESS_DRAW_75_MOVES?"SEVENTYFIVE":"";
+        status==CHESS_DRAW_75_MOVES?"SEVENTYFIVE":status==CHESS_DRAW_FIVEFOLD?"FIVEFOLD":"";
 }
 static void expire_game(LabGame *game,uint64_t now)
 {
@@ -223,6 +227,7 @@ static LabGame *start_game(const char *scenario,uint64_t duration,uint64_t repla
     game->remaining[0]=game->remaining[1]=duration;
     game->turn_started=game->touched=now; game->board=board;
     (void)snprintf(game->scenario,sizeof(game->scenario),"%s",scenario);
+    chess_record(&game->history,&board);
     finish_from_board(game);
     return game;
 }
@@ -240,8 +245,19 @@ static const char *timed_move(LabGame *game,const char *text,uint64_t now)
     game->before_move[game->played][1]=game->remaining[1];
     game->remaining[active]-=elapsed_ms(now,game->turn_started);
     (void)snprintf(game->moves[game->played],sizeof(game->moves[0]),"%s",text);
+    chess_record(&game->history,&next);
     ++game->played; game->board=next; game->turn_started=now;
     finish_from_board(game);
+    return "";
+}
+static const char *claim_game(LabGame *game,uint64_t now)
+{
+    expire_game(game,now);
+    if(game->ended) return "GAME_OVER";
+    const char *reason=chess_claim_reason(&game->board,&game->history);
+    if(!reason) return "NO_CLAIM";
+    game->remaining[side_index(game->board.turn)]-=elapsed_ms(now,game->turn_started);
+    game->ended=1; game->winner=0; game->reason=reason;
     return "";
 }
 static const char *resign_game(LabGame *game,uint64_t now)
@@ -259,10 +275,14 @@ static const char *undo_game(LabGame *game,uint64_t now)
     ChessPosition board;
     if(!game->played) { expire_game(game,now); return "NO_MOVES"; }
     if(!preset(game->scenario,&board)) return "INVALID_STATE";
+    ChessHistory seen={0};
+    chess_record(&seen,&board);
     for(i=0;i+1<game->played;++i) {
         ChessMove move;
         if(!chess_parse_move(game->moves[i],&move) || !chess_play(&board,move)) return "INVALID_STATE";
+        chess_record(&seen,&board);
     }
+    game->history=seen;
     --game->played; game->board=board;
     game->remaining[0]=game->before_move[game->played][0];
     game->remaining[1]=game->before_move[game->played][1];
@@ -277,7 +297,7 @@ static int game_json(LabGame *game,const char *error,uint64_t now,char *out,size
     uint64_t remaining[2]={game->remaining[0],game->remaining[1]};
     ChessMove legal[256];
     ChessStatus status;
-    expire_game(game,now); game->touched=now; status=chess_status(&game->board);
+    expire_game(game,now); game->touched=now; status=chess_history_status(&game->board,&game->history);
     if(!game->ended) remaining[side_index(game->board.turn)]-=
         elapsed_ms(now,game->turn_started);
     else {
@@ -297,7 +317,8 @@ static int game_json(LabGame *game,const char *error,uint64_t now,char *out,size
         (unsigned long long)game->duration_ms,(unsigned long long)remaining[0],
         (unsigned long long)remaining[1])) return 0;
     for(i=0;i<64;++i) if(!append(out,cap,&used,"%c",game->board.board[i])) return 0;
-    if(!append(out,cap,&used,"\",\"moves\":[")) return 0;
+    const char *claim=game->ended?NULL:chess_claim_reason(&game->board,&game->history);
+    if(!append(out,cap,&used,"\",\"claim\":\"%s\",\"moves\":[",claim?claim:"")) return 0;
     for(i=0;i<game->played;++i)
         if(!append(out,cap,&used,"%s\"%s\"",i?",":"",game->moves[i])) return 0;
     if(!append(out,cap,&used,"],\"legal\":[")) return 0;
@@ -366,6 +387,7 @@ static void timed_api(LabSocket sock,const char *action,const char *query)
         if(!game) { text_error(sock,404,"Game not found; start a new game"); return; }
         if(strcmp(action,"move")==0) error=timed_move(game,move,now);
         else if(strcmp(action,"undo")==0) error=undo_game(game,now);
+        else if(strcmp(action,"claim")==0) error=claim_game(game,now);
         else if(strcmp(action,"resign")==0) error=resign_game(game,now);
         else expire_game(game,now);
     }
@@ -432,6 +454,7 @@ static int match_json(RoomMatch *m,const char *error,uint64_t now,char *out,size
     static LabGame view;
     view.id=g->id;
     view.board=g->position;
+    view.history=g->history;
     view.played=g->move_count;
     memcpy(view.moves,g->moves,g->move_count*sizeof(g->moves[0]));
     view.turn_started=now;
@@ -459,7 +482,7 @@ static void room_api(LabSocket sock,char *action,const char *request)
     char *query=strchr(action,'?');
     if(query) *query++='\0';
     static const char *actions[]={"join","list","leave","back","send","accept","ping",
-                                  "decline","cancel","state","move","resign"};
+                                  "decline","cancel","state","move","resign","claim"};
     size_t i;
     for(i=0;i<sizeof(actions)/sizeof(*actions);++i)
         if(!strcmp(action,actions[i])) break;
@@ -493,7 +516,7 @@ static void room_api(LabSocket sock,char *action,const char *request)
         if(!strcmp(action,"leave")) room_leave(s,now);
         strcpy(json,"{}");
         ok=1;
-    } else if(!strcmp(action,"move") || !strcmp(action,"state") || !strcmp(action,"resign")) {
+    } else if(!strcmp(action,"move") || !strcmp(action,"claim") || !strcmp(action,"state") || !strcmp(action,"resign")) {
         if(!s->match || s->match->game.id!=id) { text_error(sock,404,"No such match"); return; }
         const char *error=room_move(s,action,move,now);
         ok=match_json(s->match,error,now,json,sizeof(json));
@@ -610,6 +633,7 @@ static void handle(LabSocket sock)
         action=strcmp(target,"/api/game/start")==0?"start":
             strcmp(target,"/api/game/move")==0?"move":
             strcmp(target,"/api/game/undo")==0?"undo":
+            strcmp(target,"/api/game/claim")==0?"claim":
             strcmp(target,"/api/game/resign")==0?"resign":
             strcmp(target,"/api/game")==0?"state":NULL;
         if(!action) { text_error(sock,404,"Unknown game action"); return; }

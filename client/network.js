@@ -38,6 +38,7 @@
     move: function (id, move) {
       return request("move", { id: id, move: move });
     },
+    claim: (id) => request("claim", { id }),
     resign: function (id) {
       return request("resign", { id: id });
     },
@@ -106,6 +107,7 @@
     start: () => play("state", match.id),
     state: (id) => play("state", id),
     move: (id, move) => play("move", id, move),
+    claim: (id) => play("claim", id),
     resign: (id = match.id) => play("resign", id),
   };
 })();

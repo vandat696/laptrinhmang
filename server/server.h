@@ -44,6 +44,7 @@ typedef struct {
     char white_ip[GAME_IP_SIZE];
     char black_ip[GAME_IP_SIZE];
     ChessPosition position;
+    ChessHistory history;
     char moves[GAME_MAX_MOVES][GAME_MOVE_SIZE];
     size_t move_count;
     int state;
@@ -75,6 +76,9 @@ int game_is_active(const ChessGame *game);
 int game_move(ChessGame *game, int player_id, const char *move_text,
               uint64_t now, GameScoreUpdate score_update, void *score_context,
               GameSendResult send_result, void *send_context);
+int game_claim_draw(ChessGame *game, int player_id, uint64_t now,
+                    GameScoreUpdate score_update, void *score_context,
+                    GameSendResult send_result, void *send_context);
 int game_resign(ChessGame *game, int player_id, uint64_t now,
                 GameScoreUpdate score_update, void *score_context,
                 GameSendResult send_result, void *send_context);

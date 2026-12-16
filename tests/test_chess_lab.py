@@ -171,6 +171,36 @@ class ChessLabTest(unittest.TestCase):
         self.assertIn("584. b7b6\nEND ", result["log"])
         self.assertEqual(self.room(a, "state", id=game)["log"], result["log"])
 
+    def test_room_claim_draw_requires_turn(self):
+        (a, _), (b, bid) = self.join_tabs(2)
+        invite = self.room(a, "send", id=bid)["invites"][0]["id"]
+        game = self.room(b, "accept", id=invite)["match"]["id"]
+        self.assertEqual(self.room(a, "claim", id=game)["error"], "NO_CLAIM")
+        for i, move in enumerate(["g1f3","g8f6","f3g1","f6g8"]*2):
+            data = self.room((a,b)[i%2], "move", id=game, move=move)
+        self.assertEqual(data["claim"], "THREEFOLD")
+        self.assertEqual(self.room(b, "claim", id=game)["error"], "NO_CLAIM")
+        result = self.room(a, "claim", id=game)
+        self.assertEqual((result["winner"],result["reason"]), (0,"THREEFOLD"))
+        self.assertIn("RESULT 1/2-1/2", result["log"])
+        self.assertEqual(self.room(b, "resign", id=game)["reason"], "THREEFOLD")
+        for key in [a,b]:
+            self.assertEqual(self.room(key, "back", id=game)["self"]["score"], 42)
+
+    def test_fivefold_and_undo(self):
+        cycle = ["g1f3","g8f6","f3g1","f6g8"]
+        game = self.game_request("start")["id"]
+        for i,move in enumerate(cycle*4):
+            data = self.game_request("move", id=game, move=move)
+            self.assertEqual(data["ended"], i == 15)
+        self.assertEqual(data["reason"], "FIVEFOLD")
+        self.assertEqual(self.state(",".join(cycle*4))["status"], 7)
+        self.assertFalse(self.game_request("undo", id=game)["ended"])
+        self.assertEqual(self.game_request("move", id=game, move="f6g8")["reason"], "FIVEFOLD")
+        fifty = self.game_request("start", scenario="seventyfive")
+        self.assertEqual(fifty["claim"], "FIFTY")
+        self.assertEqual(self.game_request("claim", id=fifty["id"])["reason"], "FIFTY")
+
     def test_room_timeout(self):
         (a, _), (b, bid) = self.join_tabs(2)
         invite = self.room(a, "send", id=bid, durationMs=6000)["invites"][0]["id"]

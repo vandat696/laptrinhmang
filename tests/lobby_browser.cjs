@@ -118,6 +118,20 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:8020";
     await b.unroute(stateRoute);
     await a.click("#open-result");
     await a.click("#return-lobby");
+    await challenge(a, black);
+    await b.click("#accept-invite");
+    await a.waitForSelector("#game-screen");
+    for (let i = 0; i < 2; i++) {
+      await move(a, "g1", "f3");
+      await move(b, "g8", "f6");
+      await move(a, "f3", "g1");
+      await move(b, "f6", "g8");
+    }
+    await a.click("#claim-draw");
+    await has(a, "#end-reason", "lặp thế ba lần");
+    await has(b, "#end-title", "hòa");
+    await a.click("#open-result");
+    await a.click("#return-lobby");
     await a.click("#logout");
     await a.waitForURL(base + "/");
     assert.deepEqual(errors, []);

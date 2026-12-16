@@ -229,3 +229,31 @@ int chess_same_position(const ChessPosition *a, const ChessPosition *b)
     return a && b && a->turn == b->turn && a->castling == b->castling &&
         memcmp(a->board,b->board,64) == 0 && effective_ep(a) == effective_ep(b);
 }
+
+void chess_record(ChessHistory *history, const ChessPosition *position)
+{
+    if (!history || !position) return;
+    if (!position->halfmove) history->count = 0;
+    if (history->count >= 151) return;
+    history->occurrences = 1;
+    for (size_t i = 0; i < history->count; ++i)
+        if (chess_same_position(&history->positions[i],position))
+            ++history->occurrences;
+    history->positions[history->count++] = *position;
+}
+
+ChessStatus chess_history_status(const ChessPosition *position, const ChessHistory *history)
+{
+    ChessStatus status = chess_status(position);
+    if ((status == CHESS_CHECK || status == CHESS_PLAYING) &&
+        history && history->occurrences >= 5) return CHESS_DRAW_FIVEFOLD;
+    return status;
+}
+
+/* Call only while the game is active and on the claimant's turn. */
+const char *chess_claim_reason(const ChessPosition *position, const ChessHistory *history)
+{
+    if (history && history->occurrences >= 3) return "THREEFOLD";
+    if (position && position->halfmove >= 100) return "FIFTY";
+    return NULL;
+}

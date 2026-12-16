@@ -49,6 +49,7 @@ int game_create(ChessGame *game, uint64_t id, uint64_t now,
     copy_text(game->white_ip, sizeof(game->white_ip), white_ip);
     copy_text(game->black_ip, sizeof(game->black_ip), black_ip);
     chess_init(&game->position);
+    chess_record(&game->history,&game->position);
     return 1;
 }
 
@@ -114,7 +115,8 @@ int game_move(ChessGame *game, int player_id, const char *move_text,
     copy_text(game->moves[game->move_count], GAME_MOVE_SIZE, move_text);
     ++game->move_count;
 
-    status = chess_status(&game->position);
+    chess_record(&game->history,&game->position);
+    status = chess_history_status(&game->position,&game->history);
     if (status == CHESS_WHITE_WINS)
         finish_game(game, GAME_WIN_WHITE, "CHECKMATE", now, score_update,
                     score_context, send_result, send_context);
@@ -127,9 +129,24 @@ int game_move(ChessGame *game, int player_id, const char *move_text,
     else if (status == CHESS_DRAW_MATERIAL)
         finish_game(game, GAME_DRAW, "MATERIAL", now, score_update,
                     score_context, send_result, send_context);
+    else if (status == CHESS_DRAW_FIVEFOLD)
+        finish_game(game, GAME_DRAW, "FIVEFOLD", now, score_update,
+                    score_context, send_result, send_context);
     else if (status == CHESS_DRAW_75_MOVES)
         finish_game(game, GAME_DRAW, "SEVENTYFIVE", now, score_update,
                     score_context, send_result, send_context);
+    return 1;
+}
+
+int game_claim_draw(ChessGame *game, int player_id, uint64_t now,
+                    GameScoreUpdate score_update, void *score_context,
+                    GameSendResult send_result, void *send_context)
+{
+    if (!game_is_active(game)) return 0;
+    int expected = game->position.turn == CHESS_WHITE ? game->white_id : game->black_id;
+    const char *reason = chess_claim_reason(&game->position,&game->history);
+    if (expected != player_id || !reason) return 0;
+    finish_game(game,GAME_DRAW,reason,now,score_update,score_context,send_result,send_context);
     return 1;
 }
 

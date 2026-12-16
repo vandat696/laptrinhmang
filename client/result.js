@@ -5,6 +5,9 @@
   let log = "",
     file = "";
   const reasons = {
+    THREEFOLD: "Hòa do lặp thế ba lần.",
+    FIVEFOLD: "Hòa do lặp thế năm lần.",
+    FIFTY: "Hòa theo yêu cầu sau 50 nước mỗi bên.",
     CHECKMATE: "Chiếu hết.",
     STALEMATE: "Hết nước đi, không bị chiếu.",
     MATERIAL: "Không đủ vật chất chiếu hết.",
