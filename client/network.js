@@ -27,7 +27,9 @@
   if (location.pathname !== "/lobby") {
     async function practice(action, values) {
       const path = action ? "/api/game/" + action : "/api/game";
-      const data = await fetchJson(path, values, { method: action ? "POST" : "GET" });
+      const data = await fetchJson(path, values, {
+        method: action ? "POST" : "GET",
+      });
       return validateGame(data);
     }
 
@@ -44,7 +46,9 @@
 
   // One key per tab. Keep it out of URLs.
   const key = crypto.randomUUID().replaceAll("-", "");
-  let match = null, joined = false, readingResult = false;
+  let match = null,
+    joined = false,
+    readingResult = false;
 
   function room(action, values = {}) {
     return fetchJson("/api/room/" + action, values, {
@@ -57,9 +61,13 @@
 
   async function lobby(action, values) {
     const data = await room(action, values);
-    if (!Number.isInteger(data.self?.id) || !Array.isArray(data.players) ||
-        !Array.isArray(data.invites) || (data.match &&
-        (!/^\d+$/.test(data.match.id) || ![1, -1].includes(data.match.side)))) {
+    if (
+      !Number.isInteger(data.self?.id) ||
+      !Array.isArray(data.players) ||
+      !Array.isArray(data.invites) ||
+      (data.match &&
+        (!/^\d+$/.test(data.match.id) || ![1, -1].includes(data.match.side)))
+    ) {
       throw new Error("Invalid lobby response");
     }
     return data;
@@ -80,11 +88,12 @@
   }
   // A player reading a result still owns the session. Avoid fetching the log again.
   setInterval(() => {
-    if (joined && match && readingResult)
-      void room("ping").catch(() => {});
+    if (joined && match && readingResult) void room("ping").catch(() => {});
   }, 30000);
   window.addEventListener("pagehide", leave);
-  window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
+  window.addEventListener("pageshow", (e) => {
+    if (e.persisted) location.reload();
+  });
   window.RoomAPI = {
     join: async function () {
       const data = await lobby("join");
@@ -106,7 +115,9 @@
   };
   window.GameAPI = {
     multiplayer: true,
-    get side() { return match?.side || 1; },
+    get side() {
+      return match?.side || 1;
+    },
     start: () => play("state", match.id),
     state: (id) => play("state", id),
     move: (id, move) => play("move", id, move),

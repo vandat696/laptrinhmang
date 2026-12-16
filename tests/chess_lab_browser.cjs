@@ -182,7 +182,10 @@ const root = path.resolve(__dirname, "..");
       }),
       "UTF-8",
     );
-    assert.equal((await page.locator(".cp-brand").innerText()).trim(), "Cờ vua");
+    assert.equal(
+      (await page.locator(".cp-brand").innerText()).trim(),
+      "Cờ vua",
+    );
     await page.screenshot({
       path: path.join(root, "build/chess-preview-fixed.png"),
       fullPage: true,

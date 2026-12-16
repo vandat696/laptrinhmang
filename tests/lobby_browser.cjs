@@ -1,7 +1,8 @@
 /* Start run_chess_lab.ps1 first. Uses the same Edge setup as chess_lab_browser.cjs. */
 const assert = require("node:assert/strict");
 const { chromium } = require(
-  process.env.PLAYWRIGHT_MODULE || "../build/browser-qa/node_modules/playwright-core",
+  process.env.PLAYWRIGHT_MODULE ||
+    "../build/browser-qa/node_modules/playwright-core",
 );
 const base = process.env.CHESS_APP_URL || "http://127.0.0.1:8020";
 (async function () {
@@ -18,12 +19,15 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:8020";
       await p.waitForSelector("#lobby-screen");
       return p;
     }
-    const a = await tab(1280), b = await tab(390);
+    const a = await tab(1280),
+      b = await tab(390);
     const white = await a.textContent("#nav-username");
     const black = await b.textContent("#nav-username");
     assert.notEqual(white, black);
     const challenge = (page, name) =>
-      page.getByRole("button", { name: "Thách đấu " + name, exact: true }).click();
+      page
+        .getByRole("button", { name: "Thách đấu " + name, exact: true })
+        .click();
     const has = (page, selector, text) =>
       page.locator(selector).filter({ hasText: text }).waitFor();
     await challenge(a, black);
@@ -42,7 +46,11 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:8020";
     await a.fill("#match-minutes", "5");
     await challenge(a, black);
     await has(b, "#invitation-text", "5 phút");
-    assert(await b.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    assert(
+      await b.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    );
     const c = await tab(900);
     const third = await c.textContent("#nav-username");
     await challenge(c, black);
@@ -60,7 +68,10 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:8020";
       assert.equal(await p.textContent("#clock-black"), "05:00");
     }
     assert(await b.isDisabled("#move-submit"));
-    assert.equal(await b.locator("#board .square").first().getAttribute("id"), "sq-h1");
+    assert.equal(
+      await b.locator("#board .square").first().getAttribute("id"),
+      "sq-h1",
+    );
     async function move(p, from, to) {
       await p.waitForSelector("#move-submit:enabled");
       await p.click("#sq-" + from);
@@ -79,12 +90,21 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:8020";
     for (const p of [a, b]) {
       await p.click("#open-result");
       const [download] = await Promise.all([
-        p.waitForEvent("download"), p.click("#download-log"),
+        p.waitForEvent("download"),
+        p.click("#download-log"),
       ]);
       const fs = require("node:fs");
       const path = require("node:path");
-      const disk = path.join(__dirname, "..", "logs", download.suggestedFilename());
-      assert.deepEqual(fs.readFileSync(await download.path()), fs.readFileSync(disk));
+      const disk = path.join(
+        __dirname,
+        "..",
+        "logs",
+        download.suggestedFilename(),
+      );
+      assert.deepEqual(
+        fs.readFileSync(await download.path()),
+        fs.readFileSync(disk),
+      );
       await p.click("#return-lobby");
     }
     await has(a, "#player-summary", "39 điểm");
@@ -142,7 +162,9 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:8020";
     await a.click("#logout");
     await a.waitForURL(base + "/");
     assert.deepEqual(errors, []);
-    console.log("PASS three tabs: recovery, competing invitations, cancel, decline, accept, clocks, both colors, mate, log downloads, rematch, disconnect, resign, draw claim");
+    console.log(
+      "PASS three tabs: recovery, competing invitations, cancel, decline, accept, clocks, both colors, mate, log downloads, rematch, disconnect, resign, draw claim",
+    );
   } finally {
     await browser.close();
   }

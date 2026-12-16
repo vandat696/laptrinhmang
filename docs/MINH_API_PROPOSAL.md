@@ -10,12 +10,12 @@ Duy tổng hợp giao thức chính thức; Đạt tổng hợp khai báo chung 
 Đường dẫn [thử hai tab](../README.md#thử-hai-người-trên-cùng-máy-tại-lobby)
 hiện chạy bằng HTTP. Chỉ dùng phiên tạm trên máy, không chuyển mật khẩu.
 
-| Nhóm | Lệnh thử POST dưới `/api/room/` | Dữ liệu |
-| --- | --- | --- |
-| Phiên | `join`, `list`, `ping`, `leave` | Khóa riêng trong header `X-Lab-Key`, tên và hạng do C cấp |
-| Mời | `send?id=...&durationMs=...` | ID người nhận, thời lượng mỗi bên |
-| Trả lời | `accept`, `decline`, `cancel` | Tham số `id` là ID lời mời, người thao tác lấy từ phiên |
-| Ván | `state`, `move`, `claim`, `resign`, `back` | Tham số `id` là ID trận, `move` nhận thêm nước đi dạng `move=e2e4` |
+| Nhóm    | Lệnh thử POST dưới `/api/room/`            | Dữ liệu                                                            |
+| ------- | ------------------------------------------ | ------------------------------------------------------------------ |
+| Phiên   | `join`, `list`, `ping`, `leave`            | Khóa riêng trong header `X-Lab-Key`, tên và hạng do C cấp          |
+| Mời     | `send?id=...&durationMs=...`               | ID người nhận, thời lượng mỗi bên                                  |
+| Trả lời | `accept`, `decline`, `cancel`              | Tham số `id` là ID lời mời, người thao tác lấy từ phiên            |
+| Ván     | `state`, `move`, `claim`, `resign`, `back` | Tham số `id` là ID trận, `move` nhận thêm nước đi dạng `move=e2e4` |
 
 Trong bản thử, `events` là danh sách thông báo có mã, ID lời mời và ID đối thủ.
 `notice` giữ mã cuối cho client cũ. `ping` gia hạn phiên trong lúc đọc kết quả.
@@ -46,14 +46,14 @@ và dữ liệu tài khoản, phiên, hạng của Đạt **(còn thiếu)**.
 
 ## 2. Các nhóm thông điệp cần có
 
-| Nhóm | Client gửi | Server phản hồi/sự kiện | Minh cần xử lý |
-| --- | --- | --- | --- |
-| Danh sách | lobby.list | lobby.list.result; lobby.updated | Render snapshot người sẵn sàng, loại chính mình |
-| Gửi lời mời | challenge.send | challenge.send.result; challenge.received | Hiện đang chờ, bên nhận hiện Nhận/Từ chối |
-| Trả lời | challenge.reply | challenge.reply.result; challenge.declined hoặc match.started | Thu lời mời, báo lỗi hoặc chuyển bàn cờ theo sự kiện trận |
-| Hủy lời mời | challenge.cancel | challenge.cancel.result; challenge.cancelled | Chỉ người mời được hủy lời mời đó |
-| Hết hạn | Không do client quyết định | challenge.expired | Xóa trạng thái chờ, hiển thị hết hạn |
-| Thay đổi sẵn sàng | Không do client tự khai | lobby.updated; challenge.cancelled | Cập nhật khi đăng xuất, mất mạng hoặc vào/kết thúc trận |
+| Nhóm              | Client gửi                 | Server phản hồi/sự kiện                                       | Minh cần xử lý                                            |
+| ----------------- | -------------------------- | ------------------------------------------------------------- | --------------------------------------------------------- |
+| Danh sách         | lobby.list                 | lobby.list.result; lobby.updated                              | Render snapshot người sẵn sàng, loại chính mình           |
+| Gửi lời mời       | challenge.send             | challenge.send.result; challenge.received                     | Hiện đang chờ, bên nhận hiện Nhận/Từ chối                 |
+| Trả lời           | challenge.reply            | challenge.reply.result; challenge.declined hoặc match.started | Thu lời mời, báo lỗi hoặc chuyển bàn cờ theo sự kiện trận |
+| Hủy lời mời       | challenge.cancel           | challenge.cancel.result; challenge.cancelled                  | Chỉ người mời được hủy lời mời đó                         |
+| Hết hạn           | Không do client quyết định | challenge.expired                                             | Xóa trạng thái chờ, hiển thị hết hạn                      |
+| Thay đổi sẵn sàng | Không do client tự khai    | lobby.updated; challenge.cancelled                            | Cập nhật khi đăng xuất, mất mạng hoặc vào/kết thúc trận   |
 
 Tên sự kiện chỉ là đề xuất. Chưa tạo handler hay endpoint thật cho bảng này.
 
@@ -62,16 +62,16 @@ Tên sự kiện chỉ là đề xuất. Chưa tạo handler hay endpoint thật
 Lấy danh sách sau khi phiên đăng nhập hợp lệ:
 
 ```json
-{"type":"lobby.list","requestId":"m-001","payload":{}}
+{ "type": "lobby.list", "requestId": "m-001", "payload": {} }
 ```
 
 ```json
 {
-  "type":"lobby.list.result",
-  "requestId":"m-001",
-  "ok":true,
-  "payload":{
-    "players":[{"playerId":17,"name":"MinhAnh","rank":16,"score":48}]
+  "type": "lobby.list.result",
+  "requestId": "m-001",
+  "ok": true,
+  "payload": {
+    "players": [{ "playerId": 17, "name": "MinhAnh", "rank": 16, "score": 48 }]
   }
 }
 ```
@@ -80,9 +80,9 @@ Chuyển lời mời; thời lượng ván mặc định 20 phút mỗi bên:
 
 ```json
 {
-  "type":"challenge.send",
-  "requestId":"m-002",
-  "payload":{"toPlayerId":17,"durationMs":1200000}
+  "type": "challenge.send",
+  "requestId": "m-002",
+  "payload": { "toPlayerId": 17, "durationMs": 1200000 }
 }
 ```
 
@@ -90,21 +90,21 @@ Phản hồi thành công cho người gửi, và sự kiện riêng cho ngườ
 
 ```json
 {
-  "type":"challenge.send.result",
-  "requestId":"m-002",
-  "ok":true,
-  "payload":{"inviteId":"1","toPlayerId":17,"expiresInMs":60000}
+  "type": "challenge.send.result",
+  "requestId": "m-002",
+  "ok": true,
+  "payload": { "inviteId": "1", "toPlayerId": 17, "expiresInMs": 60000 }
 }
 ```
 
 ```json
 {
-  "type":"challenge.received",
-  "payload":{
-    "inviteId":"1",
-    "from":{"playerId":12,"name":"Minh","rank":18},
-    "durationMs":1200000,
-    "expiresInMs":60000
+  "type": "challenge.received",
+  "payload": {
+    "inviteId": "1",
+    "from": { "playerId": 12, "name": "Minh", "rank": 18 },
+    "durationMs": 1200000,
+    "expiresInMs": 60000
   }
 }
 ```
@@ -125,10 +125,10 @@ Ví dụ lỗi theo enum đang có trong minh.h:
 
 ```json
 {
-  "type":"challenge.send.result",
-  "requestId":"m-002",
-  "ok":false,
-  "error":{"code":"LOBBY_RANK_GAP"}
+  "type": "challenge.send.result",
+  "requestId": "m-002",
+  "ok": false,
+  "error": { "code": "LOBBY_RANK_GAP" }
 }
 ```
 
@@ -173,11 +173,11 @@ LOBBY_FULL, LOBBY_NOT_FOUND, LOBBY_FORBIDDEN, LOBBY_EXPIRED, LOBBY_CREATE_FAILED
 
 ## 6. Việc bàn giao để xác nhận
 
-| Người | Đầu vào cần xác nhận/cung cấp |
-| --- | --- |
-| Minh | Ví dụ JSON, handler sảnh, GUI và ánh xạ lỗi; đề xuất này đã có |
-| Đạt | Transport/endpoint, phiên tin cậy, nguồn thứ hạng, hàm gửi và dispatch **(còn thiếu)** |
-| Duy | Đã có game_create. Quy ước match.started và chuyển log qua kết nối chính **(còn thiếu)** |
-| Cả nhóm | Xác nhận giao thức, TTL, giới hạn và chính sách mất kết nối **(còn thiếu)** |
+| Người   | Đầu vào cần xác nhận/cung cấp                                                            |
+| ------- | ---------------------------------------------------------------------------------------- |
+| Minh    | Ví dụ JSON, handler sảnh, GUI và ánh xạ lỗi; đề xuất này đã có                           |
+| Đạt     | Transport/endpoint, phiên tin cậy, nguồn thứ hạng, hàm gửi và dispatch **(còn thiếu)**   |
+| Duy     | Đã có game_create. Quy ước match.started và chuyển log qua kết nối chính **(còn thiếu)** |
+| Cả nhóm | Xác nhận giao thức, TTL, giới hạn và chính sách mất kết nối **(còn thiếu)**              |
 
 Xem [kết quả tích hợp và các bước tiếp theo](MINH_PROGRESS.md).

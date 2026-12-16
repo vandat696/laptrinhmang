@@ -451,7 +451,9 @@
   $("undo").addEventListener("click", function () {
     request("undo", { id: state.gameId });
   });
-  $("claim-draw").addEventListener("click", () => request("claim", { id: state.gameId }));
+  $("claim-draw").addEventListener("click", () =>
+    request("claim", { id: state.gameId }),
+  );
   $("resign").addEventListener("click", function () {
     if (state.busy || !state.data || state.data.ended) return;
     request("resign", { id: state.gameId });

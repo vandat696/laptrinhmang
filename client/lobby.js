@@ -3,11 +3,13 @@
   "use strict";
   const $ = (id) => document.getElementById(id);
   const rankLimit = 10;
-  let players = window.RoomAPI ? [] : [
-    { id: 1, name: "MinhAnh", rank: 16, score: 48 },
-    { id: 2, name: "QuangHuy", rank: 27, score: 27 },
-    { id: 3, name: "LinhChi", rank: 31, score: 21 },
-  ];
+  let players = window.RoomAPI
+    ? []
+    : [
+        { id: 1, name: "MinhAnh", rank: 16, score: 48 },
+        { id: 2, name: "QuangHuy", rank: 27, score: 27 },
+        { id: 3, name: "LinhChi", rank: 31, score: 21 },
+      ];
   let user,
     invitation = null,
     responseTimer = null,
@@ -108,8 +110,12 @@
   }
 
   function liveLobby() {
-    let invites = [], generation = 0, lastList = "", failed = false;
-    let pending = 0, returning = false;
+    let invites = [],
+      generation = 0,
+      lastList = "",
+      failed = false;
+    let pending = 0,
+      returning = false;
     const notices = {
       DECLINED: "Đối thủ đã từ chối lời mời.",
       CANCELLED: "Đối thủ đã hủy lời mời.",
@@ -129,7 +135,12 @@
       renderInvite();
       next.hidden = invites.length < 2;
       if (invitation) {
-        next.textContent = "Lời mời tiếp theo (" + (invites.indexOf(item) + 1) + "/" + invites.length + ")";
+        next.textContent =
+          "Lời mời tiếp theo (" +
+          (invites.indexOf(item) + 1) +
+          "/" +
+          invites.length +
+          ")";
       }
     }
     function update(data, action) {
@@ -141,7 +152,7 @@
         enterMatch(match.opponent, match.durationMs);
         return;
       }
-      players = data.players.sort((a,b) => a.rank - b.rank);
+      players = data.players.sort((a, b) => a.rank - b.rank);
       const list = JSON.stringify([data.self, players]);
       if (list !== lastList) {
         lastList = list;
@@ -149,27 +160,34 @@
         $("empty-lobby").hidden = players.length > 0;
       }
       const previous = invitation?.id;
-      invites = data.invites.map((v) => {
-        const incoming = v.to === user.id;
-        return {
-          ...v,
-          direction: incoming ? "incoming" : "outgoing",
-          player: players.find((p) => p.id === (incoming ? v.from : v.to)),
-          expires: Date.now() + v.expiresInMs,
-        };
-      }).filter((v) => v.player);
+      invites = data.invites
+        .map((v) => {
+          const incoming = v.to === user.id;
+          return {
+            ...v,
+            direction: incoming ? "incoming" : "outgoing",
+            player: players.find((p) => p.id === (incoming ? v.from : v.to)),
+            expires: Date.now() + v.expiresInMs,
+          };
+        })
+        .filter((v) => v.player);
       display(invites.find((v) => v.id === previous) || invites[0]);
       const updates = (data.events || []).map((event) => {
         const peer = players.find((p) => p.id === event.peer);
         const label = peer ? peer.name : "Đối thủ";
-        const text = (notices[event.code] || "Lời mời đã thay đổi.").replace("Đối thủ", label);
+        const text = (notices[event.code] || "Lời mời đã thay đổi.").replace(
+          "Đối thủ",
+          label,
+        );
         return "#" + event.id + " · " + text;
       });
-      if (data.error) message(notices[data.error] || "Không xử lý được yêu cầu.");
+      if (data.error)
+        message(notices[data.error] || "Không xử lý được yêu cầu.");
       else if (updates.length) message(updates.join(" "));
       else if (action === "cancel") message("Đã hủy lời mời.");
       else if (action === "decline") message("Đã từ chối lời mời.");
-      else if (failed || action !== "list" || (!previous && invitation)) message("");
+      else if (failed || action !== "list" || (!previous && invitation))
+        message("");
       else if (previous && !invites.some((v) => v.id === previous))
         message("Lời mời không còn hiệu lực.");
       failed = false;
@@ -183,7 +201,9 @@
       queue = queue.then(async () => {
         if (!visible || version !== generation) return;
         try {
-          const data = await (returning ? RoomAPI.back() : RoomAPI.lobby(action, values));
+          const data = await (returning
+            ? RoomAPI.back()
+            : RoomAPI.lobby(action, values));
           if (!visible || version !== generation) return;
           returning = false;
           update(data, action);
@@ -196,8 +216,11 @@
           display(null);
           $("players").replaceChildren();
           $("empty-lobby").hidden = true;
-          message(error.message === "HTTP 404" ? "Phiên thử đã hết. Tải lại trang để vào sảnh." :
-            "Mất kết nối với sảnh. Đang thử lại…");
+          message(
+            error.message === "HTTP 404"
+              ? "Phiên thử đã hết. Tải lại trang để vào sảnh."
+              : "Mất kết nối với sảnh. Đang thử lại…",
+          );
         } finally {
           if (version === generation) pending--;
         }
@@ -206,7 +229,8 @@
     return {
       init(callback) {
         onMatch = callback;
-        next.onclick = () => display(invites[(invites.indexOf(invitation) + 1) % invites.length]);
+        next.onclick = () =>
+          display(invites[(invites.indexOf(invitation) + 1) % invites.length]);
         for (const action of ["accept", "decline", "cancel"]) {
           $(action + "-invite").onclick = () => {
             if (invitation) sync(action, { id: invitation.id });

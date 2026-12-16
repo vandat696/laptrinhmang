@@ -8,18 +8,18 @@
 
 Mỗi vòng biên dịch lại chương trình chính, bộ kiểm tra của Minh và Duy cùng server thử bằng GCC C11, bật `-Wall -Wextra -Wpedantic -Werror`. Mỗi bộ Edge dùng một trình duyệt mới. Server thử chạy riêng trên cổng 8051 và 8052. Các bài HTTP tự mở cổng tạm.
 
-| Hạng mục | Vòng 1 · -O2 | Vòng 2 · -O0 -g |
-| --- | --- | --- |
-| Kiểm tra cú pháp toàn bộ JS và CJS | Đạt | Đạt |
-| Server chính | Biên dịch được, chưa phục vụ client | Cùng kết quả |
-| `test_minh.c` | 333.364 phép kiểm tra đạt | 333.364 phép kiểm tra đạt |
-| `test_duy.c` | Đạt | Đạt |
-| `test_chess_lab.py` | 29/29, 12,246 giây | 29/29, 12,418 giây |
-| `lobby_browser.cjs` | Đạt | Đạt |
-| `app_browser.cjs` | Đạt | Đạt |
-| `chess_lab_browser.cjs` | Đạt | Đạt |
-| `chess_lab_clock_browser.cjs` | Đạt | Đạt |
-| `chess_lab_resign_browser.cjs` | Đạt | Đạt |
+| Hạng mục                           | Vòng 1 · -O2                        | Vòng 2 · -O0 -g           |
+| ---------------------------------- | ----------------------------------- | ------------------------- |
+| Kiểm tra cú pháp toàn bộ JS và CJS | Đạt                                 | Đạt                       |
+| Server chính                       | Biên dịch được, chưa phục vụ client | Cùng kết quả              |
+| `test_minh.c`                      | 333.364 phép kiểm tra đạt           | 333.364 phép kiểm tra đạt |
+| `test_duy.c`                       | Đạt                                 | Đạt                       |
+| `test_chess_lab.py`                | 29/29, 12,246 giây                  | 29/29, 12,418 giây        |
+| `lobby_browser.cjs`                | Đạt                                 | Đạt                       |
+| `app_browser.cjs`                  | Đạt                                 | Đạt                       |
+| `chess_lab_browser.cjs`            | Đạt                                 | Đạt                       |
+| `chess_lab_clock_browser.cjs`      | Đạt                                 | Đạt                       |
+| `chess_lab_resign_browser.cjs`     | Đạt                                 | Đạt                       |
 
 Số 333.364 bao gồm các khẳng định khi duyệt cây nước đi (perft). Các ca bổ sung dưới đây nằm ngoài bộ kiểm thử chuẩn. Không dùng tổng số kiểm tra để quy đổi thành điểm.
 
@@ -27,21 +27,21 @@ Số 333.364 bao gồm các khẳng định khi duyệt cây nước đi (perft)
 
 Nguồn yêu cầu gồm [đề bài và thang điểm](../PROJECT_NOTES.md) cùng [phân công](TEAM_PLAN.md). “Đạt trong bản thử” áp dụng cho HTTP cục bộ trên Windows. Cần nghiệm thu lại trên server chính khi ghép.
 
-| STT | Tiêu chí | Kết quả | Điều kiện còn lại |
-| --- | --- | --- | --- |
-| 1 | Xử lý truyền dòng | Một yêu cầu HTTP mỗi kết nối, nhận được header chia nhỏ | Kiểm tra thông điệp thiếu/gộp và gửi thiếu theo giao thức chính **(còn thiếu)** |
-| 2 | Vào/ra socket server | Server thử xử lý tuần tự, một kết nối có thể làm chậm kết nối khác | Cơ chế phục vụ nhiều client của Đạt **(còn thiếu)** |
-| 3 | Đăng ký, quản lý tài khoản | Giao diện kiểm tra định dạng, chưa lưu người dùng | `server/account.c` **(còn thiếu)** |
-| 4 | Đăng nhập và phiên | `auth.js:29` tạo hồ sơ mẫu. `/lobby` cấp phiên tạm riêng | Xác thực và ràng buộc phiên với tài khoản **(còn thiếu)** |
-| 5 | Danh sách sẵn sàng | Đúng ở bản thử, 16 phiên và 8 trận tách biệt, về sảnh lại thấy nhau | Dữ liệu online và hạng thật **(còn thiếu)** |
-| 6 | Chuyển thách đấu | Đúng 10 bậc được mời, 11 bị chặn, chặn trùng và mời ngược | Xếp hạng theo điểm và quy tắc đồng hạng **(còn thiếu)** |
-| 7 | Từ chối, nhận lời | Đúng quyền, chỉ tạo một trận. Còn lỗi thông báo khi trùng thời điểm | Lỗi 5 bên dưới |
-| 8 | Chuyển nước đi | Hai phía thấy cùng ván, đúng lượt, từ chối sai lượt | Lỗi 1 khi lịch sử đầy |
-| 9 | Luật nước đi | Đạt trong phạm vi đã thử gồm nhập thành, bắt tốt qua đường, phong cấp, bảo vệ vua và perft | Chưa có bằng chứng bao phủ mọi thế cờ |
-| 10 | Xác định kết quả | Qua chiếu hết, hết nước, thiếu vật chất cơ bản, hòa 75 nước mỗi bên, hết giờ và đầu hàng | Lỗi 4 và phạm vi hòa theo lịch sử **(còn thiếu)** |
-| 11 | Ghi log | Có file khi đường dẫn ghi được. Dùng giờ đơn điệu và IP cố định của bản thử | Lỗi 1, 3 và thời gian thực, IP thật **(còn thiếu)** |
-| 12 | Chuyển kết quả và log | Hai file tải về trùng từng byte với file C trong ca thành công | Phát hiện ghi/gửi lỗi và kiểm tra khi nhận thiếu **(còn thiếu)** |
-| 13 | Xin ngừng | Đầu hàng hợp lệ cập nhật +3/−3 một lần, tái đấu được | Lỗi 2 khi chưa tải được trạng thái đầu tiên |
+| STT | Tiêu chí                   | Kết quả                                                                                    | Điều kiện còn lại                                                               |
+| --- | -------------------------- | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
+| 1   | Xử lý truyền dòng          | Một yêu cầu HTTP mỗi kết nối, nhận được header chia nhỏ                                    | Kiểm tra thông điệp thiếu/gộp và gửi thiếu theo giao thức chính **(còn thiếu)** |
+| 2   | Vào/ra socket server       | Server thử xử lý tuần tự, một kết nối có thể làm chậm kết nối khác                         | Cơ chế phục vụ nhiều client của Đạt **(còn thiếu)**                             |
+| 3   | Đăng ký, quản lý tài khoản | Giao diện kiểm tra định dạng, chưa lưu người dùng                                          | `server/account.c` **(còn thiếu)**                                              |
+| 4   | Đăng nhập và phiên         | `auth.js:29` tạo hồ sơ mẫu. `/lobby` cấp phiên tạm riêng                                   | Xác thực và ràng buộc phiên với tài khoản **(còn thiếu)**                       |
+| 5   | Danh sách sẵn sàng         | Đúng ở bản thử, 16 phiên và 8 trận tách biệt, về sảnh lại thấy nhau                        | Dữ liệu online và hạng thật **(còn thiếu)**                                     |
+| 6   | Chuyển thách đấu           | Đúng 10 bậc được mời, 11 bị chặn, chặn trùng và mời ngược                                  | Xếp hạng theo điểm và quy tắc đồng hạng **(còn thiếu)**                         |
+| 7   | Từ chối, nhận lời          | Đúng quyền, chỉ tạo một trận. Còn lỗi thông báo khi trùng thời điểm                        | Lỗi 5 bên dưới                                                                  |
+| 8   | Chuyển nước đi             | Hai phía thấy cùng ván, đúng lượt, từ chối sai lượt                                        | Lỗi 1 khi lịch sử đầy                                                           |
+| 9   | Luật nước đi               | Đạt trong phạm vi đã thử gồm nhập thành, bắt tốt qua đường, phong cấp, bảo vệ vua và perft | Chưa có bằng chứng bao phủ mọi thế cờ                                           |
+| 10  | Xác định kết quả           | Qua chiếu hết, hết nước, thiếu vật chất cơ bản, hòa 75 nước mỗi bên, hết giờ và đầu hàng   | Lỗi 4 và phạm vi hòa theo lịch sử **(còn thiếu)**                               |
+| 11  | Ghi log                    | Có file khi đường dẫn ghi được. Dùng giờ đơn điệu và IP cố định của bản thử                | Lỗi 1, 3 và thời gian thực, IP thật **(còn thiếu)**                             |
+| 12  | Chuyển kết quả và log      | Hai file tải về trùng từng byte với file C trong ca thành công                             | Phát hiện ghi/gửi lỗi và kiểm tra khi nhận thiếu **(còn thiếu)**                |
+| 13  | Xin ngừng                  | Đầu hàng hợp lệ cập nhật +3/−3 một lần, tái đấu được                                       | Lỗi 2 khi chưa tải được trạng thái đầu tiên                                     |
 
 ## 3. Lỗi tái hiện được và thứ tự sửa
 

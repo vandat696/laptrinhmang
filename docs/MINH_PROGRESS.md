@@ -13,15 +13,15 @@ Báo cáo [phase 17](MINH_QA_PHASE_17.md) ghi nhận lỗi ở phiên bản cũ.
 `game.c` và `log.c` đã chạy cùng sảnh và luật của Minh. Xem
 [hướng dẫn chạy hai tab](../README.md#thử-hai-người-trên-cùng-máy-tại-lobby).
 
-| Bước | Đầu việc của Minh | Kết quả và điều kiện còn lại |
-| --- | --- | --- |
-| 1 | Kết nối và nhận dữ liệu trong `network.js` | Đã gửi và đọc JSON qua HTTP. Máy chủ chung, phiên tin cậy và giao thức của nhóm **(còn thiếu)** |
-| 2 | Lọc danh sách sẵn sàng | Đã loại chính mình, người vắng mặt, chưa xác thực hoặc đang chơi. Cần thay phiên và hạng thử bằng dữ liệu của Đạt **(còn thiếu)** |
-| 3 | Thách đấu và giới hạn 10 bậc | Đã kiểm tra tại C cả lúc gửi lẫn nhận. Đúng 10 được phép, 11 bị chặn. Hạng thử tính theo điểm các phiên online |
-| 4 | Nhận, từ chối, hủy, hết hạn | Đã kiểm quyền theo ID phiên, hủy riêng theo ID lời mời và thu hồi lời mời cạnh tranh |
-| 5 | Chuyển vào cùng trận | Đã gọi `game_create` của Duy, hai tab cùng ID trận, chơi được hai màu, về sảnh và tái đấu |
-| 6 | Luật và kết quả | Đã thử perft, nước đặc biệt, chiếu hết và các loại hòa nêu dưới. Đã có hòa lặp thế và yêu cầu hòa. Thế chết phức tạp **(còn thiếu)** |
-| 7 | Kiểm thử và báo cáo | Có kết quả C, HTTP, Edge và tóm tắt kỹ thuật bên dưới. Báo cáo của hai thành viên, chạy trên máy demo và nghiệm thu đủ 13 tiêu chí **(còn thiếu)** |
+| Bước | Đầu việc của Minh                          | Kết quả và điều kiện còn lại                                                                                                                       |
+| ---- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1    | Kết nối và nhận dữ liệu trong `network.js` | Đã gửi và đọc JSON qua HTTP. Máy chủ chung, phiên tin cậy và giao thức của nhóm **(còn thiếu)**                                                    |
+| 2    | Lọc danh sách sẵn sàng                     | Đã loại chính mình, người vắng mặt, chưa xác thực hoặc đang chơi. Cần thay phiên và hạng thử bằng dữ liệu của Đạt **(còn thiếu)**                  |
+| 3    | Thách đấu và giới hạn 10 bậc               | Đã kiểm tra tại C cả lúc gửi lẫn nhận. Đúng 10 được phép, 11 bị chặn. Hạng thử tính theo điểm các phiên online                                     |
+| 4    | Nhận, từ chối, hủy, hết hạn                | Đã kiểm quyền theo ID phiên, hủy riêng theo ID lời mời và thu hồi lời mời cạnh tranh                                                               |
+| 5    | Chuyển vào cùng trận                       | Đã gọi `game_create` của Duy, hai tab cùng ID trận, chơi được hai màu, về sảnh và tái đấu                                                          |
+| 6    | Luật và kết quả                            | Đã thử perft, nước đặc biệt, chiếu hết và các loại hòa nêu dưới. Đã có hòa lặp thế và yêu cầu hòa. Thế chết phức tạp **(còn thiếu)**               |
+| 7    | Kiểm thử và báo cáo                        | Có kết quả C, HTTP, Edge và tóm tắt kỹ thuật bên dưới. Báo cáo của hai thành viên, chạy trên máy demo và nghiệm thu đủ 13 tiêu chí **(còn thiếu)** |
 
 ### Báo cáo kỹ thuật phần Minh
 
@@ -174,7 +174,6 @@ Phần này hiện phục vụ bàn tự chơi, chưa ghép vào game.c của h�
 C quyết định bên đầu hàng thua, dừng đồng hồ và trả lý do RESIGNED;
 GUI hiện popup đối thủ thắng. Yêu cầu lặp hoặc yêu cầu sau kết thúc
 không ghi đè kết quả. Đã kiểm thử HTTP và Edge desktop/mobile.
-
 
 ## Phase 12 — kiểm thử và chuẩn bị tích hợp (07/12/2026)
 

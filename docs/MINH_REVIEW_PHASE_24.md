@@ -14,15 +14,15 @@ Chưa đủ bằng chứng nghiệm thu hệ thống trực tuyến theo [13 ti�
 Đối chiếu với [phân công](TEAM_PLAN.md). Hạng mục “đạt cục bộ” có kết quả kiểm tra
 trong server thử C. Cột cuối ghi điều kiện để ghép với sản phẩm của nhóm.
 
-| Phần việc | Đánh giá hiện tại | Điều kiện nghiệm thu cuối |
-| --- | --- | --- |
-| Kết nối phía trình duyệt | Đạt cục bộ. `network.js` gửi HTTP, kiểm tra dữ liệu và ID ván, có giới hạn chờ. Sảnh bỏ phản hồi cũ và tải lại sau lỗi mạng | Giao thức chung, xác thực và khôi phục phiên **(còn thiếu)** |
-| Danh sách sẵn sàng | Đạt cục bộ. Không hiện chính mình, người chưa xác thực, đã rời hoặc đang chơi | Danh sách phiên và hạng từ tài khoản thật **(còn thiếu)** |
-| Thách đấu | Đạt cục bộ. Lọc chênh hạng 10/11 ở C khi gửi và nhận. Một ca thử đổi hạng đối thủ trong lúc chờ trả lời | Quy tắc bằng điểm và bảng xếp hạng toàn bộ tài khoản do nhóm chốt **(còn thiếu)** |
-| Xử lý lời mời | Đạt cục bộ. Nhận, từ chối, hủy đúng người và ID. Thử 10 lần tranh chấp trong mỗi vòng, mỗi lần chỉ tạo một trận | Chính sách khi mất kết nối và giao lại thông báo sau mất mạng **(còn thiếu)** |
-| Màn hình sảnh và chuyển bàn | Đạt cục bộ. Máy tính và cửa sổ hẹp, hai màu quân, xem log, rời ván và tái đấu | Thử hai thiết bị qua mạng thật **(còn thiếu)** |
-| Luật và kết quả | Qua kiểm tra sinh nước, bảo vệ vua, nước đặc biệt, chiếu hết, hòa, đồng hồ và đầu hàng | Chốt phạm vi thế chết nâng cao, yêu cầu hòa trước nước dự kiến **(còn thiếu)** |
-| Tổng hợp minh chứng | Có báo cáo này, kiểm thử tự động và [hướng dẫn chạy](../README.md#chạy-kiểm-thử) | Báo cáo của Đạt và Duy cùng minh chứng trên máy nộp **(còn thiếu)** |
+| Phần việc                   | Đánh giá hiện tại                                                                                                           | Điều kiện nghiệm thu cuối                                                         |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| Kết nối phía trình duyệt    | Đạt cục bộ. `network.js` gửi HTTP, kiểm tra dữ liệu và ID ván, có giới hạn chờ. Sảnh bỏ phản hồi cũ và tải lại sau lỗi mạng | Giao thức chung, xác thực và khôi phục phiên **(còn thiếu)**                      |
+| Danh sách sẵn sàng          | Đạt cục bộ. Không hiện chính mình, người chưa xác thực, đã rời hoặc đang chơi                                               | Danh sách phiên và hạng từ tài khoản thật **(còn thiếu)**                         |
+| Thách đấu                   | Đạt cục bộ. Lọc chênh hạng 10/11 ở C khi gửi và nhận. Một ca thử đổi hạng đối thủ trong lúc chờ trả lời                     | Quy tắc bằng điểm và bảng xếp hạng toàn bộ tài khoản do nhóm chốt **(còn thiếu)** |
+| Xử lý lời mời               | Đạt cục bộ. Nhận, từ chối, hủy đúng người và ID. Thử 10 lần tranh chấp trong mỗi vòng, mỗi lần chỉ tạo một trận             | Chính sách khi mất kết nối và giao lại thông báo sau mất mạng **(còn thiếu)**     |
+| Màn hình sảnh và chuyển bàn | Đạt cục bộ. Máy tính và cửa sổ hẹp, hai màu quân, xem log, rời ván và tái đấu                                               | Thử hai thiết bị qua mạng thật **(còn thiếu)**                                    |
+| Luật và kết quả             | Qua kiểm tra sinh nước, bảo vệ vua, nước đặc biệt, chiếu hết, hòa, đồng hồ và đầu hàng                                      | Chốt phạm vi thế chết nâng cao, yêu cầu hòa trước nước dự kiến **(còn thiếu)**    |
+| Tổng hợp minh chứng         | Có báo cáo này, kiểm thử tự động và [hướng dẫn chạy](../README.md#chạy-kiểm-thử)                                            | Báo cáo của Đạt và Duy cùng minh chứng trên máy nộp **(còn thiếu)**               |
 
 ### Quy ước thử cần xác nhận
 
@@ -42,13 +42,13 @@ trong server thử C. Cột cuối ghi điều kiện để ghép với sản ph
 
 ## 2. Kiểm tra lại 5 lỗi của phase 17
 
-| Lỗi gốc | Thay đổi trên nhánh Minh | Bằng chứng kiểm lại |
-| --- | --- | --- |
-| Kẹt ở lượt 513 hoặc mất lịch sử | Phase 20 kiểm tra chỗ trống trước khi thay đổi bàn, tăng kích thước cả dữ liệu ván, log và JSON | Đi 584 lượt hợp lệ qua HTTP, log có lượt 584. Test C riêng kiểm tra bản ghi 19.050 và từ chối ghi vượt biên mà không đổi bàn |
-| Xác nhận rời nhưng còn trong ván khi tải bàn lỗi | Phase 19 dùng ID trận từ sảnh ngay cả khi chưa tải được bàn, đợi C xác nhận | Edge ngắt riêng yêu cầu trạng thái và đầu hàng. Lần đầu báo chưa xác nhận. Sau khi cho phép gửi lại, người rời về sảnh và đối thủ thắng |
-| Mất log mà không có trạng thái lỗi | Phase 20 kiểm tra số byte ghi, lưu trạng thái ghi và chuyển cho từng người, bổ sung hàm thử lại | C mô phỏng một bên thất bại, chỉ gọi lại bên đó. Hai file tải từ Edge khớp từng byte với file C. Khi thiếu thư mục log, `logSaved=false`, tạo lại thư mục rồi lấy trạng thái đã lưu được và không đổi điểm lần hai |
-| Mất popup khi đang hỏi rời ván | Phase 19 đóng hộp thoại rời chưa được xác nhận nếu đối thủ đã kết thúc | Edge kiểm tra người ở lại thấy popup thắng sau khi đối thủ đầu hàng |
-| Mất thông báo hết hạn lúc lời mời mới đến | Phase 18 ghi sự kiện theo ID và đối thủ trước khi tái sử dụng ô lời mời | Test C kiểm tra 59.999 và 60.000 ms. HTTP kiểm tra hủy hai lời mời vẫn giữ đúng lời mời thứ ba |
+| Lỗi gốc                                          | Thay đổi trên nhánh Minh                                                                        | Bằng chứng kiểm lại                                                                                                                                                                                                |
+| ------------------------------------------------ | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Kẹt ở lượt 513 hoặc mất lịch sử                  | Phase 20 kiểm tra chỗ trống trước khi thay đổi bàn, tăng kích thước cả dữ liệu ván, log và JSON | Đi 584 lượt hợp lệ qua HTTP, log có lượt 584. Test C riêng kiểm tra bản ghi 19.050 và từ chối ghi vượt biên mà không đổi bàn                                                                                       |
+| Xác nhận rời nhưng còn trong ván khi tải bàn lỗi | Phase 19 dùng ID trận từ sảnh ngay cả khi chưa tải được bàn, đợi C xác nhận                     | Edge ngắt riêng yêu cầu trạng thái và đầu hàng. Lần đầu báo chưa xác nhận. Sau khi cho phép gửi lại, người rời về sảnh và đối thủ thắng                                                                            |
+| Mất log mà không có trạng thái lỗi               | Phase 20 kiểm tra số byte ghi, lưu trạng thái ghi và chuyển cho từng người, bổ sung hàm thử lại | C mô phỏng một bên thất bại, chỉ gọi lại bên đó. Hai file tải từ Edge khớp từng byte với file C. Khi thiếu thư mục log, `logSaved=false`, tạo lại thư mục rồi lấy trạng thái đã lưu được và không đổi điểm lần hai |
+| Mất popup khi đang hỏi rời ván                   | Phase 19 đóng hộp thoại rời chưa được xác nhận nếu đối thủ đã kết thúc                          | Edge kiểm tra người ở lại thấy popup thắng sau khi đối thủ đầu hàng                                                                                                                                                |
+| Mất thông báo hết hạn lúc lời mời mới đến        | Phase 18 ghi sự kiện theo ID và đối thủ trước khi tái sử dụng ô lời mời                         | Test C kiểm tra 59.999 và 60.000 ms. HTTP kiểm tra hủy hai lời mời vẫn giữ đúng lời mời thứ ba                                                                                                                     |
 
 Giới hạn 19.050 là cận dự phòng của mô hình đang dùng. Từ bàn chuẩn có nhiều nhất
 16 × 6 lượt tốt tiến và 30 lần bắt quân. Mỗi sự kiện có thể đặt lại bộ đếm
@@ -57,21 +57,21 @@ còn ván 584 lượt được chơi qua bộ kiểm tra luật thật.
 
 ## 3. Đánh giá toàn hệ thống theo đề bài
 
-| STT | Tiêu chí | Kết quả và phần tồn đọng |
-| --- | --- | --- |
-| 1 | Truyền dòng | Server thử nhận header chia nhỏ, gửi đủ độ dài HTTP. Giao thức lâu dài và nhận thiếu/gộp nhiều lệnh **(còn thiếu)** |
-| 2 | Cơ chế I/O | `select` và bộ đệm riêng cho tối đa 32 yêu cầu chờ header trong server thử. Server chính và hàng đợi ghi không chặn **(còn thiếu)** |
-| 3 | Đăng ký và quản lý tài khoản | Biểu mẫu thử có kiểm tra định dạng. Lưu tài khoản **(còn thiếu)** |
-| 4 | Đăng nhập, quản lý phiên | Khóa tạm theo tab. Xác thực đăng nhập, phiên tài khoản và đăng nhập lại **(còn thiếu)** |
-| 5 | Danh sách sẵn sàng | Đạt cục bộ với 16 phiên. Cần nguồn phiên thật |
-| 6 | Chuyển thách đấu | Đạt cục bộ, xét vị trí hạng cả khi có biến động điểm |
-| 7 | Nhận hoặc từ chối | Đạt cục bộ, có kiểm tra hết hạn và lời mời cạnh tranh |
-| 8 | Chuyển nước đi | Đạt cục bộ, 8 ván hoạt động đồng thời, kiểm tra đúng lượt và đúng trận |
-| 9 | Kiểm tra luật | Đạt các trường hợp đã thử. C quyết định nước hợp lệ |
-| 10 | Xác định kết quả | Đạt trong phạm vi luật đã nêu. Điểm tạm +3/0/−3 đúng một lần trong các ca thử |
-| 11 | Ghi log | Có thời gian bắt đầu, kết thúc theo mili giây Unix trong bản thử, địa chỉ loopback và các lượt đi. IP lấy từ kết nối thực ngoài máy **(còn thiếu)** |
-| 12 | Gửi kết quả và log | HTTP trả nội dung log cùng độ dài, browser tải được file. Xác nhận nhận đủ sau sự cố mạng, thử lại qua kết nối thật **(còn thiếu)** |
-| 13 | Xin ngừng | Đạt cục bộ. Đầu hàng kể cả khi chưa đến lượt, xử lý hết giờ trước lệnh trễ, trở lại sảnh và tái đấu |
+| STT | Tiêu chí                     | Kết quả và phần tồn đọng                                                                                                                            |
+| --- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1   | Truyền dòng                  | Server thử nhận header chia nhỏ, gửi đủ độ dài HTTP. Giao thức lâu dài và nhận thiếu/gộp nhiều lệnh **(còn thiếu)**                                 |
+| 2   | Cơ chế I/O                   | `select` và bộ đệm riêng cho tối đa 32 yêu cầu chờ header trong server thử. Server chính và hàng đợi ghi không chặn **(còn thiếu)**                 |
+| 3   | Đăng ký và quản lý tài khoản | Biểu mẫu thử có kiểm tra định dạng. Lưu tài khoản **(còn thiếu)**                                                                                   |
+| 4   | Đăng nhập, quản lý phiên     | Khóa tạm theo tab. Xác thực đăng nhập, phiên tài khoản và đăng nhập lại **(còn thiếu)**                                                             |
+| 5   | Danh sách sẵn sàng           | Đạt cục bộ với 16 phiên. Cần nguồn phiên thật                                                                                                       |
+| 6   | Chuyển thách đấu             | Đạt cục bộ, xét vị trí hạng cả khi có biến động điểm                                                                                                |
+| 7   | Nhận hoặc từ chối            | Đạt cục bộ, có kiểm tra hết hạn và lời mời cạnh tranh                                                                                               |
+| 8   | Chuyển nước đi               | Đạt cục bộ, 8 ván hoạt động đồng thời, kiểm tra đúng lượt và đúng trận                                                                              |
+| 9   | Kiểm tra luật                | Đạt các trường hợp đã thử. C quyết định nước hợp lệ                                                                                                 |
+| 10  | Xác định kết quả             | Đạt trong phạm vi luật đã nêu. Điểm tạm +3/0/−3 đúng một lần trong các ca thử                                                                       |
+| 11  | Ghi log                      | Có thời gian bắt đầu, kết thúc theo mili giây Unix trong bản thử, địa chỉ loopback và các lượt đi. IP lấy từ kết nối thực ngoài máy **(còn thiếu)** |
+| 12  | Gửi kết quả và log           | HTTP trả nội dung log cùng độ dài, browser tải được file. Xác nhận nhận đủ sau sự cố mạng, thử lại qua kết nối thật **(còn thiếu)**                 |
+| 13  | Xin ngừng                    | Đạt cục bộ. Đầu hàng kể cả khi chưa đến lượt, xử lý hết giờ trước lệnh trễ, trở lại sảnh và tái đấu                                                 |
 
 Không quy đổi các kết quả cục bộ thành điểm môn học. Server thử chạy trên
 `127.0.0.1`, mỗi kết nối phục vụ một yêu cầu HTTP. Thông báo được gửi kèm
@@ -86,14 +86,14 @@ Hai vòng chạy lại từ cùng mã đã commit bằng [run_review.ps1](../tes
 trong bản sao riêng. Cổng 8051 và 8052 được dùng cho Edge. Bộ HTTP tự chọn cổng tạm.
 [README](../README.md#kiểm-tra-hai-vòng-tự-động-trên-windows) có lệnh chạy lại và công cụ cần cài.
 
-| Hạng mục | Vòng 1 · GCC -O2 | Vòng 2 · GCC -O0 -g |
-| --- | --- | --- |
-| Kiểm tra cú pháp JavaScript và biên dịch server chính | Qua | Qua |
-| Luật và sảnh C | 333.364 phép kiểm tra đạt | 333.364 phép kiểm tra đạt |
-| Kiểm thử vòng đời trận của Duy | Qua | Qua |
-| Kiểm thử tích hợp C bổ sung | Qua | Qua |
-| HTTP | 37/37 · 19,895 giây | 37/37 · 20,589 giây |
-| Edge · sảnh ba tab, giao diện chính, tự chơi, đồng hồ, đầu hàng | 5/5 | 5/5 |
+| Hạng mục                                                        | Vòng 1 · GCC -O2          | Vòng 2 · GCC -O0 -g       |
+| --------------------------------------------------------------- | ------------------------- | ------------------------- |
+| Kiểm tra cú pháp JavaScript và biên dịch server chính           | Qua                       | Qua                       |
+| Luật và sảnh C                                                  | 333.364 phép kiểm tra đạt | 333.364 phép kiểm tra đạt |
+| Kiểm thử vòng đời trận của Duy                                  | Qua                       | Qua                       |
+| Kiểm thử tích hợp C bổ sung                                     | Qua                       | Qua                       |
+| HTTP                                                            | 37/37 · 19,895 giây       | 37/37 · 20,589 giây       |
+| Edge · sảnh ba tab, giao diện chính, tự chơi, đồng hồ, đầu hàng | 5/5                       | 5/5                       |
 
 - Cả hai vòng đều tạo đủ 16 phiên, từ chối phiên thứ 17, thử 8 trận đồng thời,
   xác minh người thắng và đối chiếu log. Mỗi vòng thử 10 cặp yêu cầu nhận lời

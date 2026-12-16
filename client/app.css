@@ -100,7 +100,9 @@ footer {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-[tabindex="-1"]:focus { outline: none; }
+[tabindex="-1"]:focus {
+  outline: none;
+}
 .text-button {
   padding: 0;
   border: 0;

@@ -35,7 +35,9 @@
     const disabled = busy || !data || data.ended || data.turn !== mySide();
     $("claim-draw").hidden = !data?.claim || data.turn !== mySide();
     $("claim-draw").disabled = disabled;
-    $("resign-game").disabled = GameAPI.multiplayer ? busy || !data || data.ended : disabled;
+    $("resign-game").disabled = GameAPI.multiplayer
+      ? busy || !data || data.ended
+      : disabled;
     $("move-submit").disabled = disabled;
     $("move-input").disabled = disabled;
     $("board").setAttribute("aria-busy", String(busy));
@@ -212,8 +214,13 @@
       const next = await GameAPI[type](data.id, move);
       if (!active || version !== revision) return null;
       accept(next, true);
-      message(next.error === "HISTORY_LIMIT" ? "Ván thử đã đạt giới hạn ghi nước đi." :
-        next.valid || next.ended ? "" : "Nước đi không hợp lệ.");
+      message(
+        next.error === "HISTORY_LIMIT"
+          ? "Ván thử đã đạt giới hạn ghi nước đi."
+          : next.valid || next.ended
+            ? ""
+            : "Nước đi không hợp lệ.",
+      );
       return next;
     } catch (error) {
       if (active && version === revision)
@@ -254,7 +261,9 @@
         button = document.createElement("button");
       button.className = "promotion-option";
       button.setAttribute("aria-label", "Phong " + names[type]);
-      button.innerHTML = ChessPieces.render(mySide() === 1 ? type.toUpperCase() : type);
+      button.innerHTML = ChessPieces.render(
+        mySide() === 1 ? type.toUpperCase() : type,
+      );
       const label = document.createElement("span");
       label.textContent = names[type];
       button.appendChild(label);
@@ -269,7 +278,8 @@
     $("promotion-dialog").showModal();
   }
   function move(text) {
-    if (!active || busy || !data || data.ended || data.turn !== mySide()) return;
+    if (!active || busy || !data || data.ended || data.turn !== mySide())
+      return;
     const options = data.legal.filter(
       (m) => m.length === 5 && m.slice(0, 4) === text,
     );
@@ -277,7 +287,8 @@
     else void action("move", text);
   }
   function click(i) {
-    if (!active || busy || !data || data.ended || data.turn !== mySide()) return;
+    if (!active || busy || !data || data.ended || data.turn !== mySide())
+      return;
     if (sideOf(data.board[i]) === mySide()) {
       selected = selected === i ? null : i;
       message("");

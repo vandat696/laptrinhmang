@@ -69,7 +69,8 @@
     };
     $("game-title").textContent = "Ván cờ";
     $("game-players").textContent = user.name + " — " + opponent.name;
-    const [white, black] = GameAPI.side === -1 ? [opponent, user] : [user, opponent];
+    const [white, black] =
+      GameAPI.side === -1 ? [opponent, user] : [user, opponent];
     $("white-name").textContent = white.name;
     $("white-name").title = white.name + " · Trắng";
     $("black-name").textContent = black.name;
@@ -166,13 +167,18 @@
     $("enter-lobby").hidden = true;
     $("home-title").textContent = "Đang kết nối với sảnh…";
     $("lobby-title").textContent = "Sảnh hai người";
-    document.querySelector("footer").textContent = "Thử trên máy này · Tên, hạng và điểm tạm thời";
-    RoomAPI.join().then((profile) => {
-      user = profile;
-      show("lobby");
-    }).catch((error) => {
-      $("home-title").textContent = error.message === "HTTP 503" ?
-        "Sảnh đã đầy. Hãy thử lại sau." : "Không kết nối được sảnh. Tải lại trang để thử lại.";
-    });
+    document.querySelector("footer").textContent =
+      "Thử trên máy này · Tên, hạng và điểm tạm thời";
+    RoomAPI.join()
+      .then((profile) => {
+        user = profile;
+        show("lobby");
+      })
+      .catch((error) => {
+        $("home-title").textContent =
+          error.message === "HTTP 503"
+            ? "Sảnh đã đầy. Hãy thử lại sau."
+            : "Không kết nối được sảnh. Tải lại trang để thử lại.";
+      });
   }
 })();

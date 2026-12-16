@@ -82,11 +82,15 @@
               "REASON " + data.reason,
             ].join("\n");
       if (GameAPI.multiplayer) {
-        if (!data.log || new TextEncoder().encode(data.log).length !== data.logSize) {
+        if (
+          !data.log ||
+          new TextEncoder().encode(data.log).length !== data.logSize
+        ) {
           log = "";
           $("result-reason").textContent += " Chưa nhận đủ log từ máy chủ.";
         } else if (!data.logSaved) {
-          $("result-reason").textContent += " Máy chủ chưa lưu được log. Hãy tải bản sao.";
+          $("result-reason").textContent +=
+            " Máy chủ chưa lưu được log. Hãy tải bản sao.";
         }
       }
       $("download-log").disabled = !log;
