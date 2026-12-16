@@ -6,24 +6,31 @@ thách đấu, luật cờ và giao diện sảnh; nhóm tiêu chí chính tươ
 
 ## Đối chiếu ngày 16/12/2026
 
-Bản mới nhất nằm ở [đánh giá phase 24](MINH_REVIEW_PHASE_24.md).
-Báo cáo [phase 17](MINH_QA_PHASE_17.md) ghi nhận lỗi ở phiên bản cũ.
+Đã cập nhật `minh_work` theo `main` tại `4f241d2`. Server chính phục vụ
+`/play` trên cổng 8080. Trang `/lobby` trên cổng 8020 vẫn là môi trường thử riêng.
+Xem [hướng dẫn chạy](../README.md), [phần server của Đạt](DAT_SERVER.md) và
+[đánh giá trước khi có server chính](MINH_REVIEW_PHASE_24.md).
 
-Đã ghép `origin/duy-match` tại `5550141` vào `minh_work`. Các hàm của Duy trong
-`game.c` và `log.c` đã chạy cùng sảnh và luật của Minh. Xem
-[hướng dẫn chạy hai tab](../README.md#thử-hai-người-trên-cùng-máy-tại-lobby).
+| Phase | Đầu việc | Minh chứng hoặc điều kiện còn thiếu |
+| --- | --- | --- |
+| 26 | Kết nối client với server chính | Đã kiểm tra phiên từ `/api/login` và `/api/register`. Client đợi phản hồi khi đăng xuất, báo khi chưa xác nhận được hoặc phiên hết hạn. |
+| 27 | Sảnh, hạng tài khoản và lời mời | Kiểm tra 13 tài khoản, 9 offline. Lời mời hợp lệ ở chênh 10 bậc bị từ chối nếu khi nhận đã lệch 11. |
+| 28 | Chơi bằng tài khoản qua TCP | Ba phiên Edge riêng. Thử từ chối, nhận lời, ván 5 phút, đi quân, đầu hàng, tải log, trở về sảnh và đăng nhập lại. |
+| 29 | Thử mất mạng và nhiều máy | Trên một máy đã ngắt yêu cầu lấy sảnh và bàn, khôi phục, kiểm tra 3 phiên và đối chiếu byte log. Hai thiết bị trên LAN, máy Linux dự kiến demo **(còn thiếu)**. |
+| 30 | Đánh giá và tổng hợp báo cáo | Có [phân công](TEAM_PLAN.md) và báo cáo server. Cần đặc tả chung, phần báo cáo của Duy, minh chứng trên máy nộp và kiểm đủ 13 tiêu chí **(còn thiếu)**. |
 
-| Bước | Đầu việc của Minh                          | Kết quả và điều kiện còn lại                                                                                                                       |
-| ---- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 1    | Kết nối và nhận dữ liệu trong `network.js` | Đã gửi và đọc JSON qua HTTP. Máy chủ chung, phiên tin cậy và giao thức của nhóm **(còn thiếu)**                                                    |
-| 2    | Lọc danh sách sẵn sàng                     | Đã loại chính mình, người vắng mặt, chưa xác thực hoặc đang chơi. Cần thay phiên và hạng thử bằng dữ liệu của Đạt **(còn thiếu)**                  |
-| 3    | Thách đấu và giới hạn 10 bậc               | Đã kiểm tra tại C cả lúc gửi lẫn nhận. Đúng 10 được phép, 11 bị chặn. Hạng thử tính theo điểm các phiên online                                     |
-| 4    | Nhận, từ chối, hủy, hết hạn                | Đã kiểm quyền theo ID phiên, hủy riêng theo ID lời mời và thu hồi lời mời cạnh tranh                                                               |
-| 5    | Chuyển vào cùng trận                       | Đã gọi `gameCreate` của Duy, hai tab cùng ID trận, chơi được hai màu, về sảnh và tái đấu                                                          |
-| 6    | Luật và kết quả                            | Đã thử perft, nước đặc biệt, chiếu hết và các loại hòa nêu dưới. Đã có hòa lặp thế và yêu cầu hòa. Thế chết phức tạp **(còn thiếu)**               |
-| 7    | Kiểm thử và báo cáo                        | Có kết quả C, HTTP, Edge và tóm tắt kỹ thuật bên dưới. Báo cáo của hai thành viên, chạy trên máy demo và nghiệm thu đủ 13 tiêu chí **(còn thiếu)** |
+### Hoạt động trên server chính
 
-### Báo cáo kỹ thuật phần Minh
+- Mỗi tab giữ khóa phiên trong bộ nhớ, gửi qua `X-Session`. Đăng nhập lại tạo
+  phiên mới. Thứ hạng tính cả tài khoản offline, ưu tiên đăng ký trước khi bằng điểm.
+  Danh sách đối thủ chỉ gồm người khác đã đăng nhập và đang sẵn sàng.
+- Server quyết định nước đi, điểm và thời gian. Mất một lần cập nhật, trình duyệt
+  hỏi lại. Nếu hết phiên 120 giây, người chơi cần đăng nhập lại. Rời phiên khi
+  đang chơi tính là đầu hàng. Chưa hỗ trợ nối lại ván sau khi phiên đã hết.
+- Giới hạn luật vẫn cần nhóm chốt gồm thế chết phức tạp và yêu cầu hòa
+  dựa trên nước dự kiến.
+
+### Lịch sử bản thử cục bộ của Minh
 
 - **Phase 13.** `lobbyChallengeTimed` lưu thời lượng vào lời mời.
   `lobbyCancel` chỉ cho người gửi hủy ID đang còn hiệu lực.
@@ -54,7 +61,7 @@ Báo cáo [phase 17](MINH_QA_PHASE_17.md) ghi nhận lỗi ở phiên bản cũ.
 | `tests/test_minh.c` | Test luật, số nước perft, sảnh và lời mời; callback giả lập phần tạo trận                                                                                                                                                                           |
 
 Duy đã đưa `#include "minh.h"` vào `server.h` cùng khai báo trận và log.
-Các hàm tài khoản, phiên và mạng dùng chung vẫn cần Đạt bổ sung.
+Đạt đã ghép tài khoản, quản lý phiên và mạng trong bản tích hợp trên `main`.
 
 ## Chạy kiểm thử
 
@@ -91,24 +98,19 @@ Hướng dẫn bàn tự chơi nằm trong [CHESS_LAB.md](CHESS_LAB.md).
   duy nhất và phải đổi sau mỗi lần đăng nhập, tên là chuỗi có kết thúc NUL,
   hạng là vị trí dương. Thứ hạng bằng điểm vẫn do account.c quyết định.
 - `lobbyList` trả tổng số người phù hợp; chỉ ghi tối đa `capacity`.
-- Mọi thao tác lobby và callback tạo trận chạy trên cùng vòng lặp hoặc
-  được bảo vệ bởi cùng mutex nếu nhóm chọn pthread.
-- Gửi lời mời: `lobbyChallenge`; chuyển đúng ID/hạn cho hai bên qua
-  hàm gửi của Đạt. Hạn là tham số, không cố định chính sách 60 giây.
-- Nhận/từ chối: `lobbyReply`. Khi nhận lời hợp lệ, module gọi callback
-  `LobbyCreateGame(context, challenger, recipient)` của Duy.
-  Callback phải kiểm tra lại, tạo đúng một trận, đặt `in_game` cho cả hai
-  trước khi trả 1; trả 0 phải giữ nguyên trạng thái.
-  Bản đề xuất để người mời cầm trắng, cần nhóm thống nhất trước khi ghép.
+- Server dùng vòng lặp `select`. `roomAction` gọi `lobbyChallengeTimed` khi gửi,
+  với thời gian chờ 60 giây. `lobbyReply` kiểm tra lại người nhận và thứ hạng.
+  Callback `createMatch` gọi `gameCreate`, đánh dấu cả hai đang chơi và
+  giao quân trắng cho người mời.
 - Tạo trận thành công hủy mọi lời mời của cả hai người, ngăn một người vào
   hai trận. Hàm không gửi thông báo; tầng dispatch dùng snapshot lời mời
   để báo nhận/từ chối/hết hạn/hủy cho những client liên quan.
 - Gọi `lobbyRemovePlayer` khi logout/disconnect; `lobbyExpire` theo
   thời gian đơn điệu cùng đơn vị với TTL. Bản thử tính đầu hàng khi rời phiên trong ván.
 - Lời mời hết hạn dùng slot lại được; ID không được tái sử dụng.
-  Có giới hạn 128 người và 128 lời mời, báo lỗi khi đầy.
+  Server hiện cho 16 phiên và tối đa 128 lời mời.
 
-## Danh sách kiểm tra trước tích hợp
+## Danh sách kiểm tra tích hợp
 
 - [x] Bản nền C biên dịch độc lập, cảnh báo compiler là lỗi.
 - [x] Bàn đầu và thế nhập thành khớp số nước perft.
@@ -120,14 +122,14 @@ Hướng dẫn bàn tự chơi nằm trong [CHESS_LAB.md](CHESS_LAB.md).
 - [x] Giới hạn thách đấu theo 10/11 bậc, không theo chênh điểm.
 - [x] Nhận/từ chối/hết hạn; sai người nhận; mời trùng và lời mời đồng thời.
 - [x] Kiểm tra lại hạng/sẵn sàng; nhận lại lời mời không tạo trận thứ hai.
-- [ ] Chốt và tổng hợp API vào server.h với Đạt.
-- [ ] Chốt môi trường, định dạng lệnh và framing với cả nhóm.
-- [ ] client/network.js kết nối WebSocket theo đề xuất, xử lý message/lỗi/đóng và phân phối sự kiện.
+- [x] Ghép API qua `server.h` và `minh.h`.
+- [x] Dùng HTTP qua TCP, C đọc đủ Content-Length và tách các yêu cầu gộp.
+- [x] `client/network.js` dùng Fetch để gửi lệnh và nhận JSON.
 - [x] client/lobby.js có GUI sảnh và thao tác lời mời bằng dữ liệu mẫu.
 - [x] Ghép GUI sảnh với server/lobby.c qua network.js ở chế độ thử hai tab.
-- [ ] Chuyển thông báo lời mời, danh sách thay đổi, hết hạn/hủy qua socket.
+- [x] Chuyển thông báo lời mời, danh sách thay đổi, hết hạn/hủy qua socket.
 - [x] Ghép callback game.c và chơi bằng hai tab thử.
-- [ ] Chơi bằng hai tài khoản đăng nhập thật **(còn thiếu)**.
+- [x] Chơi bằng hai tài khoản và kiểm tra người thứ ba thấy sảnh cập nhật.
 - [x] Đếm thế lặp và cho yêu cầu hòa trên thế hiện tại.
 - [ ] Chốt phạm vi thế chết nâng cao **(còn thiếu)**.
 - [ ] Kiểm thử điểm +3/0/-3 đúng một lần và nhận đủ log cùng Đạt/Duy.
@@ -135,21 +137,33 @@ Hướng dẫn bàn tự chơi nằm trong [CHESS_LAB.md](CHESS_LAB.md).
 
 ## Kết quả kiểm tra trên Windows
 
+Ngày 16/12/2026, chạy hai vòng hồi quy trên mã client `20caaad` với
+`tests/run_review.ps1`. Cả hai vòng đều đạt ở `-O2` và `-O0 -g`.
+Bài TCP và Edge trên server chính được chạy riêng với bộ thử phase 27–28.
+Hai lượt đầy đủ đều đạt trên cùng máy qua 127.0.0.1.
+
 - `tests/run_minh.ps1` qua 333.364 phép kiểm tra C. Bộ `test_duy.c` cũng đạt khi chạy trong thư mục riêng có `logs/`.
-- `tests/test_chess_lab.py` qua 37 bài HTTP, gồm kiểm tra 16 phiên và 8 trận đồng thời.
+- `tests/test_chess_lab.py` qua 38 bài HTTP, gồm kiểm tra 16 phiên và 8 trận đồng thời.
 - `tests/lobby_browser.cjs` qua ba tab Edge, kiểm tra mất kết nối tạm thời,
   hai lời mời cạnh tranh, lượt đi, màu quân, chiếu hết, log giống nhau, tái đấu và đầu hàng.
 - `tests/app_browser.cjs` và ba bộ Edge cho bàn tự chơi đều đạt.
-- Chưa kiểm chứng trên Linux hoặc server chính của nhóm.
+- `tests/test_server.py` đã qua các ca TCP gồm yêu cầu cắt/gộp, xác thực,
+  16 phiên, khởi động lại, lưu điểm và đổi thứ hạng trong lúc chờ.
+- `tests/online_server.py` chạy Edge với server POSIX trên Windows bằng MSYS2.
+  Hai bản log tải về khớp từng byte với file của server. Các tài khoản thử
+  và log nằm trong thư mục tạm, không ghi vào dữ liệu chơi chính.
 
-## Thứ tự ghép vào server chính
+## Cách nghiệm thu phase 29 trên LAN (chưa chạy)
 
-1. Đạt cung cấp cách tra phiên, lấy hạng, gửi và nhận thông điệp. Nhóm chốt
-   giao thức và cách xử lý mất kết nối với Duy. Xem [đề xuất API](MINH_API_PROPOSAL.md).
-2. Minh nối `network.js` vào giao thức đó và thay nguồn người chơi thử bằng dữ liệu thật.
-   Giữ quy trình kiểm tra và tạo trận đã thử. Duy ghép chuyển nước đi và log trên cùng kết nối.
-3. Chạy lại với ba phiên đăng nhập, kiểm tra nhận thiếu/gộp, mất mạng, cộng điểm
-   một lần, nhận đủ log ở hai phía và tái đấu. Tổng hợp minh chứng cùng hai bạn.
+1. Trên máy Linux ở mạng thực hành, chạy `make test` rồi mở server với IP LAN
+   của máy theo [hướng dẫn](DAT_SERVER.md). Dùng tài khoản thử vì HTTP chưa mã hóa.
+2. Dùng hai máy mở cùng địa chỉ và cổng, đăng nhập A và B. Mở thêm phiên C.
+   A mời B, B nhận lời. Kiểm tra C không thấy A và B trong danh sách sẵn sàng.
+3. Ngắt mạng ngắn ở B rồi nối lại trước 120 giây, kiểm tra bàn đồng bộ và đúng lượt.
+   Chơi tới khi kết thúc. So điểm trước và sau đăng nhập lại, kiểm tra C thấy
+   hai người khi họ về sảnh. Đổi bên mời để thử ván tiếp.
+4. Đối chiếu SHA-256 của hai file tải về và file trong `logs/` bằng `Get-FileHash`
+   hoặc `sha256sum`. Ghi mã commit, hệ điều hành, kết quả và ảnh minh chứng.
 
 ## Bổ sung bàn tự chơi thử luật
 
@@ -165,8 +179,8 @@ ván mới. C quản lý thời gian và kết quả: nước sai không dừng 
 giờ trước thua, chiếu hết/hòa dừng hai đồng hồ. Popup hiển thị người thắng
 hoặc kết quả hòa. Hoàn tác khôi phục thế cờ và thời gian đầu lượt trước.
 API thử luật cũ vẫn giữ; giao diện dùng phiên ván có giờ trong HTTP harness.
-Bộ test hiện có 37 bài HTTP và kiểm tra Edge desktop/mobile; chi tiết ở CHESS_LAB.md.
-Phần này hiện phục vụ bàn tự chơi, chưa ghép vào game.c của hệ thống trực tuyến.
+Bộ test hiện có 38 bài HTTP và kiểm tra Edge desktop/mobile; chi tiết ở CHESS_LAB.md.
+Ván tài khoản có đồng hồ riêng do `server/room.c` quản lý.
 
 ## Đầu hàng trong bàn tự chơi
 
@@ -183,7 +197,7 @@ không ghi đè kết quả. Đã kiểm thử HTTP và Edge desktop/mobile.
 - [x] Soạn [đề xuất API phần Minh](MINH_API_PROPOSAL.md) để Đạt/Duy xem và thống nhất.
 - [ ] Đạt/Duy xác nhận giao thức và API chung **(còn thiếu)**.
 - [x] Hủy riêng một lời mời và kiểm quyền người gửi, hoàn tất ở phase 13.
-- [ ] Nối sảnh và lời mời qua mạng thật; cần socket/phiên/thứ hạng của Đạt **(còn thiếu)**.
+- [x] Nối sảnh và lời mời với phiên thật của Đạt tại `/play` ở phase 26–28.
 - [x] Ghép nhận lời với gameCreate của Duy, hoàn tất ở phase 14–15 trên máy.
 
 Đề xuất chưa phải giao thức đã chốt. Không đổi server.h hoặc module của Đạt/Duy trong phase này.
