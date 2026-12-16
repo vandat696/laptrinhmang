@@ -43,7 +43,7 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:18087";
       assert.match(await p.textContent("#match-log"), /1\. e2e4/);
       await p.click("#return-lobby");
     }
-    await a.click("#logout");
+    await Promise.all([a.waitForEvent("load"), a.click("#logout")]);
     await a.click("#enter-lobby");
     await a.fill("#login-username", "Đạt");
     await a.fill("#login-password", "test-123");
@@ -53,6 +53,8 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:18087";
       await p.click("#history-tab");
       await p.click(".history-row button");
       await p.waitForSelector("#replay-board .square");
+      assert.equal(await p.textContent("#step-list button"), "e4");
+      assert.equal(await p.locator("#close-replay img").evaluate(img => img.naturalWidth > 0), true);
       assert.equal(await p.locator("#replay-board .square").count(), 64);
       await p.click("#play-steps");
       await p.waitForSelector('#replay-board [title^="e4 "] img');

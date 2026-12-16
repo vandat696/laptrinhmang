@@ -145,20 +145,17 @@
       li.textContent = "Chưa có nước đi.";
       $("move-history").appendChild(li);
     }
-    data.moves.forEach(function (move, i) {
-      const li = document.createElement("li"),
-        side = document.createElement("span"),
-        notation = document.createElement("span");
-      side.className = "muted";
-      side.textContent = i + 1 + ". " + (i % 2 ? "Đen" : "Trắng");
-      notation.textContent =
-        move.slice(0, 2) +
-        " → " +
-        move.slice(2, 4) +
-        (move[4] ? " = " + move[4].toUpperCase() : "");
-      li.append(side, notation);
-      $("move-history").appendChild(li);
-    });
+    const notation = data.san || data.moves;
+    for (let i = 0; i < notation.length; i += 2) {
+      const row = document.createElement("li");
+      row.className = "move-row";
+      for (const text of [i / 2 + 1 + ".", notation[i], notation[i + 1] || ""]) {
+        const cell = document.createElement("span");
+        cell.textContent = text;
+        row.append(cell);
+      }
+      $("move-history").append(row);
+    }
     $("move-history").scrollTop = $("move-history").scrollHeight;
   }
   function accept(next, full) {

@@ -49,7 +49,7 @@ def streams():
         assert data.count(b"HTTP/1.1 200 OK") == 2
         assert b"login-form" in data
     conn = HTTPConnection(HOST, port, timeout=5)
-    for icon in ("home", "history", "notifications", "clock", "mail"):
+    for icon in ("home", "history", "notifications", "clock", "mail", "back"):
         conn.request("GET", "/res/icons/" + icon + ".png")
         response = conn.getresponse()
         assert response.status == 200 and response.getheader("Content-Type") == "image/png"
@@ -109,6 +109,7 @@ with tempfile.TemporaryDirectory() as tmp:
         for key in (white, black):
             assert api("history", key)["games"][0]["count"] == 4
             replay = api("history" + mid, key)
+            assert replay["san"] == result["san"] == ["f3", "e5", "g4", "Qh4#"]
             board = list(replay["initial"])
             for move, *changes in replay["steps"]:
                 for square, piece in zip(changes[::2], changes[1::2]):
@@ -132,6 +133,7 @@ with tempfile.TemporaryDirectory() as tmp:
             (folder / "logs" / f"match_{game_id}.log").write_text("\n".join(lines) + "\n")
             replay = api(f"history?id={game_id}", white)
             assert [step[0] for step in replay["steps"]] == sequence.split()
+            assert replay["san"][-1:] == [["exd6"], ["O-O"], ["bxa8=Q"], []][game_id - 100]
             if expected:
                 changes = replay["steps"][-1][1:]
                 assert dict(zip(changes[::2], changes[1::2])) == expected

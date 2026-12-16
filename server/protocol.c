@@ -51,6 +51,16 @@ int appendLegal(char *out, size_t cap, size_t *used, const ChessPosition *positi
     return append(out, cap, used, "]}");
 }
 
+int appendSan(char *out, size_t cap, size_t *used, char san[][SAN_SIZE], size_t count)
+{
+    if (!append(out, cap, used, ",\"san\":["))
+        return 0;
+    for (size_t i = 0; i < count; ++i)
+        if (!append(out, cap, used, "%s\"%s\"", i ? "," : "", san[i]))
+            return 0;
+    return append(out, cap, used, "]");
+}
+
 int gameJson(const GameView *view, const char *error, char *out, size_t cap)
 {
     size_t used = 0;
@@ -73,7 +83,9 @@ int gameJson(const GameView *view, const char *error, char *out, size_t cap)
     for (size_t i = 0; i < view->played; ++i)
         if (!append(out, cap, &used, "%s\"%s\"", i ? "," : "", view->moves[i]))
             return 0;
-    return append(out, cap, &used, "]") && appendLegal(out, cap, &used, p, view->ended);
+    return append(out, cap, &used, "]") &&
+           appendSan(out, cap, &used, view->san, view->played) &&
+           appendLegal(out, cap, &used, p, view->ended);
 }
 
 /* Query values are bounded ASCII identifiers/numbers/UCI; no URL decoding needed. */
@@ -180,6 +192,7 @@ int matchJson(RoomMatch *match, const char *error, char *out, size_t cap)
     GameView view = {.position = &game->position,
                      .history = &game->history,
                      .moves = game->moves,
+                     .san = game->san,
                      .played = game->move_count,
                      .id = game->id,
                      .duration = match->duration,

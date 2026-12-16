@@ -250,7 +250,7 @@ let browser, ws, closeBrowser;
   );
   await click("sq-e4");
   await until(
-    "document.querySelectorAll('#move-history li').length===2 && !document.getElementById('resign-game').disabled",
+    "document.querySelector('#move-history .move-row span:last-child')?.textContent && !document.getElementById('resign-game').disabled",
   );
   await click("flip-board");
   assert.equal(

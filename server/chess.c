@@ -254,6 +254,54 @@ size_t chessLegalMoves(const ChessPosition *position, ChessMove *out, size_t cap
     return count;
 }
 
+/* SAN: chỉ phân biệt các quân cùng loại có thể đi hợp lệ đến cùng ô. */
+void chessSan(const ChessPosition *before, ChessMove move, const ChessPosition *after,
+              char out[SAN_SIZE])
+{
+    const char piece = before->board[move.from];
+    const char type = toupper(piece);
+    const int file = move.from % 8, rank = move.from / 8;
+    char *next = out;
+    if (type == 'K' && abs(move.to - move.from) == 2) {
+        strcpy(out, move.to > move.from ? "O-O" : "O-O-O");
+        next += strlen(out);
+    } else {
+        int capture = before->board[move.to] != '.' || (type == 'P' && file != move.to % 8);
+        if (type == 'P') {
+            if (capture)
+                *next++ = 'a' + file;
+        } else {
+            *next++ = type;
+            int ambiguous = 0, sameFile = 0, sameRank = 0;
+            for (int from = 0; from < 64; ++from) {
+                if (from == move.from || before->board[from] != piece)
+                    continue;
+                ChessPosition copy = *before;
+                if (!chessPlay(&copy, (ChessMove){from, move.to, 0}))
+                    continue;
+                ambiguous = 1;
+                sameFile |= from % 8 == file;
+                sameRank |= from / 8 == rank;
+            }
+            if (ambiguous && (!sameFile || sameRank))
+                *next++ = 'a' + file;
+            if (sameFile)
+                *next++ = '1' + rank;
+        }
+        if (capture)
+            *next++ = 'x';
+        *next++ = 'a' + move.to % 8;
+        *next++ = '1' + move.to / 8;
+        if (move.promotion) {
+            *next++ = '=';
+            *next++ = toupper(move.promotion);
+        }
+    }
+    if (chessInCheck(after, after->turn))
+        *next++ = chessLegalMoves(after, NULL, 0) ? '+' : '#';
+    *next = '\0';
+}
+
 /* Chi cac mau chac chan: K/K, K+B/K, K+N/K, chi tuong cung mau o.
  * Khong doan hoa the khoa tot phuc tap. */
 static int deadMaterial(const ChessPosition *position)

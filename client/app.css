@@ -105,11 +105,9 @@ footer {
   position: relative;
   display: grid;
   place-items: center;
-  padding: 10px;
+  padding: 4px;
   border: 0;
-  border-radius: 50%;
-  color: #aa6700;
-  background: #fff4c6;
+  background: transparent;
 }
 #unread {
   position: absolute;
@@ -174,7 +172,27 @@ footer {
   grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   gap: 28px;
 }
-#replay-title, #step-label { margin-top: 18px; overflow-wrap: anywhere; }
+.history-heading, .replay-result, #replay-info {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+#close-replay { display: grid; place-items: center; }
+#replay-title { font-size: 21px; overflow-wrap: anywhere; }
+.replay-result { font-weight: 650; font-size: 15px; overflow-wrap: anywhere; }
+#replay-outcome { padding: 5px 12px; border-radius: 12px; }
+#replay-info {
+  margin-top: 14px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+  color: #546b80;
+  font-size: 14px;
+  font-weight: 600;
+}
+#replay-date { width: 100%; }
+#replay-info span { padding: 4px 10px; border-radius: 9px; background: #eef5fb; }
+#step-label { margin: 16px 0 10px; font-weight: 750; }
 .replay-controls, #history-pages {
   display: flex;
   justify-content: center;
@@ -185,13 +203,29 @@ footer {
 #play-steps { width: 100px; }
 #step-list {
   position: relative;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
   max-height: 320px;
   overflow: auto;
-  margin-top: 12px;
 }
-#step-list button.current { background: #3c5745; color: white; }
+.move-columns, .move-row, .history li.move-row {
+  display: grid;
+  grid-template-columns: 20% 40% 40%;
+  gap: 0;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+.move-columns {
+  color: #506b82;
+  font-size: 13px;
+  font-weight: 750;
+  padding-block: 8px;
+  background: #edf5fb;
+  border-radius: 10px;
+}
+.move-row:nth-child(even) { background: #f6fafc; }
+.move-row > :first-child { font-size: 13px; color: #658097; }
+#step-list button { background: transparent; text-align: center; padding: 8px 0; font-weight: 650; }
+#step-list button:hover { background: #ecf8fd; border-radius: 10px; }
 @media (max-width: 640px) {
   #replay { grid-template-columns: 1fr; gap: 16px; }
   #step-list { max-height: 160px; }
@@ -257,23 +291,20 @@ footer {
   transform: translateY(4px);
   box-shadow: none;
 }
-.primary, .players .button:not(:disabled), #move-submit, #view-result {
+.primary, .login-button, .players .button:not(:disabled), #move-submit, #view-result {
   --edge: #429a09;
   background: #63cd16;
   border-color: transparent;
   color: #143b0a;
 }
-.history-row .button, #guest-nav .button, #open-result {
+.history-row .button, #guest-nav [data-screen="register"], #open-result {
   --edge: #087ebd;
   background: #12a7ec;
   border-color: transparent;
   color: #fff;
 }
-.button.login-button, #guest-nav .login-button {
-  --edge: #a8dd75;
-  background: #e7fbc9;
-  border-color: #afe17b;
-  color: #285615;
+.login-button {
+  color: #fff;
 }
 .danger, #decline-invite {
   --edge: #ffadb5;
@@ -734,7 +765,8 @@ dialog::backdrop {
 }
 #member-nav [data-screen] { padding: 8px 12px; border: 2px solid transparent; border-radius: 14px; }
 #member-nav [data-screen][aria-current] { border-color: #80d6fc; }
-#member-nav [data-screen] img, .lobby-sidebar h2 img, #bell img {
+#bell img { width: 34px; height: 34px; }
+#member-nav [data-screen] img, .lobby-sidebar h2 img {
   width: 23px;
   height: 23px;
   object-fit: contain;

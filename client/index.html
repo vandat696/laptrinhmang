@@ -41,7 +41,12 @@
     <main id="main">
       <section id="history-screen" aria-labelledby="history-title" hidden>
         <div class="section-heading">
-          <h1 id="history-title" tabindex="-1">Lịch sử đấu</h1>
+          <div class="history-heading">
+            <button id="close-replay" class="text-button" aria-label="Quay lại danh sách ván" title="Quay lại danh sách ván" hidden>
+              <img src="/res/icons/back.png" width="34" height="34" alt="" />
+            </button>
+            <h1 id="history-title" tabindex="-1">Lịch sử đấu</h1>
+          </div>
           <button id="history-reload" class="text-button">Làm mới</button>
         </div>
         <p id="history-status" class="muted" role="status"></p>
@@ -62,10 +67,18 @@
             </div>
           </div>
           <div>
-            <button id="close-replay" class="text-button">← Danh sách ván</button>
             <h2 id="replay-title"></h2>
-            <p id="replay-info" class="muted"></p>
+            <div class="replay-result">
+              <strong id="replay-outcome"></strong>
+              <span id="replay-reason"></span>
+            </div>
+            <div id="replay-info">
+              <time id="replay-date"></time>
+              <span id="replay-side"></span>
+              <span id="replay-count"></span>
+            </div>
             <p id="step-label" aria-live="polite"></p>
+            <div class="move-columns"><span>STT</span><span>Trắng</span><span>Đen</span></div>
             <div id="step-list"></div>
           </div>
         </div>
@@ -310,7 +323,8 @@
               </form>
             </section>
             <section class="panel">
-              <h2>Lịch sử</h2>
+              <h2>Lịch sử nước đi</h2>
+              <div class="move-columns"><span>STT</span><span>Trắng</span><span>Đen</span></div>
               <ol id="move-history" class="history">
                 <li class="muted">Chưa có nước đi.</li>
               </ol>

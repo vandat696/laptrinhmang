@@ -2,7 +2,7 @@
   "use strict";
   if (!window.AccountAPI) return;
   const $ = (id) => document.getElementById(id);
-  let user, offset, generation = 0, timer, index, frames, moves, black;
+  let user, offset, generation = 0, timer, index, frames, moves, black, notation;
   let unread = 0, navigate;
   const seen = new Set();
 
@@ -62,7 +62,7 @@
       board.append(cell);
     }
     $("step-label").textContent = moves.length
-      ? (index ? "Nước " + index + "/" + moves.length + " · " + move : "Thế xuất phát")
+      ? (index ? Math.ceil(index / 2) + (index % 2 ? ". " : "... ") + notation[index - 1] : "Thế xuất phát")
       : "Ván kết thúc trước nước đi đầu tiên.";
     $("prev-step").disabled = $("first-step").disabled = !index;
     $("next-step").disabled = $("last-step").disabled = index === moves.length;
@@ -70,10 +70,10 @@
     if (index === moves.length) stop();
     const list = $("step-list");
     list.querySelector(".current")?.classList.remove("current");
-    const active = list.children[index - 1];
+    const active = index ? list.querySelector('[data-step="' + index + '"]') : null;
     if (active) {
       active.classList.add("current");
-      list.scrollTop = active.offsetTop - list.clientHeight / 2;
+      list.scrollTop = active.parentElement.offsetTop - list.clientHeight / 2;
     } else list.scrollTop = 0;
   }
 
@@ -82,11 +82,13 @@
     const opponent = side === 1 ? game.black : game.white;
     const outcome = side * game.winner;
     const label = ["Thua −3", "Hòa 0", "Thắng +3"][outcome + 1];
-    const date = new Date(game.start).toLocaleString("vi-VN", {
-      dateStyle: "short", timeStyle: "short",
-    });
-    const info = [date, side === 1 ? "Cầm trắng" : "Cầm đen", game.count + " nước"].join(" · ");
-    return { side, opponent, outcome, label, info,
+    const start = new Date(game.start);
+    const date = start.toLocaleDateString("vi-VN", { dateStyle: "medium" });
+    const time = start.toLocaleTimeString("vi-VN", { timeStyle: "short" });
+    const color = side === 1 ? "Cầm trắng" : "Cầm đen";
+    const count = game.count + " nước";
+    const info = [date, time, color, count].join(" · ");
+    return { side, opponent, outcome, label, info, date, time, color, count,
       reason: Result.resultReason(game.reason, outcome, opponent) };
   }
 
@@ -99,6 +101,7 @@
       const detail = describe(game);
       black = detail.side === -1;
       moves = [];
+      notation = data.san;
       frames = [data.initial];
       $("step-list").replaceChildren();
       const cells = data.initial.split("");
@@ -106,15 +109,29 @@
         for (let i = 0; i < changes.length; i += 2) cells[changes[i]] = changes[i + 1];
         frames.push(cells.join(""));
         const step = moves.push(move);
-        const btn = element("button", step + ". " + move);
+        if (step % 2) {
+          const row = element("div", "", "move-row");
+          row.append(element("span", Math.ceil(step / 2) + ".", "muted"));
+          $("step-list").append(row);
+        }
+        const btn = element("button", notation[step - 1]);
+        btn.dataset.step = step;
+        btn.setAttribute("aria-label", Math.ceil(step / 2) + (step % 2 ? ". Trắng " : ". Đen ") + btn.textContent);
         btn.onclick = () => { stop(); draw(step); };
-        $("step-list").append(btn);
+        $("step-list").lastElementChild.append(btn);
       }
       $("history-status").textContent = "";
       $("history-list").hidden = $("history-pages").hidden = $("history-reload").hidden = true;
       $("replay").hidden = false;
-      $("replay-title").textContent = game.white + " – " + game.black;
-      $("replay-info").textContent = detail.info + " · " + detail.label + ". " + detail.reason;
+      $("close-replay").hidden = false;
+      $("replay-title").textContent = game.white + " vs " + game.black;
+      $("replay-outcome").className = ["loss", "draw", "win"][detail.outcome + 1];
+      $("replay-outcome").textContent = detail.label;
+      $("replay-reason").textContent = detail.reason;
+      $("replay-date").dateTime = new Date(game.start).toISOString();
+      $("replay-date").textContent = detail.time + " · " + detail.date;
+      $("replay-side").textContent = detail.color;
+      $("replay-count").textContent = detail.count;
       draw(0);
       window.scrollTo(0, 0);
     } catch {
@@ -127,6 +144,7 @@
     const request = ++generation;
     offset = start;
     $("replay").hidden = $("history-pages").hidden = true;
+    $("close-replay").hidden = true;
     $("history-reload").hidden = $("history-list").hidden = false;
     $("history-list").replaceChildren();
     $("history-status").textContent = "Đang tải lịch sử…";

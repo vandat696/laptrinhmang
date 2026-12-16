@@ -33,6 +33,7 @@ static int readRecord(FILE *file, Record *r, const char *name, char *out, size_t
     if (!fgets(line, sizeof(line), file) || strcmp(line, "MOVES\n"))
         return 0;
     ChessPosition position;
+    static char san[GAME_MAX_MOVES][SAN_SIZE];
     size_t used = 0;
     if (out) {
         chessInit(&position);
@@ -55,6 +56,7 @@ static int readRecord(FILE *file, Record *r, const char *name, char *out, size_t
         if (!chessPlay(&position, move) ||
             !append(out, cap, &used, "%s[\"%s\"", number == 1 ? "" : ",", text))
             return 0;
+        chessSan(&before, move, &position, san[number - 1]);
         for (int i = 0; i < 64; ++i)
             if (before.board[i] != position.board[i] &&
                 !append(out, cap, &used, ",%d,\"%c\"", i, position.board[i]))
@@ -71,7 +73,9 @@ static int readRecord(FILE *file, Record *r, const char *name, char *out, size_t
         r->winner = -1;
     else if (strcmp(result, "1/2-1/2"))
         return 0;
-    return !out || append(out, cap, &used, "]}");
+    return !out || (append(out, cap, &used, "]") &&
+                    appendSan(out, cap, &used, san, r->count) &&
+                    append(out, cap, &used, "}"));
 }
 
 static int newestFirst(const void *a, const void *b)

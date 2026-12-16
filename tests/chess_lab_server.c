@@ -32,7 +32,7 @@ typedef int LabSocket;
 #include <limits.h>
 #define REQUEST_SIZE 16384
 #define MAX_PLIES GAME_MAX_MOVES
-#define JSON_SIZE (MAX_PLIES * 8 + 16384)
+#define JSON_SIZE (MAX_PLIES * (8 + SAN_SIZE + 3) + 16384)
 
 static int sendAll(LabSocket sock, const char *bytes, size_t length)
 {
@@ -196,6 +196,7 @@ typedef struct {
     ChessPosition board;
     ChessHistory history;
     char scenario[32], moves[MAX_PLIES][GAME_MOVE_SIZE];
+    char san[MAX_PLIES][SAN_SIZE];
     uint64_t before_move[MAX_PLIES][2];
     size_t played;
     int start_turn, ended, winner;
@@ -321,6 +322,7 @@ static const char *timedMove(LabGame *game, const char *text, uint64_t now)
     game->before_move[game->played][1] = game->remaining[1];
     game->remaining[active] -= elapsedMs(now, game->turn_started);
     (void)snprintf(game->moves[game->played], sizeof(game->moves[0]), "%s", text);
+    chessSan(&game->board, move, &next, game->san[game->played]);
     chessRecord(&game->history, &next);
     ++game->played;
     game->board = next;
@@ -396,6 +398,7 @@ static int practiceJson(LabGame *game, const char *error, uint64_t now, char *ou
     GameView view = {.position = &game->board,
                      .history = &game->history,
                      .moves = game->moves,
+                     .san = game->san,
                      .played = game->played,
                      .id = game->id,
                      .duration = game->duration_ms,
@@ -560,7 +563,7 @@ static void staticFile(LabSocket sock, const char *path)
     static const char *piece_paths[] = {
         "/res/icons/logo_main.png", "/res/icons/profile.png",
         "/res/icons/home.png", "/res/icons/history.png", "/res/icons/notifications.png",
-        "/res/icons/clock.png", "/res/icons/mail.png",
+        "/res/icons/clock.png", "/res/icons/mail.png", "/res/icons/back.png",
         "/res/pieces/white/white-pawn.png",   "/res/pieces/white/white-rook.png",
         "/res/pieces/white/white-knight.png", "/res/pieces/white/white-bishop.png",
         "/res/pieces/white/white-queen.png",  "/res/pieces/white/white-king.png",

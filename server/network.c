@@ -134,7 +134,7 @@ static int staticFile(Client *c, const char *path)
     static const char *icons[] = {"/res/icons/logo_main.png", "/res/icons/profile.png",
                                   "/res/icons/home.png", "/res/icons/history.png",
                                   "/res/icons/notifications.png", "/res/icons/clock.png",
-                                  "/res/icons/mail.png", NULL};
+                                  "/res/icons/mail.png", "/res/icons/back.png", NULL};
     const char *type = NULL;
     char filename[256];
     if (!strcmp(path, "/") || !strcmp(path, "/lobby") || !strcmp(path, "/index.html"))

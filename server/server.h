@@ -38,6 +38,7 @@ typedef struct {
     ChessPosition position;
     ChessHistory history;
     char moves[GAME_MAX_MOVES][GAME_MOVE_SIZE];
+    char san[GAME_MAX_MOVES][SAN_SIZE];
     size_t move_count;
     int state;
     int winner;
@@ -130,6 +131,7 @@ typedef struct {
     const ChessPosition *position;
     const ChessHistory *history;
     char (*moves)[GAME_MOVE_SIZE];
+    char (*san)[SAN_SIZE];
     size_t played;
     uint64_t id, duration, white_ms, black_ms;
     int start_turn, ended, winner;
@@ -140,6 +142,7 @@ int append(char *out, size_t cap, size_t *used, const char *format, ...);
 int checkedKing(const ChessPosition *position);
 int appendLegal(char *out, size_t cap, size_t *used, const ChessPosition *position, int ended);
 int gameJson(const GameView *view, const char *error, char *out, size_t cap);
+int appendSan(char *out, size_t cap, size_t *used, char san[][SAN_SIZE], size_t count);
 int queryValue(const char *query, const char *key, char *out, size_t capacity);
 int unsignedValue(const char *text, uint64_t *out);
 int roomJson(RoomSession *session, LobbyResult result, uint64_t now, char *out, size_t cap);

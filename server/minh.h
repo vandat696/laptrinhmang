@@ -40,6 +40,9 @@ int chessParseMove(const char *text, ChessMove *move);
 int chessInCheck(const ChessPosition *position, int side);
 /* Khong thay doi position neu nuoc di sai; game.c chan tran da ket thuc. */
 int chessPlay(ChessPosition *position, ChessMove move);
+#define SAN_SIZE 12
+void chessSan(const ChessPosition *before, ChessMove move, const ChessPosition *after,
+              char out[SAN_SIZE]);
 size_t chessLegalMoves(const ChessPosition *position, ChessMove *out, size_t capacity);
 ChessStatus chessStatus(const ChessPosition *position);
 /* Ho tro game.c dem lap lai; bo qua halfmove, chi so EP khi bat duoc. */
