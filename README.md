@@ -89,6 +89,13 @@ bằng điểm thì phiên vào trước xếp trước. Hạng thay đổi khi 
 hoặc kết thúc ván. Phiên, hạng và điểm chỉ tồn tại trong bộ nhớ. Đóng hoặc tải lại tab
 sẽ yêu cầu rời phiên và tính đầu hàng nếu ván đang diễn ra. Khi mất liên lạc,
 server thu hồi phiên sau 120 giây ở yêu cầu tiếp theo. Trận đã hết giờ được xử lý trước.
+Khi server báo phiên hoặc ván không còn tồn tại, bàn cờ dừng cập nhật. Bấm
+**Vào lại sảnh** để tạo phiên mới. Nếu chỉ mất kết nối tạm thời, trang vẫn thử kết nối lại.
+
+Khi kết thúc ván ở `/lobby`, C trả điểm trước và sau trận của từng bên trong
+`scores.white` và `scores.black` (hai trường `before`, `after`). Kết quả này được
+giữ cho người còn xem ván kể cả khi đối thủ đã rời phiên.
+
 Lịch sử ván hỗ trợ trên 512 lượt đi đơn. Log của trận thử nằm trong
 `logs/match_<id>.log` và có thể tải từ màn hình kết quả.
 

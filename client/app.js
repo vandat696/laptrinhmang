@@ -78,12 +78,46 @@
     show("game");
     await Board.start(duration);
   }
+  function finalScores(match, data) {
+    if (GameAPI.multiplayer) {
+      const { white, black } = data.scores;
+      if (GameAPI.side === -1) return { self: black, opponent: white };
+      return { self: white, opponent: black };
+    }
+    // Practice has no accounts. C supplies the change for the local white player.
+    const before = match.scoreBefore;
+    const other = match.opponent.score;
+    return {
+      self: { before, after: before + data.whiteDelta },
+      opponent: { before: other, after: other - data.whiteDelta },
+    };
+  }
+
+  function sessionExpired() {
+    Board.stop();
+    Lobby.hide();
+    leaveAction = null;
+    match = null;
+    user = null;
+    document
+      .querySelectorAll("dialog[open]")
+      .forEach((dialog) => dialog.close());
+    show("home");
+    $("guest-nav").hidden = true;
+    $("home-title").textContent =
+      "Phiên hoặc ván đã hết hạn. Vào lại sảnh để chơi tiếp.";
+    $("enter-lobby").hidden = false;
+    $("enter-lobby").textContent = "Vào lại sảnh";
+  }
+
   function endMatch(data) {
     if (!match || match.ended) return;
     match.ended = true;
-    const delta = Result.render(match, data, user);
-    user.score += delta;
-    Lobby.updateScore(match.opponent.id, -delta);
+    const scores = finalScores(match, data);
+    Result.render(match, data, user, scores);
+    user.score = scores.self.after;
+    if (!GameAPI.multiplayer)
+      Lobby.setScore(match.opponent.id, scores.opponent.after);
     // A remote finish supersedes an unanswered request to leave.
     if (leaveAction && !$("leave-game").disabled) {
       leaveAction = null;
@@ -97,8 +131,8 @@
     show("lobby");
     Lobby.show(user, true);
   });
-  Lobby.init(startMatch);
-  Board.init(endMatch);
+  Lobby.init(startMatch, sessionExpired);
+  Board.init(endMatch, sessionExpired);
   document
     .querySelectorAll("[data-screen]")
     .forEach((button) =>
@@ -108,9 +142,10 @@
     event.preventDefault();
     go(user ? "lobby" : "home");
   });
-  $("enter-lobby").addEventListener("click", () =>
-    go(user ? "lobby" : "login"),
-  );
+  $("enter-lobby").addEventListener("click", () => {
+    if (window.RoomAPI) return location.reload();
+    go(user ? "lobby" : "login");
+  });
   $("logout").addEventListener("click", function () {
     if (Board.isActive()) {
       leaveAction = logout;
@@ -176,7 +211,7 @@
       })
       .catch((error) => {
         $("home-title").textContent =
-          error.message === "HTTP 503"
+          error.status === 503
             ? "Sảnh đã đầy. Hãy thử lại sau."
             : "Không kết nối được sảnh. Tải lại trang để thử lại.";
       });

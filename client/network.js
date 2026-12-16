@@ -6,8 +6,16 @@
       cache: "no-store",
       ...options,
     });
-    if (!response.ok) throw new Error("HTTP " + response.status);
+    if (!response.ok) {
+      const error = new Error("HTTP " + response.status);
+      error.status = response.status;
+      throw error;
+    }
     return response.json();
+  }
+
+  function validScore(score) {
+    return Number.isInteger(score?.before) && Number.isInteger(score?.after);
   }
 
   function validateGame(data) {
@@ -21,6 +29,15 @@
       !Number.isFinite(data.blackMs)
     ) {
       throw new Error("Invalid game response");
+    }
+    if (data.ended) {
+      if (![1, 0, -1].includes(data.winner)) throw new Error("Invalid winner");
+      if (location.pathname === "/lobby") {
+        if (!validScore(data.scores?.white) || !validScore(data.scores?.black))
+          throw new Error("Missing final scores");
+      } else if (!Number.isInteger(data.whiteDelta)) {
+        throw new Error("Missing practice score");
+      }
     }
     return data;
   }

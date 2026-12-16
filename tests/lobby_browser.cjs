@@ -83,6 +83,8 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:8020";
     await move(b, "d8", "h4");
     await has(a, "#end-title", "thua");
     await has(b, "#end-title", "thắng");
+    assert.match(await a.textContent("#result-scores tr"), /42 → 39/);
+    assert.match(await b.textContent("#result-scores tr"), /42 → 45/);
     const log = await a.textContent("#match-log");
     assert.match(log, /4\. d8h4\n/);
     assert.match(log, /RESULT 0-1\nREASON CHECKMATE/);
@@ -159,11 +161,26 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:8020";
     await has(b, "#end-title", "hòa");
     await a.click("#open-result");
     await a.click("#return-lobby");
+    // Invalidate the session on C while the board still polls, without waiting 120s.
+    await b.click("#open-result");
+    await b.click("#return-lobby");
+    await challenge(a, black);
+    await b.click("#accept-invite");
+    await b.waitForSelector("#game-screen #sq-e2");
+    await b.evaluate(() => RoomAPI.leave());
+    await has(b, "#home-title", "hết hạn");
+    assert.equal(await b.evaluate(() => Board.isActive()), false);
+    await b.click("#enter-lobby");
+    await b.waitForSelector("#lobby-screen");
+    assert.notEqual(await b.textContent("#nav-username"), black);
+    await has(a, "#end-title", "thắng");
+    await a.click("#open-result");
+    await a.click("#return-lobby");
     await a.click("#logout");
     await a.waitForURL(base + "/");
     assert.deepEqual(errors, []);
     console.log(
-      "PASS three tabs: recovery, competing invitations, cancel, decline, accept, clocks, both colors, mate, log downloads, rematch, disconnect, resign, draw claim",
+      "PASS three tabs: session expiry, scores, recovery, competing invitations, cancel, decline, accept, clocks, both colors, mate, log downloads, rematch, disconnect, resign, draw claim",
     );
   } finally {
     await browser.close();

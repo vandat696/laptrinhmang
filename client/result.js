@@ -13,91 +13,89 @@
     MATERIAL: "Không đủ vật chất chiếu hết.",
     SEVENTYFIVE: "Giới hạn 75 nước.",
   };
+
+  function resultTitle(outcome) {
+    if (outcome === 0) return "Ván cờ hòa";
+    return outcome === 1 ? "Bạn thắng!" : "Bạn thua ván này";
+  }
+
+  function resultReason(reason, outcome, opponent) {
+    const subject = outcome === -1 ? "Bạn" : opponent;
+    if (reason === "RESIGNED") return subject + " đã đầu hàng.";
+    if (reason === "TIMEOUT") return subject + " đã hết thời gian.";
+    return reasons[reason] || "Ván đã kết thúc.";
+  }
+
+  function scoreRow(name, score, outcome) {
+    const row = document.createElement("tr");
+    const delta = score.after - score.before;
+    const change = (delta > 0 ? "+" : "") + delta;
+    const label = { 1: "Thắng", 0: "Hòa", "-1": "Thua" }[outcome];
+    const points = score.before + " → " + score.after + " (" + change + ")";
+    for (const text of [name, label, points]) {
+      const cell = document.createElement("td");
+      cell.textContent = text;
+      row.appendChild(cell);
+    }
+    return row;
+  }
+
+  function practiceLog(match, data, user) {
+    const result = { 1: "1-0", "-1": "0-1", 0: "1/2-1/2" };
+    return [
+      "MATCH " + data.id,
+      "START " + match.started,
+      "END " + new Date().toISOString(),
+      "WHITE " + user.name + " 127.0.0.1",
+      "BLACK " + match.opponent.name + " 127.0.0.1",
+      "MOVES",
+      ...data.moves.map((move, i) => i + 1 + ". " + move),
+      "RESULT " + result[data.winner],
+      "REASON " + data.reason,
+    ].join("\n");
+  }
+
+  function renderLog(match, data, user) {
+    file = "match_" + data.id + ".log";
+    if (!GameAPI.multiplayer) {
+      log = practiceLog(match, data, user);
+    } else if (
+      typeof data.log !== "string" ||
+      !data.log ||
+      new TextEncoder().encode(data.log).length !== data.logSize
+    ) {
+      log = "";
+      $("result-reason").textContent += " Chưa nhận đủ log từ máy chủ.";
+    } else {
+      log = data.log;
+      if (!data.logSaved)
+        $("result-reason").textContent +=
+          " Máy chủ chưa lưu được log. Hãy tải bản sao.";
+    }
+    $("download-log").disabled = !log;
+    $("match-log").textContent = log;
+    document.querySelector("details.log").open = false;
+  }
+
+  function render(match, data, user, scores) {
+    const outcome = data.winner * (GameAPI.side || 1);
+    const opponent = match.opponent.name;
+    const title = resultTitle(outcome);
+    const reason = resultReason(data.reason, outcome, opponent);
+    for (const prefix of ["result", "end"]) {
+      $(prefix + "-title").textContent = title;
+      $(prefix + "-reason").textContent = reason;
+    }
+    $("result-players").textContent = user.name + " — " + opponent;
+    $("result-scores").replaceChildren(
+      scoreRow(user.name, scores.self, outcome),
+      scoreRow(opponent, scores.opponent, -outcome),
+    );
+    renderLog(match, data, user);
+  }
+
   window.Result = {
-    render: function (match, data, user) {
-      const outcome = data.winner * (GameAPI.side || 1);
-      const delta = outcome === 0 ? 0 : outcome === 1 ? 3 : -3;
-      const title =
-        outcome === 0
-          ? "Ván cờ hòa"
-          : outcome === 1
-            ? "Bạn thắng!"
-            : "Bạn thua ván này";
-      const reason =
-        data.reason === "RESIGNED"
-          ? outcome === -1
-            ? "Bạn đã đầu hàng."
-            : match.opponent.name + " đã đầu hàng."
-          : data.reason === "TIMEOUT"
-            ? outcome === -1
-              ? "Bạn đã hết thời gian."
-              : match.opponent.name + " đã hết thời gian."
-            : reasons[data.reason] || "Ván đã kết thúc.";
-      $("result-title").textContent = title;
-      $("result-reason").textContent = reason;
-      $("end-title").textContent = title;
-      $("end-reason").textContent = reason;
-      $("result-players").textContent = user.name + " — " + match.opponent.name;
-      $("result-scores").replaceChildren();
-      [
-        [user.name, delta, match.scoreBefore],
-        [match.opponent.name, -delta, match.opponent.score],
-      ].forEach(function (player) {
-        const row = document.createElement("tr");
-        [
-          player[0],
-          player[1] > 0 ? "Thắng" : player[1] < 0 ? "Thua" : "Hòa",
-          player[2] +
-            " → " +
-            (player[2] + player[1]) +
-            " (" +
-            (player[1] > 0 ? "+" : "") +
-            player[1] +
-            ")",
-        ].forEach(function (text) {
-          const cell = document.createElement("td");
-          cell.textContent = text;
-          row.appendChild(cell);
-        });
-        $("result-scores").appendChild(row);
-      });
-      file = "match_" + data.id + ".log";
-      log =
-        typeof data.log === "string"
-          ? data.log
-          : [
-              "MATCH " + data.id,
-              "START " + match.started,
-              "END " + new Date().toISOString(),
-              "WHITE " + user.name + " 127.0.0.1",
-              "BLACK " + match.opponent.name + " 127.0.0.1",
-              "MOVES",
-              ...data.moves.map((move, i) => i + 1 + ". " + move),
-              "RESULT " +
-                (data.winner === 1
-                  ? "1-0"
-                  : data.winner === -1
-                    ? "0-1"
-                    : "1/2-1/2"),
-              "REASON " + data.reason,
-            ].join("\n");
-      if (GameAPI.multiplayer) {
-        if (
-          !data.log ||
-          new TextEncoder().encode(data.log).length !== data.logSize
-        ) {
-          log = "";
-          $("result-reason").textContent += " Chưa nhận đủ log từ máy chủ.";
-        } else if (!data.logSaved) {
-          $("result-reason").textContent +=
-            " Máy chủ chưa lưu được log. Hãy tải bản sao.";
-        }
-      }
-      $("download-log").disabled = !log;
-      $("match-log").textContent = log;
-      document.querySelector("details.log").open = false;
-      return delta;
-    },
+    render,
     download: function () {
       if (!log) return;
       const url = URL.createObjectURL(

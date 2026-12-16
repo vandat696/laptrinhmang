@@ -143,15 +143,7 @@
           ")";
       }
     }
-    function update(data, action) {
-      Object.assign(user, data.self);
-      if (data.match) {
-        const match = data.match;
-        user.score = match.before;
-        RoomAPI.enter(match);
-        enterMatch(match.opponent, match.durationMs);
-        return;
-      }
+    function updatePlayers(data) {
       players = data.players.sort((a, b) => a.rank - b.rank);
       const list = JSON.stringify([data.self, players]);
       if (list !== lastList) {
@@ -159,28 +151,32 @@
         renderPlayers((id, durationMs) => sync("send", { id, durationMs }));
         $("empty-lobby").hidden = players.length > 0;
       }
-      const previous = invitation?.id;
-      invites = data.invites
-        .map((v) => {
-          const incoming = v.to === user.id;
-          return {
-            ...v,
-            direction: incoming ? "incoming" : "outgoing",
-            player: players.find((p) => p.id === (incoming ? v.from : v.to)),
-            expires: Date.now() + v.expiresInMs,
-          };
-        })
-        .filter((v) => v.player);
-      display(invites.find((v) => v.id === previous) || invites[0]);
-      const updates = (data.events || []).map((event) => {
-        const peer = players.find((p) => p.id === event.peer);
-        const label = peer ? peer.name : "Đối thủ";
-        const text = (notices[event.code] || "Lời mời đã thay đổi.").replace(
-          "Đối thủ",
-          label,
-        );
-        return "#" + event.id + " · " + text;
-      });
+    }
+
+    function toInvitation(invite) {
+      const incoming = invite.to === user.id;
+      const peerId = incoming ? invite.from : invite.to;
+      return {
+        ...invite,
+        direction: incoming ? "incoming" : "outgoing",
+        player: players.find((player) => player.id === peerId),
+        expires: Date.now() + invite.expiresInMs,
+      };
+    }
+
+    function eventMessage(event) {
+      const peer = players.find((player) => player.id === event.peer);
+      const text = notices[event.code] || "Lời mời đã thay đổi.";
+      return (
+        "#" +
+        event.id +
+        " · " +
+        text.replace("Đối thủ", peer?.name || "Đối thủ")
+      );
+    }
+
+    function updateMessage(data, action, previous) {
+      const updates = (data.events || []).map(eventMessage);
       if (data.error)
         message(notices[data.error] || "Không xử lý được yêu cầu.");
       else if (updates.length) message(updates.join(" "));
@@ -190,9 +186,26 @@
         message("");
       else if (previous && !invites.some((v) => v.id === previous))
         message("Lời mời không còn hiệu lực.");
+    }
+
+    function update(data, action) {
+      Object.assign(user, data.self);
+      if (data.match) {
+        RoomAPI.enter(data.match);
+        enterMatch(data.match.opponent, data.match.durationMs);
+        return;
+      }
+      updatePlayers(data);
+      const previous = invitation?.id;
+      invites = data.invites
+        .map(toInvitation)
+        .filter((invite) => invite.player);
+      display(invites.find((invite) => invite.id === previous) || invites[0]);
+      updateMessage(data, action, previous);
       failed = false;
     }
     // Serialize refreshes and actions. An old poll cannot reopen a closed screen.
+    let onExpired;
     let queue = Promise.resolve();
     function sync(action, values) {
       if (!visible || (pending && action === "list")) return;
@@ -209,6 +222,7 @@
           update(data, action);
         } catch (error) {
           if (!visible || version !== generation) return;
+          if (error.status === 404) return onExpired();
           failed = true;
           lastList = "";
           players = [];
@@ -216,18 +230,15 @@
           display(null);
           $("players").replaceChildren();
           $("empty-lobby").hidden = true;
-          message(
-            error.message === "HTTP 404"
-              ? "Phiên thử đã hết. Tải lại trang để vào sảnh."
-              : "Mất kết nối với sảnh. Đang thử lại…",
-          );
+          message("Mất kết nối với sảnh. Đang thử lại…");
         } finally {
           if (version === generation) pending--;
         }
       });
     }
     return {
-      init(callback) {
+      init(callback, expired) {
+        onExpired = expired;
         onMatch = callback;
         next.onclick = () =>
           display(invites[(invites.indexOf(invitation) + 1) % invites.length]);
@@ -255,7 +266,6 @@
         invites = [];
         display(null);
       },
-      updateScore() {}, // Scores come from the next C snapshot.
     };
   }
   if (window.RoomAPI) {
@@ -327,9 +337,9 @@
       clearInvite();
       renderInvite();
     },
-    updateScore: function (id, delta) {
+    setScore: function (id, score) {
       const player = players.find((p) => p.id === id);
-      if (player) player.score += delta;
+      if (player) player.score = score;
     },
   };
 })();

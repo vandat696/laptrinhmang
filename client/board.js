@@ -14,7 +14,8 @@
     endedId = null,
     opponentTimer = null,
     promotion = null,
-    onEnd;
+    onEnd,
+    onExpired;
   const mySide = () => GameAPI.side || 1;
   const name = (i) => "abcdefgh"[i % 8] + (Math.floor(i / 8) + 1);
   const sideOf = (p) => (p === "." ? 0 : p === p.toUpperCase() ? 1 : -1);
@@ -204,6 +205,15 @@
       void action("move", move);
     }, 550);
   }
+  function handleFailure(error, version, text) {
+    if (!active || version !== revision) return;
+    if (GameAPI.multiplayer && error.status === 404) {
+      onExpired();
+      return;
+    }
+    message(text, true);
+  }
+
   async function action(type, move) {
     if (!active || busy || !data || data.ended) return null;
     busy = true;
@@ -223,8 +233,7 @@
       );
       return next;
     } catch (error) {
-      if (active && version === revision)
-        message("Mất kết nối với máy chủ.", true);
+      handleFailure(error, version, "Mất kết nối với máy chủ.");
       return null;
     } finally {
       if (version === revision) {
@@ -246,8 +255,7 @@
       if ($("board-message").dataset.connection === "true") message("");
       advance();
     } catch (error) {
-      if (active && version === revision)
-        message("Mất kết nối với máy chủ.", true);
+      handleFailure(error, version, "Mất kết nối với máy chủ.");
     } finally {
       polling = false;
     }
@@ -297,8 +305,9 @@
     } else if (selected !== null) move(name(selected) + name(i));
   }
   window.Board = {
-    init: function (callback) {
+    init: function (callback, expired) {
       onEnd = callback;
+      onExpired = expired;
       $("claim-draw").addEventListener("click", () => action("claim"));
       $("flip-board").addEventListener("click", function () {
         flipped = !flipped;
@@ -355,8 +364,12 @@
         if (!active || version !== revision) return;
         accept(next, true);
       } catch (error) {
+        handleFailure(
+          error,
+          version,
+          "Không kết nối được máy chủ. Hãy thử lại.",
+        );
         if (active && version === revision) {
-          message("Không kết nối được máy chủ. Hãy thử lại.", true);
           $("turn-label").textContent = "Chưa bắt đầu";
           $("retry-game").hidden = false;
         }
@@ -383,8 +396,12 @@
             if (!active || version !== revision || !next.ended) return false;
             accept(next, true);
             return true;
-          } catch {
-            message("Máy chủ chưa xác nhận rời ván. Hãy thử lại.", true);
+          } catch (error) {
+            handleFailure(
+              error,
+              version,
+              "Máy chủ chưa xác nhận rời ván. Hãy thử lại.",
+            );
             return false;
           } finally {
             if (version === revision) busy = false;

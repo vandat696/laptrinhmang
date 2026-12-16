@@ -179,6 +179,20 @@ class ChessLabTest(unittest.TestCase):
         self.assertIn("584. b7b6\nEND ", result["log"])
         self.assertEqual(self.room(a, "state", id=game)["log"], result["log"])
 
+    def test_finished_scores_survive_departure(self):
+        (black, black_id), = self.join_tabs(1)
+        white = secrets.token_hex(16)
+        self.room(white, "join")
+        invite = self.room(white, "send", id=black_id)["invites"][0]["id"]
+        game = self.room(black, "accept", id=invite)["match"]["id"]
+        self.room(white, "leave")
+        result = self.room(black, "state", id=game)
+        self.assertEqual(result["scores"], {
+            "white": {"before": 42, "after": 39},
+            "black": {"before": 42, "after": 45},
+        })
+        self.assertEqual(self.room(black, "back", id=game)["self"]["score"], 45)
+
     def test_room_claim_draw_requires_turn(self):
         (a, _), (b, bid) = self.join_tabs(2)
         invite = self.room(a, "send", id=bid)["invites"][0]["id"]
@@ -190,6 +204,10 @@ class ChessLabTest(unittest.TestCase):
         self.assertEqual(self.room(b, "claim", id=game)["error"], "NO_CLAIM")
         result = self.room(a, "claim", id=game)
         self.assertEqual((result["winner"],result["reason"]), (0,"THREEFOLD"))
+        self.assertEqual(result["scores"], {
+            "white": {"before": 42, "after": 42},
+            "black": {"before": 42, "after": 42},
+        })
         self.assertIn("RESULT 1/2-1/2", result["log"])
         self.assertEqual(self.room(b, "resign", id=game)["reason"], "THREEFOLD")
         for key in [a,b]:
