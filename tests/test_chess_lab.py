@@ -2,6 +2,7 @@
 Build via run_chess_lab.ps1 first. This suite starts/stops its own C process.
 """
 import json
+from concurrent.futures import ThreadPoolExecutor
 import os
 from pathlib import Path
 import socket
@@ -227,6 +228,51 @@ class ChessLabTest(unittest.TestCase):
         self.assertEqual(self.room(c, "list")["self"]["rank"], 12)
         self.assertEqual(self.room(c, "accept", id=waiting)["error"], "RANK_GAP")
         self.assertFalse(self.room(a, "list")["invites"])
+
+    def test_sixteen_sessions_eight_games(self):
+        tabs = self.join_tabs(16)
+        self.assertEqual(len(self.room(tabs[0][0], "list")["players"]), 15)
+        with self.assertRaises(HTTPError) as error:
+            self.room(secrets.token_hex(16), "join")
+        self.assertEqual(error.exception.code, 503)
+
+        def pair(i):
+            (a, _), (b, bid) = tabs[i:i+2]
+            invite = self.room(a, "send", id=bid)["invites"][0]["id"]
+            game = self.room(b, "accept", id=invite)["match"]["id"]
+            return a,b,game
+
+        def finish(pair):
+            a,b,game = pair
+            for i, move in enumerate(["e2e4","e7e5","g1f3","b8c6"]):
+                self.assertTrue(self.room((a,b)[i%2], "move", id=game, move=move)["valid"])
+            first = self.room(b, "resign", id=game)
+            second = self.room(a, "resign", id=game)
+            self.assertEqual(first["winner"], 1)
+            self.assertEqual(second["log"], first["log"])
+            self.assertEqual(first["log"].encode(), (ROOT / "logs" / ("match_"+game+".log")).read_bytes())
+            self.assertEqual(self.room(a, "back", id=game)["self"]["score"], 45)
+            self.assertEqual(self.room(b, "back", id=game)["self"]["score"], 39)
+
+        with ThreadPoolExecutor(8) as pool:
+            games = list(pool.map(pair, range(0,16,2)))
+            self.assertEqual(len({g for a,b,g in games}), 8)
+            self.assertFalse(self.room(tabs[0][0], "list")["players"])
+            list(pool.map(finish, games))
+
+    def test_ten_accept_races(self):
+        (a, aid), (b, bid), (c, cid) = self.join_tabs(3)
+        with ThreadPoolExecutor(2) as pool:
+            for _ in range(10):
+                invites = [self.room(p, "send", id=bid)["invites"][0]["id"] for p in (a,c)]
+                result = list(pool.map(lambda v: self.room(b, "accept", id=v), invites))
+                self.assertEqual(sorted(r["error"] for r in result), ["", "NOT_FOUND"])
+                match = result[0]["match"]
+                self.assertEqual(match["id"], result[1]["match"]["id"])
+                winner = {aid:a, cid:c}[match["opponent"]["id"]]
+                self.room(b, "resign", id=match["id"])
+                for key in (winner,b):
+                    self.room(key, "back", id=match["id"])
 
     def test_room_timeout(self):
         (a, _), (b, bid) = self.join_tabs(2)

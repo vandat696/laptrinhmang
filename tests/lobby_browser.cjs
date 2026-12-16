@@ -78,6 +78,13 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:8020";
     assert.equal(await b.textContent("#match-log"), log);
     for (const p of [a, b]) {
       await p.click("#open-result");
+      const [download] = await Promise.all([
+        p.waitForEvent("download"), p.click("#download-log"),
+      ]);
+      const fs = require("node:fs");
+      const path = require("node:path");
+      const disk = path.join(__dirname, "..", "logs", download.suggestedFilename());
+      assert.deepEqual(fs.readFileSync(await download.path()), fs.readFileSync(disk));
       await p.click("#return-lobby");
     }
     await has(a, "#player-summary", "39 điểm");
@@ -135,7 +142,7 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:8020";
     await a.click("#logout");
     await a.waitForURL(base + "/");
     assert.deepEqual(errors, []);
-    console.log("PASS three tabs: recovery, competing invitations, cancel, decline, accept, clocks, both colors, mate, log, rematch, resign");
+    console.log("PASS three tabs: recovery, competing invitations, cancel, decline, accept, clocks, both colors, mate, log downloads, rematch, disconnect, resign, draw claim");
   } finally {
     await browser.close();
   }

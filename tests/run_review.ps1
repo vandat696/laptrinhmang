@@ -1,0 +1,76 @@
+param([string]$Compiler = "gcc", [string]$Python = "python",
+      [ValidateRange(1024,65534)][int]$Port = 8051)
+$ErrorActionPreference = "Stop"
+$root = Split-Path -Parent $PSScriptRoot
+$previousModule = $env:PLAYWRIGHT_MODULE
+$previousApp = $env:CHESS_APP_URL
+$previousLab = $env:CHESS_LAB_URL
+Push-Location -LiteralPath $root
+try {
+  $revision = git rev-parse --short HEAD
+  if ($LASTEXITCODE) { throw "Could not read HEAD" }
+  $folder = Join-Path $root ("build/review-" + $revision + "-" + [guid]::NewGuid().ToString("N"))
+  New-Item -ItemType Directory -Path $folder | Out-Null
+  Write-Output "Testing committed HEAD $revision in $folder"
+  git archive --format=zip --output="$folder/source.zip" HEAD
+  if ($LASTEXITCODE) { throw "Archive failed" }
+  Expand-Archive -LiteralPath "$folder/source.zip" -DestinationPath "$folder/source"
+  if (!$env:PLAYWRIGHT_MODULE) {
+    $env:PLAYWRIGHT_MODULE=(Resolve-Path build/browser-qa/node_modules/playwright-core).Path
+  }
+  Set-Location -LiteralPath "$folder/source"
+  $gcc=$Compiler
+  $py=$Python
+  New-Item -ItemType Directory -Path build -Force | Out-Null
+  function Confirm-Run([string]$task) {
+    if ($LASTEXITCODE -ne 0) { throw "Error $task" }
+    Write-Output "OK $task"
+  }
+  foreach ($round in 1,2) {
+    Write-Output "BEGIN round $round"
+    $flags = @("-std=c11","-Wall","-Wextra","-Wpedantic","-Werror")
+    if ($round -eq 1) { $flags += "-O2" } else { $flags += @("-O0","-g") }
+    Get-ChildItem client/*.js,tests/*.cjs | ForEach-Object { node --check $_.FullName; if ($LASTEXITCODE) { throw $_.Name } }
+    Write-Output "OK JS syntax"
+    & $gcc @flags server/*.c -o build/main.exe
+    Confirm-Run 'main compile'
+    # The main server is not started here. Only the test harness owns the QA ports.
+    & $gcc @flags server/chess.c server/lobby.c tests/test_minh.c -o build/test_minh.exe
+    Confirm-Run 'minh compile'
+    & .\build\test_minh.exe
+    Confirm-Run 'minh tests'
+    & $gcc @flags server/chess.c server/game.c server/log.c tests/test_duy.c -o build/test_duy.exe
+    Confirm-Run 'duy compile'
+    & .\build\test_duy.exe
+    Confirm-Run 'duy tests'
+    & $gcc @flags server/chess.c server/lobby.c server/game.c server/log.c tests/lobby_lab.c tests/test_integration.c -o build/integration.exe
+    Confirm-Run 'integration compile'
+    & .\build\integration.exe
+    Confirm-Run 'integration tests'
+    & $gcc @flags server/chess.c server/lobby.c server/game.c server/log.c tests/lobby_lab.c tests/chess_lab_server.c -lws2_32 -o build/chess_lab_server.exe
+    Confirm-Run 'lab compile'
+    & $py -X utf8 tests/test_chess_lab.py
+    Confirm-Run 'HTTP'
+    $qaPort = $Port + $round - 1
+    $env:CHESS_APP_URL="http://127.0.0.1:$qaPort"
+    $env:CHESS_LAB_URL=$env:CHESS_APP_URL+"/lab"
+    $exe=(Resolve-Path build/chess_lab_server.exe).Path
+    $server=Start-Process -FilePath $exe -ArgumentList "$qaPort" -WindowStyle Hidden -PassThru
+    try {
+      Start-Sleep -Milliseconds 500
+      if ($server.HasExited) { throw 'Server failed' }
+      foreach ($test in 'lobby_browser','app_browser','chess_lab_browser','chess_lab_clock_browser','chess_lab_resign_browser') {
+        node "tests/$test.cjs"
+        Confirm-Run $test
+      }
+    } finally {
+      if (!$server.HasExited -and $server.Path -eq $exe) { Stop-Process -Id $server.Id }
+    }
+    Write-Output "END round $round"
+  }
+} finally {
+  $env:PLAYWRIGHT_MODULE = $previousModule
+  $env:CHESS_APP_URL = $previousApp
+  $env:CHESS_LAB_URL = $previousLab
+  Pop-Location
+}
