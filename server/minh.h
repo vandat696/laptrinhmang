@@ -35,15 +35,15 @@ typedef enum {
     CHESS_DRAW_FIVEFOLD
 } ChessStatus;
 
-void chess_init(ChessPosition *position);
-int chess_parse_move(const char *text, ChessMove *move);
-int chess_in_check(const ChessPosition *position, int side);
+void chessInit(ChessPosition *position);
+int chessParseMove(const char *text, ChessMove *move);
+int chessInCheck(const ChessPosition *position, int side);
 /* Khong thay doi position neu nuoc di sai; game.c chan tran da ket thuc. */
-int chess_play(ChessPosition *position, ChessMove move);
-size_t chess_legal_moves(const ChessPosition *position, ChessMove *out, size_t capacity);
-ChessStatus chess_status(const ChessPosition *position);
+int chessPlay(ChessPosition *position, ChessMove move);
+size_t chessLegalMoves(const ChessPosition *position, ChessMove *out, size_t capacity);
+ChessStatus chessStatus(const ChessPosition *position);
 /* Ho tro game.c dem lap lai; bo qua halfmove, chi so EP khi bat duoc. */
-int chess_same_position(const ChessPosition *a, const ChessPosition *b);
+int chessSamePosition(const ChessPosition *a, const ChessPosition *b);
 
 /* Only positions since the last capture/pawn move can repeat.
  * At 150 halfmoves the game ends even without a claim. */
@@ -53,9 +53,9 @@ typedef struct {
     unsigned occurrences;
 } ChessHistory;
 
-void chess_record(ChessHistory *history, const ChessPosition *position);
-ChessStatus chess_history_status(const ChessPosition *position, const ChessHistory *history);
-const char *chess_claim_reason(const ChessPosition *position, const ChessHistory *history);
+void chessRecord(ChessHistory *history, const ChessPosition *position);
+ChessStatus chessHistoryStatus(const ChessPosition *position, const ChessHistory *history);
+const char *chessClaimReason(const ChessPosition *position, const ChessHistory *history);
 #define LOBBY_MAX_PLAYERS 128
 #define LOBBY_MAX_INVITES 128
 #define LOBBY_NAME_SIZE 32
@@ -94,21 +94,21 @@ typedef enum {
  * ca hai in_game truoc khi tra 1. Tra 0 khong thay doi trang thai.
  * API lobby + callback phai cung event loop hoac cung mutex. */
 typedef int (*LobbyCreateGame)(void *context, int white_id, int black_id);
-void lobby_init(Lobby *lobby);
-int lobby_ready(const LobbyPlayer *player);
-size_t lobby_list(const LobbyPlayer *players, size_t count, int self_id, LobbyPlayer *out,
+void lobbyInit(Lobby *lobby);
+int lobbyReady(const LobbyPlayer *player);
+size_t lobbyList(const LobbyPlayer *players, size_t count, int self_id, LobbyPlayer *out,
                   size_t capacity);
-void lobby_expire(Lobby *lobby, uint64_t now);
-void lobby_remove_player(Lobby *lobby, int player_id);
-LobbyResult lobby_challenge(Lobby *lobby, const LobbyPlayer *players, size_t count, int from,
+void lobbyExpire(Lobby *lobby, uint64_t now);
+void lobbyRemovePlayer(Lobby *lobby, int player_id);
+LobbyResult lobbyChallenge(Lobby *lobby, const LobbyPlayer *players, size_t count, int from,
                             int to, uint64_t now, uint64_t ttl, uint64_t *id);
 /* Thoi luong di cung loi moi, ben nhan khong the doi khi tra loi. */
-LobbyResult lobby_challenge_timed(Lobby *lobby, const LobbyPlayer *players, size_t count, int from,
+LobbyResult lobbyChallengeTimed(Lobby *lobby, const LobbyPlayer *players, size_t count, int from,
                                   int to, uint64_t now, uint64_t ttl, uint64_t duration_ms,
                                   uint64_t *id);
-const LobbyInvite *lobby_invite(const Lobby *lobby, uint64_t invite_id);
-LobbyResult lobby_cancel(Lobby *lobby, int actor, uint64_t invite_id, uint64_t now);
-LobbyResult lobby_reply(Lobby *lobby, const LobbyPlayer *players, size_t count, int actor,
-                        uint64_t invite_id, int accept, uint64_t now, LobbyCreateGame create_game,
+const LobbyInvite *lobbyInvite(const Lobby *lobby, uint64_t invite_id);
+LobbyResult lobbyCancel(Lobby *lobby, int actor, uint64_t invite_id, uint64_t now);
+LobbyResult lobbyReply(Lobby *lobby, const LobbyPlayer *players, size_t count, int actor,
+                        uint64_t invite_id, int accept, uint64_t now, LobbyCreateGame createGame,
                         void *context);
 #endif

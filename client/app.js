@@ -1,4 +1,4 @@
-/* Screen flow for the demo and local two-tab sessions. */
+/* Điều hướng trang chủ, tài khoản, sảnh, ván đấu và kết quả. */
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -94,6 +94,10 @@
   }
 
   function sessionExpired() {
+    if (window.AccountAPI) {
+      logout();
+      return;
+    }
     Board.stop();
     Lobby.hide();
     leaveAction = null;
@@ -129,7 +133,7 @@
     user = profile;
     match = null;
     show("lobby");
-    Lobby.show(user, true);
+    if (!window.RoomAPI) Lobby.show(user, true);
   });
   Lobby.init(startMatch, sessionExpired);
   Board.init(endMatch, sessionExpired);
@@ -143,7 +147,7 @@
     go(user ? "lobby" : "home");
   });
   $("enter-lobby").addEventListener("click", () => {
-    if (window.RoomAPI) return location.reload();
+    if (window.RoomAPI && !window.AccountAPI) return location.reload();
     go(user ? "lobby" : "login");
   });
   $("logout").addEventListener("click", function () {
@@ -197,7 +201,12 @@
   });
   $("download-log").addEventListener("click", Result.download);
   show("home");
-  if (window.RoomAPI) {
+  if (window.AccountAPI) {
+    $("enter-lobby").textContent = "Đăng nhập để chơi";
+    document.querySelector("#home-screen a").parentElement.hidden = true;
+    document.querySelector("footer").textContent =
+      "Cờ vua trực tuyến · Lập trình mạng";
+  } else if (window.RoomAPI) {
     $("guest-nav").hidden = true;
     $("enter-lobby").hidden = true;
     $("home-title").textContent = "Đang kết nối với sảnh…";

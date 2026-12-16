@@ -19,18 +19,18 @@ Báo cáo [phase 17](MINH_QA_PHASE_17.md) ghi nhận lỗi ở phiên bản cũ.
 | 2    | Lọc danh sách sẵn sàng                     | Đã loại chính mình, người vắng mặt, chưa xác thực hoặc đang chơi. Cần thay phiên và hạng thử bằng dữ liệu của Đạt **(còn thiếu)**                  |
 | 3    | Thách đấu và giới hạn 10 bậc               | Đã kiểm tra tại C cả lúc gửi lẫn nhận. Đúng 10 được phép, 11 bị chặn. Hạng thử tính theo điểm các phiên online                                     |
 | 4    | Nhận, từ chối, hủy, hết hạn                | Đã kiểm quyền theo ID phiên, hủy riêng theo ID lời mời và thu hồi lời mời cạnh tranh                                                               |
-| 5    | Chuyển vào cùng trận                       | Đã gọi `game_create` của Duy, hai tab cùng ID trận, chơi được hai màu, về sảnh và tái đấu                                                          |
+| 5    | Chuyển vào cùng trận                       | Đã gọi `gameCreate` của Duy, hai tab cùng ID trận, chơi được hai màu, về sảnh và tái đấu                                                          |
 | 6    | Luật và kết quả                            | Đã thử perft, nước đặc biệt, chiếu hết và các loại hòa nêu dưới. Đã có hòa lặp thế và yêu cầu hòa. Thế chết phức tạp **(còn thiếu)**               |
 | 7    | Kiểm thử và báo cáo                        | Có kết quả C, HTTP, Edge và tóm tắt kỹ thuật bên dưới. Báo cáo của hai thành viên, chạy trên máy demo và nghiệm thu đủ 13 tiêu chí **(còn thiếu)** |
 
 ### Báo cáo kỹ thuật phần Minh
 
-- **Phase 13.** `lobby_challenge_timed` lưu thời lượng vào lời mời.
-  `lobby_cancel` chỉ cho người gửi hủy ID đang còn hiệu lực.
-  `lobby_remove_player` thu hồi toàn bộ lời mời liên quan khi rời sảnh hoặc vào trận.
+- **Phase 13.** `lobbyChallengeTimed` lưu thời lượng vào lời mời.
+  `lobbyCancel` chỉ cho người gửi hủy ID đang còn hiệu lực.
+  `lobbyRemovePlayer` thu hồi toàn bộ lời mời liên quan khi rời sảnh hoặc vào trận.
 - **Phase 14.** Trong server thử, `tests/lobby_lab.c` tra khóa ngẫu nhiên của tab
   từ header `X-Lab-Key` để xác định người thao tác. Các yêu cầu chạy tuần tự.
-  Callback của `lobby_reply` kiểm tra hai người còn rảnh, gọi `game_create`,
+  Callback của `lobbyReply` kiểm tra hai người còn rảnh, gọi `gameCreate`,
   gắn cùng trận cho hai phiên và đặt cả hai bận trước khi trả thành công.
   Khi kết thúc, callback nhận điểm tạm và log từ C. Mỗi bên giữ được kết quả
   đến khi tự về sảnh. Chỉ tái sử dụng vùng nhớ trận khi cả hai đã rời.
@@ -65,19 +65,19 @@ Hướng dẫn bàn tự chơi nằm trong [CHESS_LAB.md](CHESS_LAB.md).
 
 ### Luật cờ
 
-- `chess_init` khởi tạo. Mảng 64 ô: a1=0, h1=7, a8=56; dấu chấm là ô rỗng;
+- `chessInit` khởi tạo. Mảng 64 ô: a1=0, h1=7, a8=56; dấu chấm là ô rỗng;
   quân trắng viết hoa, quân đen viết thường. Lượt trắng=1, đen=-1.
-- `chess_parse_move("e2e4", &move)`, phong cấp ví dụ `a7a8n`.
+- `chessParseMove("e2e4", &move)`, phong cấp ví dụ `a7a8n`.
   Chỉ nhận đúng 4/5 ký tự; không tự động phong hậu.
-- `chess_play(&position, move)` trả 1 khi đúng luật và cập nhật cả lượt;
+- `chessPlay(&position, move)` trả 1 khi đúng luật và cập nhật cả lượt;
   trả 0 khi sai, giữ nguyên thế cờ. Duy vẫn kiểm tra ID người chơi, đúng lượt
   của phiên và trận còn hoạt động trước khi gọi.
-- `chess_status` xác định trạng thái từ một thế cờ hợp lệ.
+- `chessStatus` xác định trạng thái từ một thế cờ hợp lệ.
   Chiếu hết được ưu tiên trước giới hạn 75 nước.
-  `chess_play` chỉ kiểm tra nước đi; Duy chặn nước tiếp theo khi trận đã kết thúc.
-- `chess_legal_moves` trả tổng số nước; chỉ ghi tối đa `capacity` phần tử.
+  `chessPlay` chỉ kiểm tra nước đi; Duy chặn nước tiếp theo khi trận đã kết thúc.
+- `chessLegalMoves` trả tổng số nước; chỉ ghi tối đa `capacity` phần tử.
   Dùng `out=NULL, capacity=0` để đếm trước khi cấp chỗ.
-- `chess_same_position` so sánh bàn cờ, lượt, quyền nhập thành và khả năng
+- `chessSamePosition` so sánh bàn cờ, lượt, quyền nhập thành và khả năng
   bắt tốt qua đường hợp lệ. Game giữ lịch sử để đếm lặp vị trí.
 - Có thể yêu cầu hòa ở lần lặp ba hoặc sau 50 nước mỗi bên không đi tốt,
   không bắt quân. Tự hòa khi lặp năm lần. Cần chốt thêm quy tắc của nhóm
@@ -90,12 +90,12 @@ Hướng dẫn bàn tự chơi nằm trong [CHESS_LAB.md](CHESS_LAB.md).
 - Đạt chuyển snapshot `LobbyPlayer[]` từ tài khoản/phiên thật; ID là ID phiên
   duy nhất và phải đổi sau mỗi lần đăng nhập, tên là chuỗi có kết thúc NUL,
   hạng là vị trí dương. Thứ hạng bằng điểm vẫn do account.c quyết định.
-- `lobby_list` trả tổng số người phù hợp; chỉ ghi tối đa `capacity`.
+- `lobbyList` trả tổng số người phù hợp; chỉ ghi tối đa `capacity`.
 - Mọi thao tác lobby và callback tạo trận chạy trên cùng vòng lặp hoặc
   được bảo vệ bởi cùng mutex nếu nhóm chọn pthread.
-- Gửi lời mời: `lobby_challenge`; chuyển đúng ID/hạn cho hai bên qua
+- Gửi lời mời: `lobbyChallenge`; chuyển đúng ID/hạn cho hai bên qua
   hàm gửi của Đạt. Hạn là tham số, không cố định chính sách 60 giây.
-- Nhận/từ chối: `lobby_reply`. Khi nhận lời hợp lệ, module gọi callback
+- Nhận/từ chối: `lobbyReply`. Khi nhận lời hợp lệ, module gọi callback
   `LobbyCreateGame(context, challenger, recipient)` của Duy.
   Callback phải kiểm tra lại, tạo đúng một trận, đặt `in_game` cho cả hai
   trước khi trả 1; trả 0 phải giữ nguyên trạng thái.
@@ -103,7 +103,7 @@ Hướng dẫn bàn tự chơi nằm trong [CHESS_LAB.md](CHESS_LAB.md).
 - Tạo trận thành công hủy mọi lời mời của cả hai người, ngăn một người vào
   hai trận. Hàm không gửi thông báo; tầng dispatch dùng snapshot lời mời
   để báo nhận/từ chối/hết hạn/hủy cho những client liên quan.
-- Gọi `lobby_remove_player` khi logout/disconnect; `lobby_expire` theo
+- Gọi `lobbyRemovePlayer` khi logout/disconnect; `lobbyExpire` theo
   thời gian đơn điệu cùng đơn vị với TTL. Bản thử tính đầu hàng khi rời phiên trong ván.
 - Lời mời hết hạn dùng slot lại được; ID không được tái sử dụng.
   Có giới hạn 128 người và 128 lời mời, báo lỗi khi đầy.
@@ -184,7 +184,7 @@ không ghi đè kết quả. Đã kiểm thử HTTP và Edge desktop/mobile.
 - [ ] Đạt/Duy xác nhận giao thức và API chung **(còn thiếu)**.
 - [x] Hủy riêng một lời mời và kiểm quyền người gửi, hoàn tất ở phase 13.
 - [ ] Nối sảnh và lời mời qua mạng thật; cần socket/phiên/thứ hạng của Đạt **(còn thiếu)**.
-- [x] Ghép nhận lời với game_create của Duy, hoàn tất ở phase 14–15 trên máy.
+- [x] Ghép nhận lời với gameCreate của Duy, hoàn tất ở phase 14–15 trên máy.
 
 Đề xuất chưa phải giao thức đã chốt. Không đổi server.h hoặc module của Đạt/Duy trong phase này.
 

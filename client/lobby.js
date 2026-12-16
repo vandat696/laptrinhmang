@@ -82,7 +82,11 @@
       "Hạng " + user.rank + " · " + user.score + " điểm";
     $("players").replaceChildren();
     players
-      .filter((player) => player.name.toLowerCase() !== user.name.toLowerCase())
+      .filter(
+        (player) =>
+          window.RoomAPI ||
+          player.name.toLowerCase() !== user.name.toLowerCase(),
+      )
       .forEach(function (player) {
         const row = document.createElement("tr");
         [player.name, player.rank, player.score].forEach(function (value) {

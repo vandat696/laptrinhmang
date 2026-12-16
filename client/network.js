@@ -1,6 +1,7 @@
-/* Local C HTTP adapters for timed games and two-tab lobby tests. */
+/* /play dùng phiên do server cấp. /lobby là bản thử hai tab. */
 (function () {
   "use strict";
+  const online = location.pathname === "/play";
   async function fetchJson(path, values, options) {
     const response = await fetch(path + "?" + new URLSearchParams(values), {
       cache: "no-store",
@@ -32,7 +33,7 @@
     }
     if (data.ended) {
       if (![1, 0, -1].includes(data.winner)) throw new Error("Invalid winner");
-      if (location.pathname === "/lobby") {
+      if (online || location.pathname === "/lobby") {
         if (!validScore(data.scores?.white) || !validScore(data.scores?.black))
           throw new Error("Missing final scores");
       } else if (!Number.isInteger(data.whiteDelta)) {
@@ -41,7 +42,7 @@
     }
     return data;
   }
-  if (location.pathname !== "/lobby") {
+  if (!online && location.pathname !== "/lobby") {
     async function practice(action, values) {
       const path = action ? "/api/game/" + action : "/api/game";
       const data = await fetchJson(path, values, {
@@ -62,7 +63,20 @@
   }
 
   // One key per tab. Keep it out of URLs.
-  const key = crypto.randomUUID().replaceAll("-", "");
+  let key = online ? "" : crypto.randomUUID().replaceAll("-", "");
+  if (online) {
+    window.AccountAPI = async function (action, username, password) {
+      const response = await fetch("/api/" + action, {
+        method: "POST",
+        body: username + "\n" + password,
+      });
+      if (!response.ok) throw { status: response.status };
+      const data = await response.json();
+      key = data.key;
+      joined = true;
+      return data.self;
+    };
+  }
   let match = null,
     joined = false,
     readingResult = false;
@@ -70,7 +84,7 @@
   function room(action, values = {}) {
     return fetchJson("/api/room/" + action, values, {
       method: "POST",
-      headers: { "X-Lab-Key": key },
+      headers: online ? { "X-Session": key } : { "X-Lab-Key": key },
       keepalive: action === "leave",
       signal: AbortSignal.timeout(5000),
     });

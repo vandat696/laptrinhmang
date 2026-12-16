@@ -66,7 +66,7 @@ static int attacked(const ChessPosition *position, int square, int by)
     return 0;
 }
 
-void chess_init(ChessPosition *position)
+void chessInit(ChessPosition *position)
 {
     if (!position)
         return;
@@ -77,7 +77,7 @@ void chess_init(ChessPosition *position)
     position->en_passant = -1;
 }
 
-int chess_parse_move(const char *text, ChessMove *move)
+int chessParseMove(const char *text, ChessMove *move)
 {
     size_t length;
     if (!text || !move)
@@ -94,7 +94,7 @@ int chess_parse_move(const char *text, ChessMove *move)
     return 1;
 }
 
-int chess_in_check(const ChessPosition *position, int side)
+int chessInCheck(const ChessPosition *position, int side)
 {
     int i;
     char king = side == CHESS_WHITE ? 'K' : 'k';
@@ -106,7 +106,7 @@ int chess_in_check(const ChessPosition *position, int side)
     return 1;
 }
 
-static void revoke_rook(ChessPosition *position, int square)
+static void revokeRook(ChessPosition *position, int square)
 {
     if (square == 0)
         position->castling &= ~CHESS_WQ;
@@ -118,7 +118,7 @@ static void revoke_rook(ChessPosition *position, int square)
         position->castling &= ~CHESS_BK;
 }
 
-int chess_play(ChessPosition *position, ChessMove move)
+int chessPlay(ChessPosition *position, ChessMove move)
 {
     ChessPosition next;
     int file_delta, rank_delta, type, side, step, square, capture, capture_square = -1;
@@ -166,7 +166,7 @@ int chess_play(ChessPosition *position, ChessMove move)
                                                  : (file_delta > 0 ? CHESS_BK : CHESS_BQ);
             if (move.from != home || !(position->castling & right) ||
                 position->board[rook] != (side == CHESS_WHITE ? 'R' : 'r') ||
-                chess_in_check(position, side))
+                chessInCheck(position, side))
                 return 0;
             step = file_delta > 0 ? 1 : -1;
             for (square = home + step; square != rook; square += step)
@@ -214,21 +214,21 @@ int chess_play(ChessPosition *position, ChessMove move)
         next.castling &= side == CHESS_WHITE ? ~(CHESS_WK | CHESS_WQ) : ~(CHESS_BK | CHESS_BQ);
     }
     if (type == 'r')
-        revoke_rook(&next, move.from);
+        revokeRook(&next, move.from);
     if (tolower((unsigned char)target) == 'r')
-        revoke_rook(&next, move.to);
+        revokeRook(&next, move.to);
     next.en_passant = type == 'p' && abs(rank_delta) == 2 ? move.from + side * 8 : -1;
     next.halfmove = type == 'p' || capture
                         ? 0
                         : (position->halfmove == UINT_MAX ? UINT_MAX : position->halfmove + 1);
     next.turn = -side;
-    if (chess_in_check(&next, side))
+    if (chessInCheck(&next, side))
         return 0;
     *position = next;
     return 1;
 }
 
-size_t chess_legal_moves(const ChessPosition *position, ChessMove *out, size_t capacity)
+size_t chessLegalMoves(const ChessPosition *position, ChessMove *out, size_t capacity)
 {
     int from, to, k;
     size_t count = 0;
@@ -243,7 +243,7 @@ size_t chess_legal_moves(const ChessPosition *position, ChessMove *out, size_t c
             for (k = 0; k < (promotion ? 4 : 1); ++k) {
                 ChessPosition next = *position;
                 ChessMove move = {from, to, promotion ? "qrbn"[k] : 0};
-                if (chess_play(&next, move)) {
+                if (chessPlay(&next, move)) {
                     if (out && count < capacity)
                         out[count] = move;
                     ++count;
@@ -256,7 +256,7 @@ size_t chess_legal_moves(const ChessPosition *position, ChessMove *out, size_t c
 
 /* Chi cac mau chac chan: K/K, K+B/K, K+N/K, chi tuong cung mau o.
  * Khong doan hoa the khoa tot phuc tap. */
-static int dead_material(const ChessPosition *position)
+static int deadMaterial(const ChessPosition *position)
 {
     int i, bishops = 0, knights = 0, bc = -1, mixed = 0;
     for (i = 0; i < 64; ++i) {
@@ -277,22 +277,22 @@ static int dead_material(const ChessPosition *position)
     return bishops + knights <= 1 || (knights == 0 && !mixed);
 }
 
-ChessStatus chess_status(const ChessPosition *position)
+ChessStatus chessStatus(const ChessPosition *position)
 {
-    int check = chess_in_check(position, position->turn);
-    if (chess_legal_moves(position, NULL, 0) == 0) {
+    int check = chessInCheck(position, position->turn);
+    if (chessLegalMoves(position, NULL, 0) == 0) {
         if (!check)
             return CHESS_DRAW_STALEMATE;
         return position->turn == CHESS_WHITE ? CHESS_BLACK_WINS : CHESS_WHITE_WINS;
     }
-    if (dead_material(position))
+    if (deadMaterial(position))
         return CHESS_DRAW_MATERIAL;
     if (position->halfmove >= 150)
         return CHESS_DRAW_75_MOVES;
     return check ? CHESS_CHECK : CHESS_PLAYING;
 }
 
-static int effective_ep(const ChessPosition *position)
+static int effectiveEp(const ChessPosition *position)
 {
     int file_delta, from;
     if (position->en_passant < 0 || position->en_passant >= 64)
@@ -307,19 +307,19 @@ static int effective_ep(const ChessPosition *position)
         move.from = from;
         move.to = position->en_passant;
         move.promotion = 0;
-        if (chess_play(&next, move))
+        if (chessPlay(&next, move))
             return position->en_passant;
     }
     return -1;
 }
 
-int chess_same_position(const ChessPosition *a, const ChessPosition *b)
+int chessSamePosition(const ChessPosition *a, const ChessPosition *b)
 {
     return a && b && a->turn == b->turn && a->castling == b->castling &&
-           memcmp(a->board, b->board, 64) == 0 && effective_ep(a) == effective_ep(b);
+           memcmp(a->board, b->board, 64) == 0 && effectiveEp(a) == effectiveEp(b);
 }
 
-void chess_record(ChessHistory *history, const ChessPosition *position)
+void chessRecord(ChessHistory *history, const ChessPosition *position)
 {
     if (!history || !position)
         return;
@@ -329,21 +329,21 @@ void chess_record(ChessHistory *history, const ChessPosition *position)
         return;
     history->occurrences = 1;
     for (size_t i = 0; i < history->count; ++i)
-        if (chess_same_position(&history->positions[i], position))
+        if (chessSamePosition(&history->positions[i], position))
             ++history->occurrences;
     history->positions[history->count++] = *position;
 }
 
-ChessStatus chess_history_status(const ChessPosition *position, const ChessHistory *history)
+ChessStatus chessHistoryStatus(const ChessPosition *position, const ChessHistory *history)
 {
-    ChessStatus status = chess_status(position);
+    ChessStatus status = chessStatus(position);
     if ((status == CHESS_CHECK || status == CHESS_PLAYING) && history && history->occurrences >= 5)
         return CHESS_DRAW_FIVEFOLD;
     return status;
 }
 
 /* Call only while the game is active and on the claimant's turn. */
-const char *chess_claim_reason(const ChessPosition *position, const ChessHistory *history)
+const char *chessClaimReason(const ChessPosition *position, const ChessHistory *history)
 {
     if (history && history->occurrences >= 3)
         return "THREEFOLD";

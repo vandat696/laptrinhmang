@@ -1,4 +1,4 @@
-param([string]$Compiler = "gcc", [string]$Python = "python",
+param([string]$Compiler = "gcc", [string]$Python = "python", [switch]$WithWSL,
       [ValidateRange(1024,65534)][int]$Port = 8051,
       [ValidateRange(1,2)][int]$Rounds = 2)
 $ErrorActionPreference = "Stop"
@@ -27,16 +27,18 @@ try {
   }
   $rules = @("server/chess.c", "server/lobby.c")
   $matchSources = @("server/game.c", "server/log.c")
-  $labSources = $rules + $matchSources + @("tests/lobby_lab.c")
+  $labSources = $rules + $matchSources + @("server/room.c", "server/protocol.c", "tests/lobby_lab.c")
   foreach ($round in 1..$Rounds) {
     Write-Output "BEGIN round $round"
     $flags = @("-std=c11","-Wall","-Wextra","-Wpedantic","-Werror")
     if ($round -eq 1) { $flags += "-O2" } else { $flags += @("-O0","-g") }
     Get-ChildItem client/*.js,tests/*.cjs | ForEach-Object { node --check $_.FullName; if ($LASTEXITCODE) { throw $_.Name } }
     Write-Output "OK JS syntax"
-    & $Compiler @flags server/*.c -o build/main.exe
-    Confirm-Run 'main compile'
-    # The main server is not started here. Only the test harness owns the QA ports.
+    # The main server needs POSIX sockets and libcrypt.
+    if ($WithWSL) {
+      & wsl.exe --exec make -B test
+      Confirm-Run 'Linux server build and tests'
+    }
     & $Compiler @flags @rules tests/test_minh.c -o build/test_minh.exe
     Confirm-Run 'minh compile'
     & .\build\test_minh.exe

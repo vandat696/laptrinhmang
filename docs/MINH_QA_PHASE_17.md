@@ -48,7 +48,7 @@ Nguồn yêu cầu gồm [đề bài và thang điểm](../PROJECT_NOTES.md) cù
 ### 1. Cao · Ván bị kẹt hoặc mất lịch sử sau 512 lượt đi đơn
 
 - **Thử hai lần qua HTTP và hai cấu hình C.** Lặp cụm `g1f3 g8f6 f3g1 f6g8` 32 lần, xen một nước tốt mỗi bên trên các cột a, b, c, d ở cuối mỗi cụm 128 lượt đi để đặt lại bộ đếm 75 nước. Dùng hành vi hiện tại chưa tự xử hòa lặp thế.
-- **Thực tế.** Lượt 513 trả `HISTORY_LIMIT` trong khi `ended=false` và còn 20 nước hợp lệ. Gọi trực tiếp `game_move` thì 520 lượt được chấp nhận nhưng chỉ lưu 512 lượt.
+- **Thực tế.** Lượt 513 trả `HISTORY_LIMIT` trong khi `ended=false` và còn 20 nước hợp lệ. Gọi trực tiếp `gameMove` thì 520 lượt được chấp nhận nhưng chỉ lưu 512 lượt.
 - **Duy và Minh.** `tests/lobby_lab.c:191`, `server/game.c:100–105`. Bảo đảm mỗi nước được chấp nhận đều ghi được vào lịch sử. Kiểm tra dung lượng trước khi đổi bàn cờ, thống nhất xử lý khi hết chỗ. Thử lại cả API lẫn log hai bên.
 
 ### 2. Cao · Đã xác nhận rời nhưng vẫn mắc trong ván khi chưa tải được bàn
@@ -60,7 +60,7 @@ Nguồn yêu cầu gồm [đề bài và thang điểm](../PROJECT_NOTES.md) cù
 ### 3. Cao · Ghi hoặc chuyển log thất bại nhưng thiếu trạng thái báo lỗi
 
 - **Thử hai cấu hình C.** Chạy từ thư mục không có `logs/`, cho hàm gửi trả lỗi ở cả hai người. Kết thúc ván vẫn trả 1, gọi gửi hai lần, không có file và không lưu kết quả giao nhận. Khi bỏ qua hàm cập nhật điểm, cờ `score_applied` vẫn bằng 1.
-- **Duy và Đạt.** `server/game.c:70–85` bỏ qua kết quả của `log_write` và `log_send`. `server/log.c:87` không so số byte thực ghi. Cần tách trạng thái kết thúc ván, cập nhật điểm và giao log cho từng người. Thử gửi lại khi ghi/gửi lỗi, không cộng điểm hai lần.
+- **Duy và Đạt.** `server/game.c:70–85` bỏ qua kết quả của `logWrite` và `logSend`. `server/log.c:87` không so số byte thực ghi. Cần tách trạng thái kết thúc ván, cập nhật điểm và giao log cho từng người. Thử gửi lại khi ghi/gửi lỗi, không cộng điểm hai lần.
 
 ### 4. Vừa · Mất popup thắng khi đang hỏi xác nhận rời ván
 
@@ -79,7 +79,7 @@ Nguồn yêu cầu gồm [đề bài và thang điểm](../PROJECT_NOTES.md) cù
 - **Phiên.** Sau 120 giây không có yêu cầu từ tab, C thu hồi phiên khi xử lý yêu cầu tiếp theo. Đã kiểm chứng bằng mốc thời gian mô phỏng. Tab ở trang kết quả cũng có thể mất phiên vì ngừng hỏi trạng thái. Khi một người mất phiên trong ván, đối thủ còn kết nối thắng ở bản thử. Cần chốt chính sách cho phiên thật.
 - **Mạng.** Một yêu cầu được gửi thành hai phần cách nhau khoảng 550 ms đã làm yêu cầu danh sách của tab khác chờ 547 ms trong một lần đo. `tests/chess_lab_server.c:650–652` thực hiện nhận, xử lý và đóng lần lượt. Đây là số đo cục bộ, chưa dùng để suy ra sức tải của server chính.
 - **Log.** Ví dụ nhận được `START 362784359` và `END 362785218`. Đây là mili giây từ đồng hồ đơn điệu, không xác định được ngày giờ thực. Tiếp tục dùng đồng hồ đơn điệu để tính giờ chơi, lưu riêng thời điểm thực và IP lấy từ kết nối cho log chính thức.
-- **API trận.** `game_init` tạo trạng thái được `game_is_active` coi là đang chơi ngay khi chưa gọi `game_create`. Bản thử kiểm tra thêm số người giữ trận. Cần thống nhất trạng thái ô trận trống trước khi ghép server.
+- **API trận.** `gameInit` tạo trạng thái được `gameIsActive` coi là đang chơi ngay khi chưa gọi `gameCreate`. Bản thử kiểm tra thêm số người giữ trận. Cần thống nhất trạng thái ô trận trống trước khi ghép server.
 - **Điểm và hạng.** Điểm tạm được C tính, hạng ở `tests/lobby_lab.c:100` dựa theo vị trí ô phiên. Đổi điểm chưa đổi hạng. `client/result.js` tự suy ra chênh lệch điểm và có thể tạo log mẫu khi thiếu dữ liệu C. Khi ghép chính thức cần phân biệt log đã nhận đủ với log dựng tại máy.
 
 ## 5. Kiểm chứng bổ sung đã đạt

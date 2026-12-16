@@ -5,3 +5,5 @@
 *.dll
 # Generated match logs (including test games).
 /logs/match_*.log
+
+/data/accounts.txt*

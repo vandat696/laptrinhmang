@@ -1,6 +1,33 @@
 # Cờ vua — server C, giao diện HTML/JavaScript
 
+Tên hàm do nhóm viết dùng `camelCase`, ví dụ `serverRun()`, `chessPlay()` và
+`gameCreate()`. Tên hàm thư viện giữ theo API của thư viện. Kiểu dữ liệu dùng
+`PascalCase`, hằng số và macro dùng `UPPER_SNAKE_CASE`.
+
 Repository: https://github.com/vandat696/laptrinhmang
+
+## Chơi trực tuyến bằng tài khoản thật
+
+Server chính chạy trên Linux hoặc WSL với GCC, Make và libcrypt (libxcrypt).
+Trên Ubuntu cần `build-essential`, `libcrypt-dev` và `python3` để chạy kiểm thử.
+Trong PowerShell tại thư mục gốc của dự án, chạy
+
+```powershell
+wsl --exec make run
+```
+
+Mở [trang chơi](http://127.0.0.1:8080/) ở hai tab, đăng ký hai tên khác nhau.
+Tại sảnh, một bên nhấn **Thách đấu**, bên kia nhấn **Chấp nhận**.
+Để thử nhanh, đi e2–e4 rồi cho bên đen đầu hàng. Cả hai có thể tải log ở trang
+kết quả. Đăng xuất và đăng nhập lại để kiểm tra điểm. Dừng server bằng Ctrl+C.
+
+Trong Linux, dùng `make run` để chạy hoặc `make test` để kiểm tra bằng dữ liệu
+tách riêng. Từ PowerShell dùng `wsl --exec make test`.
+Xem [báo cáo phần Đạt](docs/DAT_SERVER.md) để giải thích socket, bộ đệm, phiên,
+xếp hạng và cách chạy trên mạng LAN. Server dùng HTTP chưa mã hóa, chỉ dùng
+tài khoản thử và mạng tin cậy.
+
+## Bản thử độc lập của Minh trên cổng 8020
 
 Nhánh làm việc của Đặng Hoàng Minh: `minh_work`.
 
@@ -13,7 +40,7 @@ Bàn cờ và kết quả chỉ mở theo trạng thái trận, không có tab t
 
 **Chơi hai người trên cùng máy** tại [`/lobby`](http://127.0.0.1:8020/lobby).
 Hai tab dùng chung ván do C quản lý. Trang `/` giữ chế độ đối thủ mẫu và
-`/lab` cho phép tự đi cả hai bên. Tài khoản và xếp hạng chính thức đang chờ ghép.
+`/lab` cho phép tự đi cả hai bên. Bản thử dùng dữ liệu tạm riêng.
 
 ## Chạy thử nhanh trên Windows
 
@@ -216,7 +243,7 @@ Script `tests/run_duy.ps1` lưu log thử ở `build/duy/logs/`, tránh ghi đè
 Script kiểm tra **commit HEAD**, bỏ qua thay đổi chưa commit. Mỗi lần chạy
 tạo thư mục riêng trong `build/review-*` để giữ log và ảnh kiểm tra. Mặc định
 dùng cổng 8051 và 8052. Hai vòng lần lượt dùng `-O2` và `-O0 -g`.
-Script chỉ biên dịch chương trình chính, chạy các ca web trên server thử C.
+Các ca web chạy trên server thử C. Thêm `-WithWSL` để chạy cả `make test` của server chính.
 
 ## Push nhánh minh_work lên GitHub
 

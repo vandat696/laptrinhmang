@@ -58,32 +58,95 @@ typedef void (*GameScoreUpdate)(void *context, int player_id, int delta);
 typedef int (*GameSendResult)(void *context, int player_id, const ChessGame *game,
                               const char *log_text, size_t log_size);
 
-int game_white_delta(int winner);
-void game_init(ChessGame *game);
-int game_create(ChessGame *game, uint64_t id, uint64_t now, int white_id, int black_id,
+int gameWhiteDelta(int winner);
+void gameInit(ChessGame *game);
+int gameCreate(ChessGame *game, uint64_t id, uint64_t now, int white_id, int black_id,
                 const char *white_name, const char *black_name, const char *white_ip,
                 const char *black_ip);
-int game_is_active(const ChessGame *game);
-int game_move(ChessGame *game, int player_id, const char *move_text, uint64_t now,
-              GameScoreUpdate score_update, void *score_context, GameSendResult send_result,
+int gameIsActive(const ChessGame *game);
+int gameMove(ChessGame *game, int player_id, const char *move_text, uint64_t now,
+              GameScoreUpdate scoreUpdate, void *score_context, GameSendResult sendResult,
               void *send_context);
-int game_claim_draw(ChessGame *game, int player_id, uint64_t now, GameScoreUpdate score_update,
-                    void *score_context, GameSendResult send_result, void *send_context);
-int game_resign(ChessGame *game, int player_id, uint64_t now, GameScoreUpdate score_update,
-                void *score_context, GameSendResult send_result, void *send_context);
-int game_timeout(ChessGame *game, int timed_out_player_id, uint64_t now,
-                 GameScoreUpdate score_update, void *score_context, GameSendResult send_result,
+int gameClaimDraw(ChessGame *game, int player_id, uint64_t now, GameScoreUpdate scoreUpdate,
+                    void *score_context, GameSendResult sendResult, void *send_context);
+int gameResign(ChessGame *game, int player_id, uint64_t now, GameScoreUpdate scoreUpdate,
+                void *score_context, GameSendResult sendResult, void *send_context);
+int gameTimeout(ChessGame *game, int timed_out_player_id, uint64_t now,
+                 GameScoreUpdate scoreUpdate, void *score_context, GameSendResult sendResult,
                  void *send_context);
 
 /* Retry only failed outputs. State and scores remain final. */
-int game_retry_delivery(ChessGame *game, const char *directory, GameSendResult send_result,
+int gameRetryDelivery(ChessGame *game, const char *directory, GameSendResult sendResult,
                         void *send_context);
 
-void log_begin(MatchLog *log, const ChessGame *game);
-void log_append_move(MatchLog *log, const char *move_text);
-void log_finish(MatchLog *log, const ChessGame *game);
-int log_write(MatchLog *log, const char *directory);
-int log_send(const MatchLog *log, const ChessGame *game, GameSendResult send_result,
+void logBegin(MatchLog *log, const ChessGame *game);
+void logAppendMove(MatchLog *log, const char *move_text);
+void logFinish(MatchLog *log, const ChessGame *game);
+int logWrite(MatchLog *log, const char *directory);
+int logSend(const MatchLog *log, const ChessGame *game, GameSendResult sendResult,
              void *send_context);
 
+/* Sessions and online games */
+#define ROOM_SIZE 16
+
+typedef struct {
+    ChessGame game;
+    uint64_t duration, remaining[2], updated;
+    int readers, before[2], after[2];
+    char log[GAME_LOG_SIZE];
+} RoomMatch;
+
+typedef struct {
+    char key[33], ip[GAME_IP_SIZE];
+    LobbyPlayer *player;
+    RoomMatch *match;
+    uint64_t seen;
+    int score;
+
+    struct {
+        uint64_t id;
+        int peer;
+        const char *code;
+    } events[LOBBY_MAX_INVITES];
+
+    size_t event_count;
+} RoomSession;
+
+RoomSession *roomPlayer(int id);
+void roomLeave(RoomSession *session, uint64_t now);
+LobbyResult roomAction(RoomSession *session, const char *action, uint64_t id, uint64_t duration,
+                        uint64_t now);
+size_t roomList(RoomSession *session, LobbyPlayer *ready, LobbyInvite *invites, size_t *count,
+                 uint64_t now);
+const char *roomMove(RoomSession *session, const char *action, const char *move, uint64_t now);
+void roomTick(uint64_t now);
+int roomFull(void);
+RoomSession *roomFind(const char *key, uint64_t now);
+RoomSession *roomOpen(const char *key, const char *name, const char *ip, int points, uint64_t now);
+void refreshAccounts(RoomSession sessions[], LobbyPlayer players[]);
+
+/* HTTP and JSON */
+typedef struct {
+    const ChessPosition *position;
+    const ChessHistory *history;
+    char (*moves)[GAME_MOVE_SIZE];
+    size_t played;
+    uint64_t id, duration, white_ms, black_ms;
+    int start_turn, ended, winner;
+    const char *reason;
+} GameView;
+
+int append(char *out, size_t cap, size_t *used, const char *format, ...);
+int checkedKing(const ChessPosition *position);
+int appendLegal(char *out, size_t cap, size_t *used, const ChessPosition *position, int ended);
+int gameJson(const GameView *view, const char *error, char *out, size_t cap);
+int queryValue(const char *query, const char *key, char *out, size_t capacity);
+int unsignedValue(const char *text, uint64_t *out);
+int roomJson(RoomSession *session, LobbyResult result, uint64_t now, char *out, size_t cap);
+int matchJson(RoomMatch *match, const char *error, char *out, size_t cap);
+
+int accountsLoad(void);
+int accountsFlush(void);
+int authenticate(int signup, char *body, const char *ip, uint64_t now, char *json, size_t cap);
+int serverRun(const char *address, int port);
 #endif /* CHESS_SERVER_H */

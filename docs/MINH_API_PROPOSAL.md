@@ -141,21 +141,21 @@ LOBBY_FULL, LOBBY_NOT_FOUND, LOBBY_FORBIDDEN, LOBBY_EXPIRED, LOBBY_CREATE_FAILED
 
 1. Đạt chuyển yêu cầu đã nhận đủ tới handler phù hợp và cung cấp người gửi
    từ phiên server. Không nhận actor/from từ dữ liệu client.
-2. Minh lấy snapshot LobbyPlayer[] từ trạng thái thật, gọi lobby_list hoặc
-   lobby_challenge/lobby_reply bằng ID phiên tin cậy.
+2. Minh lấy snapshot LobbyPlayer[] từ trạng thái thật, gọi lobbyList hoặc
+   lobbyChallenge/lobby_reply bằng ID phiên tin cậy.
 3. Giới hạn 10 bậc được quyết định ở C theo vị trí xếp hạng. GUI có thể vô
    hiệu nút để hỗ trợ sử dụng; server vẫn phải kiểm tra.
-4. Khi nhận lời, callback trong tests/lobby_lab.c kiểm tra lại hai người rảnh và gọi game_create của Duy, tạo đúng một
+4. Khi nhận lời, callback trong tests/lobby_lab.c kiểm tra lại hai người rảnh và gọi gameCreate của Duy, tạo đúng một
    trận và đánh dấu cả hai đang chơi trước khi trả 1. Trả 0 giữ nguyên trạng thái.
 5. Chữ ký callback hiện chỉ trả 1/0; cách trao ID trận và màu quân cho handler
    gửi match.started cần Duy/cả nhóm chốt **(còn thiếu)**.
 6. Thao tác đọc trạng thái, kiểm tra và tạo trận phải cùng event loop hoặc
    dưới cùng cơ chế khóa nếu nhóm chọn đa luồng.
-7. Minh gọi lobby_expire theo thời gian đơn điệu cùng đơn vị TTL; gọi
-   lobby_remove_player khi rời sảnh/mất kết nối. Handler giữ thông tin lời
+7. Minh gọi lobbyExpire theo thời gian đơn điệu cùng đơn vị TTL; gọi
+   lobbyRemovePlayer khi rời sảnh/mất kết nối. Handler giữ thông tin lời
    mời cần báo trước khi thay đổi để gửi sự kiện hủy/hết hạn đúng client.
-8. `lobby_cancel` hủy riêng theo inviteId và kiểm tra quyền người mời.
-   `lobby_remove_player` hủy mọi lời mời liên quan một người.
+8. `lobbyCancel` hủy riêng theo inviteId và kiểm tra quyền người mời.
+   `lobbyRemovePlayer` hủy mọi lời mời liên quan một người.
 9. Sau thay đổi, tab cập nhật danh sách bằng HTTP. Để dùng server chính cần
    nguồn sự kiện đăng nhập/đăng xuất của Đạt **(còn thiếu)**.
 
@@ -177,7 +177,7 @@ LOBBY_FULL, LOBBY_NOT_FOUND, LOBBY_FORBIDDEN, LOBBY_EXPIRED, LOBBY_CREATE_FAILED
 | ------- | ---------------------------------------------------------------------------------------- |
 | Minh    | Ví dụ JSON, handler sảnh, GUI và ánh xạ lỗi; đề xuất này đã có                           |
 | Đạt     | Transport/endpoint, phiên tin cậy, nguồn thứ hạng, hàm gửi và dispatch **(còn thiếu)**   |
-| Duy     | Đã có game_create. Quy ước match.started và chuyển log qua kết nối chính **(còn thiếu)** |
+| Duy     | Đã có gameCreate. Quy ước match.started và chuyển log qua kết nối chính **(còn thiếu)** |
 | Cả nhóm | Xác nhận giao thức, TTL, giới hạn và chính sách mất kết nối **(còn thiếu)**              |
 
 Xem [kết quả tích hợp và các bước tiếp theo](MINH_PROGRESS.md).
