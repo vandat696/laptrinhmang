@@ -95,6 +95,7 @@
   }
 
   window.Result = {
+    resultReason,
     render,
     download: function () {
       if (!log) return;

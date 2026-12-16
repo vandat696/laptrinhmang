@@ -73,12 +73,117 @@ footer {
   margin-inline: auto;
 }
 .navbar {
+  position: relative;
   display: flex;
   justify-content: space-between;
   align-items: center;
   gap: 16px;
   min-height: 66px;
   border-bottom: 1px solid #ddd;
+}
+#member-nav [aria-current] {
+  font-weight: bold;
+  color: #31593d;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+#bell {
+  position: relative;
+  display: grid;
+  place-items: center;
+  padding: 6px;
+  border: 0;
+  border-radius: 50%;
+  color: #31593d;
+  background: #edf3ee;
+}
+#unread {
+  position: absolute;
+  right: -6px;
+  top: -5px;
+  border-radius: 12px;
+  padding: 1px 5px;
+  font-size: 11px;
+  background: #ab3b2c;
+  color: white;
+}
+#notifications {
+  position: absolute;
+  right: 0;
+  top: 100%;
+  z-index: 10;
+  width: min(340px, 100%);
+  padding: 18px;
+  max-height: 60vh;
+  overflow: auto;
+  background: white;
+  box-shadow: 0 8px 28px #13261924;
+  border: 1px solid #dce4dc;
+  border-radius: 10px;
+}
+#notice-list button, #step-list button {
+  background: white;
+  color: inherit;
+  padding: 10px;
+  border: 0;
+  text-align: left;
+}
+#notice-list button {
+  width: 100%;
+  border-top: 1px solid #eee;
+  overflow-wrap: anywhere;
+}
+#notice-list small { display: block; color: #666; }
+#notice-list button:hover, #step-list button:hover { background: #edf3ee; }
+#history-list, #replay { margin-top: 18px; }
+.history-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 18px;
+  padding: 16px 0;
+  border-top: 1px solid #e1e5e1;
+  overflow-wrap: anywhere;
+}
+.history-row p { font-size: 14px; }
+.history-row span {
+  padding: 4px 10px;
+  font-size: 13px;
+  font-weight: bold;
+  border-radius: 20px;
+}
+.win { color: #245633; background: #e1f2e6; }
+.loss { color: #92382c; background: #fbeae6; }
+.draw { background: #eee; }
+#replay {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 28px;
+}
+#replay-title, #step-label { margin-top: 18px; overflow-wrap: anywhere; }
+.replay-controls, #history-pages {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+.replay-controls button { min-width: 38px; padding: 6px; }
+#play-steps { width: 100px; }
+#step-list {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  max-height: 320px;
+  overflow: auto;
+  margin-top: 12px;
+}
+#step-list button.current { background: #3c5745; color: white; }
+@media (max-width: 640px) {
+  #replay { grid-template-columns: 1fr; gap: 16px; }
+  #step-list { max-height: 160px; }
+  .history-row { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+  .history-row div { grid-row: span 2; }
+  .navbar { padding-block: 10px; }
 }
 .brand {
   color: inherit;

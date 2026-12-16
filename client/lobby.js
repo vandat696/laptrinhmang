@@ -181,6 +181,11 @@
 
     function updateMessage(data, action, previous) {
       const updates = (data.events || []).map(eventMessage);
+      if (window.AccountAPI) {
+        for (const text of updates) MatchHistory.notify(text, "lobby");
+        for (const item of invites)
+          if (item.direction === "incoming") MatchHistory.invite(item);
+      }
       if (data.error)
         message(notices[data.error] || "Không xử lý được yêu cầu.");
       else if (updates.length) message(updates.join(" "));

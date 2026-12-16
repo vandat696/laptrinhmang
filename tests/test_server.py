@@ -94,14 +94,45 @@ with tempfile.TemporaryDirectory() as tmp:
         assert again["scores"]["black"]["after"] == 3
         log = (folder / "logs" / ("match_" + match["id"] + ".log")).read_text()
         assert log == again["log"] == result["log"]
+        api("history" + mid, third, status=404)
+        api("history" + mid, status=404)
+        assert not api("history", third)["games"]
+        for key in (white, black):
+            assert api("history", key)["games"][0]["count"] == 4
+            replay = api("history" + mid, key)
+            board = list(replay["initial"])
+            for move, *changes in replay["steps"]:
+                for square, piece in zip(changes[::2], changes[1::2]):
+                    board[square] = piece
+            assert "".join(board) == result["board"]
         assert "Đạt 127.0.0.1" in log and "4. d8h4" in log
         assert "123456Ab!" not in (folder / "data/accounts.txt").read_text()
+
+        # Old log format, including moves that change more than two squares.
+        cases = [
+            ("e2e4 a7a6 e4e5 d7d5 e5d6", {36: ".", 35: ".", 43: "P"}),
+            ("e2e4 e7e5 g1f3 b8c6 f1c4 g8f6 e1g1", {4: ".", 5: "R", 6: "K", 7: "."}),
+            ("a2a4 h7h5 a4a5 h5h4 a5a6 h4h3 a6b7 h3g2 b7a8q", {56: "Q", 49: "."}),
+            ("", {}),
+        ]
+        for game_id, (sequence, expected) in enumerate(cases, 100):
+            lines = [f"MATCH {game_id}", "START 1000", "WHITE Đạt 127.0.0.1",
+                     "BLACK Duy 127.0.0.1", "MOVES"]
+            lines.extend(f"{i}. {m}" for i, m in enumerate(sequence.split(), 1))
+            lines.extend(["END 2000", "RESULT 1-0", "REASON RESIGNED"])
+            (folder / "logs" / f"match_{game_id}.log").write_text("\n".join(lines) + "\n")
+            replay = api(f"history?id={game_id}", white)
+            assert [step[0] for step in replay["steps"]] == sequence.split()
+            if expected:
+                changes = replay["steps"][-1][1:]
+                assert dict(zip(changes[::2], changes[1::2])) == expected
 
     with server(folder) as port:
         api("list", white, status=404)
         profile = api("login", body=credentials)["self"]
         assert profile["rank"] == 4 and profile["score"] == -3
         first = api("login", body="Minh\n123456Ab!")
+        assert api("history", first["key"])["games"][0]["id"] == match["id"]
         assert first["self"]["score"] == 3 and first["self"]["rank"] == 1
         for i in range(9):
             peer = api("register", body=f"test{i}\n123456")

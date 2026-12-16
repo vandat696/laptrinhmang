@@ -11,6 +11,7 @@
     <script src="/lobby.js" defer></script>
     <script src="/board.js" defer></script>
     <script src="/result.js" defer></script>
+    <script src="/history.js" defer></script>
     <script src="/app.js" defer></script>
   </head>
   <body>
@@ -23,12 +24,54 @@
         </div>
         <div id="member-nav" class="nav-actions" hidden>
           <button class="text-button" data-screen="lobby">Sảnh</button>
+          <button id="history-tab" class="text-button" data-screen="history" hidden>Lịch sử đấu</button>
+          <button id="bell" aria-label="Thông báo" aria-expanded="false" aria-controls="notifications" hidden>
+            <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 9a6 6 0 0 0-12 0c0 6-3 6-3 8h18c0-2-3-2-3-8M10 21h4M12 2v1"/>
+            </svg>
+            <span id="unread" hidden></span>
+          </button>
           <span id="nav-username"></span>
           <button id="logout" class="text-button">Đăng xuất</button>
         </div>
       </nav>
+      <aside id="notifications" hidden>
+        <h2>Thông báo</h2>
+        <div id="notice-list"><p class="muted">Chưa có thông báo.</p></div>
+      </aside>
     </header>
     <main id="main">
+      <section id="history-screen" aria-labelledby="history-title" hidden>
+        <div class="section-heading">
+          <h1 id="history-title" tabindex="-1">Lịch sử đấu</h1>
+          <button id="history-reload" class="text-button">Làm mới</button>
+        </div>
+        <p id="history-status" class="muted" role="status"></p>
+        <div id="history-list"></div>
+        <div id="history-pages" hidden>
+          <button class="button" id="older-back">Trang trước</button>
+          <button class="button" id="older-next">Trang sau</button>
+        </div>
+        <div id="replay" hidden>
+          <div>
+            <div class="board" id="replay-board" aria-label="Bàn cờ xem lại"></div>
+            <div class="replay-controls">
+              <button class="button" id="first-step" aria-label="Về đầu">|‹</button>
+              <button class="button" id="prev-step" aria-label="Nước trước">‹</button>
+              <button class="button primary" id="play-steps">Phát</button>
+              <button class="button" id="next-step" aria-label="Nước sau">›</button>
+              <button class="button" id="last-step" aria-label="Tới cuối">›|</button>
+            </div>
+          </div>
+          <div>
+            <button id="close-replay" class="text-button">← Danh sách ván</button>
+            <h2 id="replay-title"></h2>
+            <p id="replay-info" class="muted"></p>
+            <p id="step-label" aria-live="polite"></p>
+            <div id="step-list"></div>
+          </div>
+        </div>
+      </section>
       <section id="home-screen" class="home" aria-labelledby="home-title">
         <h1 id="home-title" tabindex="-1">Cờ vua trực tuyến</h1>
         <p class="muted">20 phút mỗi bên · Thắng +3 điểm · Thua −3 điểm</p>

@@ -129,7 +129,7 @@ static int errorResponse(Client *c, int status)
 static int staticFile(Client *c, const char *path)
 {
     static const char *scripts[] = {"/app.js", "/auth.js", "/network.js", "/board.js",
-                                    "/lobby.js", "/pieces.js", "/result.js", NULL};
+                                    "/lobby.js", "/pieces.js", "/result.js", "/history.js", NULL};
     const char *type = NULL;
     char filename[256];
     if (!strcmp(path, "/") || !strcmp(path, "/lobby") || !strcmp(path, "/index.html"))
@@ -175,6 +175,13 @@ static int roomRequest(char *action, const char *key, uint64_t now, char *json, 
         queryValue(query, "move", move, sizeof(move)) < 0 ||
         !unsignedValue(number, &id) || !unsignedValue(time, &duration))
         return 400;
+    if (!strcmp(action, "history")) {
+        char page[24] = "0";
+        uint64_t offset;
+        if (queryValue(query, "offset", page, sizeof(page)) < 0 || !unsignedValue(page, &offset))
+            return 400;
+        return historyJson(s->player->name, id, offset, json, cap);
+    }
     if (!strcmp(action, "leave") || !strcmp(action, "ping")) {
         if (!strcmp(action, "leave"))
             roomLeave(s, now);

@@ -126,6 +126,7 @@
     if (e.persisted) location.reload();
   });
   window.RoomAPI = {
+    history: (values) => room("history", values),
     join: async function () {
       const data = await lobby("join");
       joined = true;

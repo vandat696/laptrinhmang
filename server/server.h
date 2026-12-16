@@ -146,6 +146,7 @@ int roomJson(RoomSession *session, LobbyResult result, uint64_t now, char *out, 
 int matchJson(RoomMatch *match, const char *error, char *out, size_t cap);
 
 int accountsLoad(void);
+int historyJson(const char *name, uint64_t id, uint64_t offset, char *out, size_t cap);
 int accountsFlush(void);
 int authenticate(int signup, char *body, const char *ip, uint64_t now, char *json, size_t cap);
 int serverRun(const char *address, int port);

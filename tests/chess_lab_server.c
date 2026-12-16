@@ -574,6 +574,9 @@ static void staticFile(LabSocket sock, const char *path)
     } else if (strcmp(path, "/app.css") == 0) {
         filename = "client/app.css";
         type = "text/css; charset=utf-8";
+    } else if (!strcmp(path, "/history.js")) {
+        filename = "client/history.js";
+        type = "text/javascript; charset=utf-8";
     } else if (strcmp(path, "/app.js") == 0 || strcmp(path, "/auth.js") == 0 ||
                strcmp(path, "/lobby.js") == 0 || strcmp(path, "/board.js") == 0 ||
                strcmp(path, "/result.js") == 0 || strcmp(path, "/network.js") == 0) {

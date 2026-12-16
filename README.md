@@ -27,6 +27,19 @@ Xem [báo cáo phần Đạt](docs/DAT_SERVER.md) để giải thích socket, b�
 xếp hạng và cách chạy trên mạng LAN. Server dùng HTTP chưa mã hóa, chỉ dùng
 tài khoản thử và mạng tin cậy.
 
+### Sảnh, lịch sử đấu và thông báo
+
+Trên server chính, sau khi đăng nhập, chọn **Sảnh** để thách đấu hoặc **Lịch sử đấu**
+để xem lại các ván đã lưu. Mỗi trang có tối đa 20 ván, mới nhất trước.
+Chọn **Xem lại** để phát tự động, chọn một nước trong danh sách hoặc dùng
+phím mũi tên trái và phải. Bàn cờ hiển thị theo màu quân bạn đã cầm.
+Server đọc các file `logs/match_*.log` theo tên hai người chơi. Giữ thư mục
+`logs/` cùng dữ liệu tài khoản khi chuyển máy để giữ lịch sử.
+
+Chuông thông báo hiển thị lời mời mới, lời mời bị hủy, từ chối hoặc hết hạn
+và kết quả ván. Bấm vào thông báo lời mời để về sảnh. Tab vẫn nhận lời mời
+trong lúc xem lại. Danh sách giữ tối đa 30 thông báo của phiên trên tab đó.
+
 ## Bản thử độc lập của Minh trên cổng 8020
 
 Nhánh làm việc của Đặng Hoàng Minh: `minh_work`.

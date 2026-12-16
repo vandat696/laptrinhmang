@@ -26,7 +26,12 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:18087";
     }
     const a = await signup("Đạt");
     const b = await signup("Minh");
+    await b.click("#history-tab");
+    await b.locator("#history-status").filter({ hasText: "chưa có ván" }).waitFor();
     await a.click("#players button");
+    await b.waitForSelector("#unread");
+    await b.click("#bell");
+    await b.click("#notice-list button");
     await b.click("#accept-invite");
     await a.click("#sq-e2");
     await a.click("#sq-e4");
@@ -44,6 +49,17 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:18087";
     await a.fill("#login-password", "test-123");
     await a.click("#login-form button");
     await a.locator("#player-summary").filter({ hasText: "3 điểm" }).waitFor();
+    for (const p of [a, b]) {
+      await p.click("#history-tab");
+      await p.click(".history-row button");
+      await p.waitForSelector("#replay-board .square");
+      assert.equal(await p.locator("#replay-board .square").count(), 64);
+      await p.click("#play-steps");
+      await p.waitForSelector('#replay-board [title^="e4 "] img');
+      await p.click("#prev-step");
+      await p.waitForSelector('#replay-board [title^="e2 "] img');
+      await p.click("#close-replay");
+    }
     assert.deepEqual(errors, []);
     console.log(
       "PASS Edge signup, two tabs, move, resign, log, logout, login and score",

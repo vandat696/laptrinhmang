@@ -2,7 +2,7 @@
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  const screens = ["home", "login", "register", "lobby", "game", "result"];
+  const screens = ["home", "login", "register", "lobby", "history", "game", "result"];
   let user = null,
     match = null,
     screen = "home",
@@ -15,7 +15,10 @@
   }
   function show(next) {
     if (!screens.includes(next)) return;
-    if (["lobby", "game", "result"].includes(next) && !user) next = "login";
+    if (["lobby", "history", "game", "result"].includes(next) && !user) next = "login";
+    if (screen === "history") MatchHistory.hide();
+    $("notifications").hidden = true;
+    $("bell").setAttribute("aria-expanded", "false");
     if (next === "game" && !match) next = "lobby";
     if (next === "result" && (!match || !match.ended))
       next = match ? "game" : "lobby";
@@ -24,7 +27,12 @@
       $(name + "-screen").hidden = name !== next;
     });
     navbar();
-    if (next === "lobby") Lobby.show(user, false);
+    for (const link of document.querySelectorAll("#member-nav [data-screen]")) {
+      if (link.dataset.screen === next) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    }
+    if (next === "lobby" || next === "history") Lobby.show(user, false);
+    if (next === "history") MatchHistory.show(user);
     const title = $(next + "-title");
     if (title) title.focus({ preventScroll: true });
     window.scrollTo(0, 0);
@@ -39,7 +47,7 @@
       $("leave-dialog").showModal();
       return;
     }
-    if (screen === "lobby" && next !== "lobby") Lobby.hide();
+    if (next !== "lobby" && next !== "history") Lobby.hide();
     show(next);
   }
   function logout() {
@@ -119,6 +127,7 @@
     match.ended = true;
     const scores = finalScores(match, data);
     Result.render(match, data, user, scores);
+    if (window.AccountAPI) MatchHistory.notify($("end-title").textContent + " · " + match.opponent.name, "history");
     user.score = scores.self.after;
     if (!GameAPI.multiplayer)
       Lobby.setScore(match.opponent.id, scores.opponent.after);
@@ -202,6 +211,7 @@
   $("download-log").addEventListener("click", Result.download);
   show("home");
   if (window.AccountAPI) {
+    MatchHistory.init(go);
     $("enter-lobby").textContent = "Đăng nhập để chơi";
     document.querySelector("#home-screen a").parentElement.hidden = true;
     document.querySelector("footer").textContent =
