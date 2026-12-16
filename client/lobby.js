@@ -2,7 +2,8 @@
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
-  let players = [
+  const rankLimit = 10;
+  let players = window.RoomAPI ? [] : [
     { id: 1, name: "MinhAnh", rank: 16, score: 48 },
     { id: 2, name: "QuangHuy", rank: 27, score: 27 },
     { id: 3, name: "LinhChi", rank: 31, score: 21 },
@@ -22,22 +23,26 @@
     invitation = null;
   }
   function renderInvite() {
-    $("invitation-text").textContent = !invitation
-      ? "Chưa có lời mời."
-      : invitation.direction === "incoming"
-        ? invitation.player.name + " mời bạn chơi."
-        : "Đang chờ " + invitation.player.name + " trả lời.";
-    $("incoming-actions").hidden =
-      !invitation || invitation.direction !== "incoming";
-    $("outgoing-actions").hidden =
-      !invitation || invitation.direction !== "outgoing";
+    const incoming = invitation?.direction === "incoming";
+    $("incoming-actions").hidden = !incoming;
+    $("outgoing-actions").hidden = invitation?.direction !== "outgoing";
     $("invitation-time").hidden = !invitation;
-    if (invitation)
-      $("invitation-time").textContent =
-        "Hết hạn sau " +
-        Math.max(0, Math.ceil((invitation.expires - Date.now()) / 1000)) +
-        " giây";
+    if (!invitation) {
+      $("invitation-text").textContent = "Chưa có lời mời.";
+      return;
+    }
+
+    const { id, player, durationMs, expires } = invitation;
+    const text = incoming
+      ? player.name + " mời bạn chơi."
+      : "Đang chờ " + player.name + " trả lời.";
+    $("invitation-text").textContent = id
+      ? "#" + id + " · " + text + " " + durationMs / 60000 + " phút mỗi bên."
+      : text;
+    const seconds = Math.max(0, Math.ceil((expires - Date.now()) / 1000));
+    $("invitation-time").textContent = "Hết hạn sau " + seconds + " giây";
   }
+
   function duration() {
     const input = $("match-minutes");
     if (!input.checkValidity()) {
@@ -52,10 +57,10 @@
     visible = false;
     onMatch({ ...player }, time);
   }
-  function challenge(player) {
+  function challenge(player, onChallenge) {
     const time = duration();
-    if (!time || !user || Math.abs(player.rank - user.rank) > 10) return;
-    if (window.RoomAPI) return window.Lobby.challenge(player, time);
+    if (!time || !user || Math.abs(player.rank - user.rank) > rankLimit) return;
+    if (onChallenge) return onChallenge(player.id, time);
     clearInvite();
     message("");
     invitation = { player, direction: "outgoing", expires: Date.now() + 60000 };
@@ -70,7 +75,7 @@
       } else enterMatch(player, time);
     }, 1800);
   }
-  function render() {
+  function renderPlayers(onChallenge) {
     $("player-summary").textContent =
       "Hạng " + user.rank + " · " + user.score + " điểm";
     $("players").replaceChildren();
@@ -87,20 +92,21 @@
           button = document.createElement("button");
         const gap = Math.abs(player.rank - user.rank);
         button.className = "button";
-        button.textContent = gap > 10 ? "Lệch " + gap + " bậc" : "Thách đấu";
-        button.disabled = gap > 10;
+        const blocked = gap > rankLimit;
+        button.textContent = blocked ? "Lệch " + gap + " bậc" : "Thách đấu";
+        button.disabled = blocked;
         button.setAttribute(
           "aria-label",
-          (gap > 10 ? "Không thể thách đấu " : "Thách đấu ") + player.name,
+          (blocked ? "Không thể thách đấu " : "Thách đấu ") + player.name,
         );
-        if (gap > 10) button.title = "Chênh lệch tối đa 10 bậc";
-        button.addEventListener("click", () => challenge(player));
+        if (blocked) button.title = "Chênh lệch tối đa " + rankLimit + " bậc";
+        button.addEventListener("click", () => challenge(player, onChallenge));
         cell.appendChild(button);
         row.appendChild(cell);
         $("players").appendChild(row);
       });
-    renderInvite();
   }
+
   function liveLobby() {
     let invites = [], generation = 0, lastList = "", failed = false;
     let pending = 0, returning = false;
@@ -111,7 +117,7 @@
       DUPLICATE: "Đã có lời mời giữa hai người.",
       INVALID: "Kiểm tra lại người chơi và thời lượng ván.",
       UNAVAILABLE: "Đối thủ không còn sẵn sàng.",
-      RANK_GAP: "Chênh lệch tối đa 10 bậc.",
+      RANK_GAP: "Chênh lệch tối đa " + rankLimit + " bậc.",
       FULL: "Sảnh đã đầy lời mời.",
       NOT_FOUND: "Lời mời không còn hiệu lực.",
       FORBIDDEN: "Bạn không thể thực hiện thao tác này.",
@@ -123,7 +129,6 @@
       renderInvite();
       next.hidden = invites.length < 2;
       if (invitation) {
-        $("invitation-text").textContent = "#" + item.id + " · " + $("invitation-text").textContent + " " + item.durationMs / 60000 + " phút mỗi bên.";
         next.textContent = "Lời mời tiếp theo (" + (invites.indexOf(item) + 1) + "/" + invites.length + ")";
       }
     }
@@ -140,7 +145,7 @@
       const list = JSON.stringify([data.self, players]);
       if (list !== lastList) {
         lastList = list;
-        render();
+        renderPlayers((id, durationMs) => sync("send", { id, durationMs }));
         $("empty-lobby").hidden = players.length > 0;
       }
       const previous = invitation?.id;
@@ -157,8 +162,7 @@
       const updates = (data.events || []).map((event) => {
         const peer = players.find((p) => p.id === event.peer);
         const label = peer ? peer.name : "Đối thủ";
-        const text = event.code === "EXPIRED" ? "Lời mời đã hết hạn." :
-          notices[event.code]?.replace("Đối thủ", label);
+        const text = (notices[event.code] || "Lời mời đã thay đổi.").replace("Đối thủ", label);
         return "#" + event.id + " · " + text;
       });
       if (data.error) message(notices[data.error] || "Không xử lý được yêu cầu.");
@@ -210,9 +214,6 @@
         }
         $("refresh-lobby").onclick = () => sync("list");
         setInterval(() => sync("list"), 750);
-      },
-      challenge(player, durationMs) {
-        sync("send", { id: player.id, durationMs });
       },
       show(profile) {
         if (visible) return;
@@ -267,7 +268,7 @@
         const player = players.find(
           (p) =>
             p.name.toLowerCase() !== user.name.toLowerCase() &&
-            Math.abs(p.rank - user.rank) <= 10,
+            Math.abs(p.rank - user.rank) <= rankLimit,
         );
         if (player)
           invitation = {
@@ -275,7 +276,8 @@
             direction: "incoming",
             expires: Date.now() + 60000,
           };
-        render();
+        renderPlayers();
+        renderInvite();
       });
       setInterval(function () {
         if (!visible || !invitation) return;
@@ -291,7 +293,10 @@
       visible = true;
       message("");
       if (welcome) $("refresh-lobby").click();
-      else render();
+      else {
+        renderPlayers();
+        renderInvite();
+      }
     },
     hide: function () {
       visible = false;

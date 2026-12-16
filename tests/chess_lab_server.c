@@ -105,11 +105,38 @@ static int preset(const char *name,ChessPosition *p)
     else return 0;
     return 1;
 }
+static int checked_king(const ChessPosition *position)
+{
+    if (!chess_in_check(position, position->turn)) return -1;
+    char king = position->turn == CHESS_WHITE ? 'K' : 'k';
+    const char *square = memchr(position->board, king, sizeof(position->board));
+    return square ? (int)(square - position->board) : -1;
+}
+
+/* Both JSON formats end with the same UCI move array. */
+static int append_legal(char *out, size_t cap, size_t *used,
+                        const ChessPosition *position, int ended)
+{
+    ChessMove moves[256];
+    const size_t capacity = sizeof(moves) / sizeof(moves[0]);
+    size_t count = ended ? 0 : chess_legal_moves(position, moves, capacity);
+    if (count > capacity || !append(out, cap, used, ",\"legal\":[")) return 0;
+    for (size_t i = 0; i < count; ++i) {
+        ChessMove m = moves[i];
+        if (!append(out, cap, used, "%s\"%c%c%c%c", i ? "," : "",
+                    'a' + m.from % 8, '1' + m.from / 8,
+                    'a' + m.to % 8, '1' + m.to / 8)) return 0;
+        if (m.promotion && !append(out, cap, used, "%c", m.promotion)) return 0;
+        if (!append(out, cap, used, "\"")) return 0;
+    }
+    return append(out, cap, used, "]}");
+}
+
 static int state_json(const char *scenario,char *history,char *out,size_t capacity)
 {
-    ChessPosition p; ChessMove moves[256]; ChessStatus status;
-    int start_turn,played=0,valid=1,check_square=-1;
-    const char *error=""; size_t n,i,used=0; char *current=history;
+    ChessPosition p; ChessStatus status;
+    int start_turn,played=0,valid=1;
+    const char *error=""; size_t used=0; char *current=history;
     if(!preset(scenario,&p)) return 0;
     ChessHistory seen={0};
     chess_record(&seen,&p);
@@ -129,23 +156,12 @@ static int state_json(const char *scenario,char *history,char *out,size_t capaci
         current=comma?comma+1:NULL;
     }
     status=chess_history_status(&p,&seen);
-    if(chess_in_check(&p,p.turn))
-        for(i=0;i<64;++i) if(p.board[i]==(p.turn==1?'K':'k')) check_square=(int)i;
     if(!append(out,capacity,&used,"{\"valid\":%s,\"error\":\"%s\",\"played\":%d,"
-        "\"turn\":%d,\"startTurn\":%d,\"status\":%d,\"checkSquare\":%d,\"halfmove\":%u,\"board\":\"",
-        valid?"true":"false",error,played,p.turn,start_turn,(int)status,check_square,p.halfmove)) return 0;
-    for(i=0;i<64;++i) if(!append(out,capacity,&used,"%c",p.board[i])) return 0;
-    if(!append(out,capacity,&used,"\",\"legal\":[")) return 0;
-    n=status==CHESS_PLAYING || status==CHESS_CHECK?chess_legal_moves(&p,moves,256):0;
-    if(n>256) return 0;
-    for(i=0;i<n;++i) {
-        ChessMove m=moves[i];
-        if(!append(out,capacity,&used,"%s\"%c%c%c%c",i?",":"",
-            'a'+m.from%8,'1'+m.from/8,'a'+m.to%8,'1'+m.to/8)) return 0;
-        if(m.promotion && !append(out,capacity,&used,"%c",m.promotion)) return 0;
-        if(!append(out,capacity,&used,"\"")) return 0;
-    }
-    return append(out,capacity,&used,"]}");
+        "\"turn\":%d,\"startTurn\":%d,\"status\":%d,\"checkSquare\":%d,"
+        "\"halfmove\":%u,\"board\":\"%.64s\"",
+        valid?"true":"false",error,played,p.turn,start_turn,(int)status,
+        checked_king(&p),p.halfmove,p.board)) return 0;
+    return append_legal(out,capacity,&used,&p,status!=CHESS_PLAYING && status!=CHESS_CHECK);
 }
 
 /* Timed local games. The monotonic server clock is authoritative. */
@@ -156,10 +172,10 @@ typedef struct {
     uint64_t id, duration_ms, remaining[2], turn_started, touched;
     ChessPosition board;
     ChessHistory history;
-    char scenario[32], moves[MAX_PLIES][6];
+    char scenario[32], moves[MAX_PLIES][GAME_MOVE_SIZE];
     uint64_t before_move[MAX_PLIES][2];
     size_t played;
-    int ended, winner;
+    int start_turn, ended, winner;
     const char *reason;
 } LabGame;
 static LabGame lab_games[LAB_MAX_GAMES];
@@ -227,6 +243,7 @@ static LabGame *start_game(const char *scenario,uint64_t duration,uint64_t repla
     game->id=next_game_id++; game->duration_ms=duration;
     game->remaining[0]=game->remaining[1]=duration;
     game->turn_started=game->touched=now; game->board=board;
+    game->start_turn=board.turn;
     (void)snprintf(game->scenario,sizeof(game->scenario),"%s",scenario);
     chess_record(&game->history,&board);
     finish_from_board(game);
@@ -291,49 +308,58 @@ static const char *undo_game(LabGame *game,uint64_t now)
     finish_from_board(game);
     return "";
 }
-static int game_json(LabGame *game,const char *error,uint64_t now,char *out,size_t cap)
+/* Borrow the board and move list. Rendering never mutates the clocks. */
+typedef struct {
+    const ChessPosition *position;
+    const ChessHistory *history;
+    char (*moves)[GAME_MOVE_SIZE];
+    size_t played;
+    uint64_t id, duration, white_ms, black_ms;
+    int start_turn, ended, winner;
+    const char *reason;
+} GameView;
+
+static int game_json(const GameView *view, const char *error, char *out, size_t cap)
 {
-    size_t i,n,used=0;
-    int check_square=-1;
-    uint64_t remaining[2]={game->remaining[0],game->remaining[1]};
-    ChessMove legal[256];
-    ChessStatus status;
-    expire_game(game,now); game->touched=now; status=chess_history_status(&game->board,&game->history);
-    if(!game->ended) remaining[side_index(game->board.turn)]-=
-        elapsed_ms(now,game->turn_started);
-    else {
-        remaining[0]=game->remaining[0]; remaining[1]=game->remaining[1];
-    }
-    if(chess_in_check(&game->board,game->board.turn)) {
-        for(i=0;i<64;++i) if(game->board.board[i]==(game->board.turn==1?'K':'k'))
-            check_square=(int)i;
-    }
-    if(!append(out,cap,&used,"{\"id\":%llu,\"valid\":%s,\"error\":\"%s\",\"played\":%lu,"
-        "\"turn\":%d,\"startTurn\":%d,\"status\":%d,\"checkSquare\":%d,"
-        "\"halfmove\":%u,\"ended\":%s,\"winner\":%d,\"reason\":\"%s\","
-        "\"durationMs\":%llu,\"whiteMs\":%llu,\"blackMs\":%llu,\"board\":\"",
-        (unsigned long long)game->id,*error?"false":"true",error,(unsigned long)game->played,
-        game->board.turn,strcmp(game->scenario,"stalemate")==0?-1:1,(int)status,check_square,
-        game->board.halfmove,game->ended?"true":"false",game->winner,game->reason,
-        (unsigned long long)game->duration_ms,(unsigned long long)remaining[0],
-        (unsigned long long)remaining[1])) return 0;
-    for(i=0;i<64;++i) if(!append(out,cap,&used,"%c",game->board.board[i])) return 0;
-    const char *claim=game->ended?NULL:chess_claim_reason(&game->board,&game->history);
-    if(!append(out,cap,&used,"\",\"claim\":\"%s\",\"moves\":[",claim?claim:"")) return 0;
-    for(i=0;i<game->played;++i)
-        if(!append(out,cap,&used,"%s\"%s\"",i?",":"",game->moves[i])) return 0;
-    if(!append(out,cap,&used,"],\"legal\":[")) return 0;
-    n=game->ended?0:chess_legal_moves(&game->board,legal,256);
-    if(n>256) return 0;
-    for(i=0;i<n;++i) {
-        ChessMove m=legal[i];
-        if(!append(out,cap,&used,"%s\"%c%c%c%c",i?",":"",
-            'a'+m.from%8,'1'+m.from/8,'a'+m.to%8,'1'+m.to/8)) return 0;
-        if(m.promotion && !append(out,cap,&used,"%c",m.promotion)) return 0;
-        if(!append(out,cap,&used,"\"")) return 0;
-    }
-    return append(out,cap,&used,"]}");
+    size_t used = 0;
+    const ChessPosition *p = view->position;
+    ChessStatus status = chess_history_status(p, view->history);
+    const char *claim = view->ended ? NULL : chess_claim_reason(p, view->history);
+    if (!append(out, cap, &used,
+            "{\"id\":%llu,\"valid\":%s,\"error\":\"%s\",\"played\":%lu,"
+            "\"turn\":%d,\"startTurn\":%d,\"status\":%d,\"checkSquare\":%d,"
+            "\"halfmove\":%u,\"ended\":%s,\"winner\":%d,\"reason\":\"%s\","
+            "\"durationMs\":%llu,\"whiteMs\":%llu,\"blackMs\":%llu,"
+            "\"board\":\"%.64s\",\"claim\":\"%s\",\"moves\":[",
+            (unsigned long long)view->id, *error ? "false" : "true", error,
+            (unsigned long)view->played, p->turn, view->start_turn, (int)status,
+            checked_king(p), p->halfmove, view->ended ? "true" : "false",
+            view->winner, view->reason, (unsigned long long)view->duration,
+            (unsigned long long)view->white_ms, (unsigned long long)view->black_ms,
+            p->board, claim ? claim : "")) return 0;
+    for (size_t i = 0; i < view->played; ++i)
+        if (!append(out, cap, &used, "%s\"%s\"", i ? "," : "", view->moves[i])) return 0;
+    return append(out, cap, &used, "]") && append_legal(out, cap, &used, p, view->ended);
 }
+
+static int practice_json(LabGame *game, const char *error, uint64_t now, char *out, size_t cap)
+{
+    expire_game(game, now);
+    game->touched = now;
+    uint64_t left[2] = {game->remaining[0], game->remaining[1]};
+    if (!game->ended)
+        left[side_index(game->board.turn)] -= elapsed_ms(now, game->turn_started);
+    GameView view = {
+        .position = &game->board, .history = &game->history,
+        .moves = game->moves, .played = game->played,
+        .id = game->id, .duration = game->duration_ms,
+        .white_ms = left[0], .black_ms = left[1],
+        .start_turn = game->start_turn, .ended = game->ended,
+        .winner = game->winner, .reason = game->reason
+    };
+    return game_json(&view, error, out, cap);
+}
+
 /* Query values are bounded ASCII identifiers/numbers/UCI; no URL decoding needed. */
 static int query_value(const char *query,const char *key,char *out,size_t capacity)
 {
@@ -390,9 +416,8 @@ static void timed_api(LabSocket sock,const char *action,const char *query)
         else if(strcmp(action,"undo")==0) error=undo_game(game,now);
         else if(strcmp(action,"claim")==0) error=claim_game(game,now);
         else if(strcmp(action,"resign")==0) error=resign_game(game,now);
-        else expire_game(game,now);
     }
-    if(!game_json(game,error,now,json,sizeof(json))) {
+    if(!practice_json(game,error,now,json,sizeof(json))) {
         text_error(sock,500,"Game response too large"); return;
     }
     respond(sock,200,"application/json; charset=utf-8",json,strlen(json));
@@ -446,25 +471,18 @@ static int room_json(RoomSession *s,LobbyResult result,uint64_t now,char *out,si
     return append(out,cap,&used,"}");
 }
 
-static int match_json(RoomMatch *m,const char *error,uint64_t now,char *out,size_t cap)
+static int match_json(RoomMatch *m, const char *error, char *out, size_t cap)
 {
-    /* Reuse the practice board serializer without replaying the moves or
-     * advancing the match clock twice. */
-    ChessGame *g=&m->game;
-    /* The local HTTP harness serializes one request at a time. */
-    static LabGame view;
-    view.id=g->id;
-    view.board=g->position;
-    view.history=g->history;
-    view.played=g->move_count;
-    memcpy(view.moves,g->moves,g->move_count*sizeof(g->moves[0]));
-    view.turn_started=now;
-    view.duration_ms=m->duration;
-    memcpy(view.remaining,m->remaining,sizeof(m->remaining));
-    view.ended=!game_is_active(g);
-    view.reason=g->reason;
-    view.winner=g->winner;
-    if(!game_json(&view,error,now,out,cap)) return 0;
+    ChessGame *g = &m->game;
+    GameView view = {
+        .position = &g->position, .history = &g->history,
+        .moves = g->moves, .played = g->move_count,
+        .id = g->id, .duration = m->duration,
+        .white_ms = m->remaining[0], .black_ms = m->remaining[1],
+        .start_turn = CHESS_WHITE, .ended = !game_is_active(g),
+        .winner = g->winner, .reason = g->reason
+    };
+    if (!game_json(&view, error, out, cap)) return 0;
     if(!view.ended) return 1;
     size_t used=strlen(out)-1;
     if(!append(out,cap,&used,",\"logSaved\":%s,\"logSize\":%lu,\"log\":\"",
@@ -520,7 +538,7 @@ static void room_api(LabSocket sock,char *action,const char *request)
     } else if(!strcmp(action,"move") || !strcmp(action,"claim") || !strcmp(action,"state") || !strcmp(action,"resign")) {
         if(!s->match || s->match->game.id!=id) { text_error(sock,404,"No such match"); return; }
         const char *error=room_move(s,action,move,now);
-        ok=match_json(s->match,error,now,json,sizeof(json));
+        ok=match_json(s->match,error,json,sizeof(json));
     } else {
         LobbyResult result=room_action(s,action,id,duration,now);
         ok=room_json(s,result,now,json,sizeof(json));

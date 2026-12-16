@@ -202,6 +202,10 @@ Sau khi cài các công cụ ở trên, chạy lệnh này từ thư mục repo.
 powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run_review.ps1 -Compiler F:\msys64\ucrt64\bin\gcc.exe -Python F:\msys64\ucrt64\bin\python.exe
 ```
 
+Thêm `-Rounds 1` vào cuối lệnh để chạy một vòng đầy đủ. Mặc định chạy hai vòng.
+Khi chạy riêng, bộ HTTP tự dọn thư mục thử sau khi dừng tiến trình.
+Script `tests/run_duy.ps1` lưu log thử ở `build/duy/logs/`, tránh ghi đè log mẫu.
+
 Script kiểm tra **commit HEAD**, bỏ qua thay đổi chưa commit. Mỗi lần chạy
 tạo thư mục riêng trong `build/review-*` để giữ log và ảnh kiểm tra. Mặc định
 dùng cổng 8051 và 8052. Hai vòng lần lượt dùng `-O2` và `-O0 -g`.

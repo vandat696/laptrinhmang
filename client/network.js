@@ -1,15 +1,15 @@
 /* Local C HTTP adapters for timed games and two-tab lobby tests. */
 (function () {
   "use strict";
-  async function request(action, values) {
-    const path = "/api/game" + (action ? "/" + action : "");
+  async function fetchJson(path, values, options) {
     const response = await fetch(path + "?" + new URLSearchParams(values), {
-      method: action ? "POST" : "GET",
       cache: "no-store",
+      ...options,
     });
     if (!response.ok) throw new Error("HTTP " + response.status);
-    return validateGame(await response.json());
+    return response.json();
   }
+
   function validateGame(data) {
     if (
       typeof data.id !== "number" ||
@@ -24,41 +24,37 @@
     }
     return data;
   }
-  window.GameAPI = {
-    start: function (duration, replace) {
-      return request("start", {
-        scenario: "initial",
-        durationMs: duration,
-        replace: replace || 0,
-      });
-    },
-    state: function (id) {
-      return request("", { id: id });
-    },
-    move: function (id, move) {
-      return request("move", { id: id, move: move });
-    },
-    claim: (id) => request("claim", { id }),
-    resign: function (id) {
-      return request("resign", { id: id });
-    },
-  };
-  // Separate loopback test sessions for /lobby. One key per tab, never in a URL.
-  if (location.pathname !== "/lobby") return;
-  const key = crypto.randomUUID().replaceAll("-", "");
-  let match = null, joined = false;
+  if (location.pathname !== "/lobby") {
+    async function practice(action, values) {
+      const path = action ? "/api/game/" + action : "/api/game";
+      const data = await fetchJson(path, values, { method: action ? "POST" : "GET" });
+      return validateGame(data);
+    }
 
-  async function room(action, values = {}) {
-    const response = await fetch("/api/room/" + action + "?" + new URLSearchParams(values), {
+    window.GameAPI = {
+      start: (durationMs, replace = 0) =>
+        practice("start", { scenario: "initial", durationMs, replace }),
+      state: (id) => practice("", { id }),
+      move: (id, move) => practice("move", { id, move }),
+      claim: (id) => practice("claim", { id }),
+      resign: (id) => practice("resign", { id }),
+    };
+    return;
+  }
+
+  // One key per tab. Keep it out of URLs.
+  const key = crypto.randomUUID().replaceAll("-", "");
+  let match = null, joined = false, readingResult = false;
+
+  function room(action, values = {}) {
+    return fetchJson("/api/room/" + action, values, {
       method: "POST",
       headers: { "X-Lab-Key": key },
-      cache: "no-store",
       keepalive: action === "leave",
       signal: AbortSignal.timeout(5000),
     });
-    if (!response.ok) throw new Error("HTTP " + response.status);
-    return response.json();
   }
+
   async function lobby(action, values) {
     const data = await room(action, values);
     if (!Number.isInteger(data.self?.id) || !Array.isArray(data.players) ||
@@ -71,8 +67,12 @@
   async function play(action, id, move) {
     const data = await room(action, move ? { id, move } : { id });
     if (String(data.id) !== String(id)) throw new Error("Unexpected game ID");
-    return validateGame(data);
+    validateGame(data);
+    if (match && String(data.id) === String(match.id) && data.ended)
+      readingResult = true;
+    return data;
   }
+
   function leave() {
     if (!joined) return;
     joined = false;
@@ -80,7 +80,7 @@
   }
   // A player reading a result still owns the session. Avoid fetching the log again.
   setInterval(() => {
-    if (joined && match && document.getElementById("view-result").hidden === false)
+    if (joined && match && readingResult)
       void room("ping").catch(() => {});
   }, 30000);
   window.addEventListener("pagehide", leave);
@@ -93,7 +93,10 @@
     },
     lobby,
     leave,
-    enter: function (current) { match = current; },
+    enter(current) {
+      match = current;
+      readingResult = false;
+    },
     back: async function () {
       if (!match) return lobby("list");
       const data = await lobby("back", { id: match.id });

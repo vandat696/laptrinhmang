@@ -2,17 +2,19 @@
 Build via run_chess_lab.ps1 first. This suite starts/stops its own C process.
 """
 import json
-from concurrent.futures import ThreadPoolExecutor
 import os
-from pathlib import Path
-import socket
 import secrets
-from urllib.parse import urlencode
+import shutil
+import socket
 import subprocess
+import tempfile
 import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from urllib.error import HTTPError
-from urllib.request import urlopen, Request
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -22,32 +24,37 @@ class ChessLabTest(unittest.TestCase):
         executable = ROOT / "build" / ("chess_lab_server.exe" if os.name == "nt" else "chess_lab_server")
         if not executable.exists():
             raise RuntimeError("Build chess_lab_server first")
+        # Keep test logs away from real matches, even when a lab is already running.
+        workspace = tempfile.TemporaryDirectory(prefix="http-", dir=ROOT / "build")
+        cls.addClassCleanup(workspace.cleanup)
+        cls.workdir = Path(workspace.name)
+        for folder in ("client", "res/pieces"):
+            shutil.copytree(ROOT / folder, cls.workdir / folder)
+        (cls.workdir / "logs").mkdir()
+        (cls.workdir / "output").mkdir()
+        shutil.copy2(ROOT / "output/chess-desktop-preview.html", cls.workdir / "output")
         with socket.socket() as probe:
             probe.bind(("127.0.0.1", 0))
             cls.port = probe.getsockname()[1]
         cls.base = "http://127.0.0.1:" + str(cls.port)
         cls.process = subprocess.Popen(
-            [str(executable), str(cls.port)], cwd=ROOT,
+            [str(executable), str(cls.port)], cwd=cls.workdir,
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
         )
-        try:
-            for _ in range(50):
-                try:
-                    with urlopen(cls.base + "/api/state", timeout=1):
-                        return
-                except OSError:
-                    if cls.process.poll() is not None:
-                        raise RuntimeError("C lab server exited during startup")
-                    time.sleep(0.05)
-            raise RuntimeError("C lab server did not start")
-        except BaseException:
-            cls.process.terminate()
-            cls.process.wait(timeout=5)
-            raise
+        cls.addClassCleanup(cls.stop_server)
+        for _ in range(50):
+            try:
+                with urlopen(cls.base + "/api/state", timeout=1):
+                    return
+            except OSError:
+                if cls.process.poll() is not None:
+                    raise RuntimeError("C lab server exited during startup")
+                time.sleep(0.05)
+        raise RuntimeError("C lab server did not start")
 
     @classmethod
-    def tearDownClass(cls):
+    def stop_server(cls):
         cls.process.terminate()
         cls.process.wait(timeout=5)
 
@@ -250,7 +257,7 @@ class ChessLabTest(unittest.TestCase):
             second = self.room(a, "resign", id=game)
             self.assertEqual(first["winner"], 1)
             self.assertEqual(second["log"], first["log"])
-            self.assertEqual(first["log"].encode(), (ROOT / "logs" / ("match_"+game+".log")).read_bytes())
+            self.assertEqual(first["log"].encode(), (self.workdir / "logs" / ("match_"+game+".log")).read_bytes())
             self.assertEqual(self.room(a, "back", id=game)["self"]["score"], 45)
             self.assertEqual(self.room(b, "back", id=game)["self"]["score"], 39)
 
@@ -414,7 +421,6 @@ class ChessLabTest(unittest.TestCase):
         self.assertEqual(len(json.loads(body)["legal"]),20)
 
     def game_request(self, action="", **values):
-        from urllib.parse import urlencode
         path = "/api/game" + ("/" + action if action else "")
         request = Request(self.base + path + "?" + urlencode(values),
                           data=b"" if action else None,
