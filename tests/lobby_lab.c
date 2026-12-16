@@ -1,5 +1,5 @@
 /* Local fixtures only. Each tab gets a different key, a server-assigned
- * player and a fixed test rank. Calls run on the lab's single event loop. */
+ * player and a rank among online test sessions. Calls run on the lab's single event loop. */
 #include "lobby_lab.h"
 #include <limits.h>
 #include <stdio.h>
@@ -22,11 +22,31 @@ RoomSession *room_player(int id)
     return NULL;
 }
 
+/* Temporary policy for /lobby only. The production account module
+ * supplies ranks for all accounts, including players who are offline. */
+static void rank_online(void)
+{
+    for (int i = 0; i < ROOM_SIZE; ++i) {
+        if (!players[i].online) continue;
+        int rank = 1;
+        for (int j = 0; j < ROOM_SIZE; ++j) {
+            if (!players[j].online) continue;
+            if (sessions[j].score > sessions[i].score ||
+                (sessions[j].score == sessions[i].score && players[j].id < players[i].id))
+                ++rank;
+        }
+        players[i].rank = rank;
+    }
+}
+
 static void score(void *ctx, int id, int delta)
 {
     RoomSession *s = room_player(id);
     (void)ctx;
-    if (s) s->score += delta;
+    if (s) {
+        s->score += delta;
+        rank_online();
+    }
 }
 
 static int deliver(void *ctx, int id, const ChessGame *game, const char *text, size_t size)
@@ -72,6 +92,7 @@ void room_leave(RoomSession *s, uint64_t now)
     lobby_remove_player(&lobby,id);
     memset(s->player,0,sizeof(*s->player));
     memset(s,0,sizeof(*s));
+    rank_online();
 }
 
 RoomSession *room_session(const char *key, int join, uint64_t now)
@@ -97,12 +118,12 @@ RoomSession *room_session(const char *key, int join, uint64_t now)
     LobbyPlayer *p = &players[slot];
     RoomSession *s = &sessions[slot];
     p->id = next_player++;
-    p->rank = slot + 1;
     p->online = p->authenticated = 1;
     snprintf(p->name,sizeof(p->name),"Player_%d",p->id);
     memcpy(s->key,key,sizeof(s->key));
     s->player = p;
     s->score = 42;
+    rank_online();
     s->seen = now;
     return s;
 }

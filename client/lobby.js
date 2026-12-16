@@ -136,7 +136,7 @@
         enterMatch(match.opponent, match.durationMs);
         return;
       }
-      players = data.players;
+      players = data.players.sort((a,b) => a.rank - b.rank);
       const list = JSON.stringify([data.self, players]);
       if (list !== lastList) {
         lastList = list;

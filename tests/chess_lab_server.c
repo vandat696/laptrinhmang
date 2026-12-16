@@ -12,6 +12,7 @@ typedef SOCKET LabSocket;
 #else
 #define _POSIX_C_SOURCE 200809L
 #include <sys/socket.h>
+#include <sys/select.h>
 #include <sys/time.h>
 #include <netinet/in.h>
 #include <arpa/inet.h>
@@ -598,26 +599,9 @@ static void static_file(LabSocket sock,const char *path)
     }
     fclose(file); respond(sock,200,type,body,(size_t)length); free(body);
 }
-static void handle(LabSocket sock)
+static void handle(LabSocket sock,const char *request)
 {
-    char request[REQUEST_SIZE],method[8],target[8192],version[16]; size_t used=0;
-#ifdef _WIN32
-    DWORD timeout=3000;
-    (void)setsockopt(sock,SOL_SOCKET,SO_RCVTIMEO,(const char *)&timeout,sizeof(timeout));
-    (void)setsockopt(sock,SOL_SOCKET,SO_SNDTIMEO,(const char *)&timeout,sizeof(timeout));
-#else
-    struct timeval timeout={3,0};
-    (void)setsockopt(sock,SOL_SOCKET,SO_RCVTIMEO,&timeout,sizeof(timeout));
-    (void)setsockopt(sock,SOL_SOCKET,SO_SNDTIMEO,&timeout,sizeof(timeout));
-#endif
-    request[0]='\0';
-    while(!strstr(request,"\r\n\r\n")) {
-        int count;
-        if(used==sizeof(request)-1) { text_error(sock,431,"Request too large"); return; }
-        count=recv(sock,request+used,(int)(sizeof(request)-used-1),0);
-        if(count<=0) return;
-        used+=(size_t)count; request[used]='\0';
-    }
+    char method[8],target[8192],version[16];
     if(sscanf(request,"%7s %8191s %15s",method,target,version)!=3 ||
        (strcmp(version,"HTTP/1.1") && strcmp(version,"HTTP/1.0"))) {
         text_error(sock,400,"Invalid HTTP request"); return;
@@ -647,6 +631,83 @@ static void handle(LabSocket sock)
     else if(strcmp(target,"/api/state")==0) api(sock,NULL);
     else static_file(sock,target);
 }
+/* Incomplete HTTP headers must not block clocks or other clients.
+ * One request per socket, all game state mutations stay on this thread. */
+#define MAX_PENDING 32
+typedef struct {
+    LabSocket sock;
+    uint64_t started;
+    size_t used;
+    char request[REQUEST_SIZE];
+} Pending;
+
+static int receive_header(Pending *p)
+{
+    size_t space=sizeof(p->request)-1-p->used;
+    int n=recv(p->sock,p->request+p->used,(int)space,0);
+    if(n<=0) return 1;
+    p->used+=(size_t)n;
+    p->request[p->used]='\0';
+    if(strstr(p->request,"\r\n\r\n")) handle(p->sock,p->request);
+    else if(p->used==sizeof(p->request)-1) text_error(p->sock,431,"Request too large");
+    else return 0;
+    return 1;
+}
+
+static void serve(LabSocket listener)
+{
+    static Pending pending[MAX_PENDING];
+    size_t count=0;
+#ifndef _WIN32
+    if(listener>=FD_SETSIZE) return;
+#endif
+    for(;;) {
+        fd_set reads;
+        LabSocket high=listener;
+        struct timeval wait={0,250000};
+        FD_ZERO(&reads);
+        FD_SET(listener,&reads);
+        for(size_t i=0;i<count;++i) {
+            FD_SET(pending[i].sock,&reads);
+            if(pending[i].sock>high) high=pending[i].sock;
+        }
+        if(select((int)high+1,&reads,NULL,NULL,&wait)<0) {
+#ifndef _WIN32
+            if(errno==EINTR) continue;
+#endif
+            break;
+        }
+        uint64_t now=monotonic_ms();
+        for(size_t i=count;i>0;--i) {
+            Pending *p=&pending[i-1];
+            if(now-p->started<3000 &&
+               (!FD_ISSET(p->sock,&reads) || !receive_header(p))) continue;
+            lab_close(p->sock);
+            --count;
+            if(i-1!=count) *p=pending[count];
+        }
+        if(!FD_ISSET(listener,&reads)) continue;
+        LabSocket sock=accept(listener,NULL,NULL);
+        if(sock==LAB_INVALID) continue;
+#ifdef _WIN32
+        DWORD timeout=3000;
+#else
+        if(sock>=FD_SETSIZE) { lab_close(sock); continue; }
+        struct timeval timeout={3,0};
+#endif
+        (void)setsockopt(sock,SOL_SOCKET,SO_SNDTIMEO,(const char *)&timeout,sizeof(timeout));
+        if(count==MAX_PENDING) {
+            text_error(sock,503,"Too many pending requests");
+            lab_close(sock);
+            continue;
+        }
+        pending[count].sock=sock;
+        pending[count].started=monotonic_ms();
+        pending[count++].used=0;
+    }
+    while(count) lab_close(pending[--count].sock);
+}
+
 static void cleanup_network(void)
 {
 #ifdef _WIN32
@@ -678,11 +739,7 @@ int main(int argc,char **argv)
         fputs("Cannot listen; port may be busy.\n",stderr); lab_close(listener); cleanup_network(); return 1;
     }
     printf("Chess C rule lab: http://127.0.0.1:%ld/\n",port); fflush(stdout);
-    for(;;) {
-        LabSocket client=accept(listener,NULL,NULL);
-        if(client==LAB_INVALID) break;
-        handle(client); lab_close(client);
-    }
+    serve(listener);
     lab_close(listener); cleanup_network();
     return 0;
 }

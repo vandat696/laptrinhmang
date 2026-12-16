@@ -201,6 +201,33 @@ class ChessLabTest(unittest.TestCase):
         self.assertEqual(fifty["claim"], "FIFTY")
         self.assertEqual(self.game_request("claim", id=fifty["id"])["reason"], "FIFTY")
 
+    def test_ranking_after_result_and_recheck_on_accept(self):
+        tabs = self.join_tabs(13)
+        a, _ = tabs[0]
+        x, xid = tabs[10]
+        c, cid = tabs[11]
+        y, yid = tabs[12]
+        # X drops below C after losing to A, putting C within reach of A.
+        v = self.room(a, "send", id=xid)["invites"][0]["id"]
+        g = self.room(x, "accept", id=v)["match"]["id"]
+        self.room(x, "resign", id=g)
+        self.room(a, "back", id=g)
+        self.room(x, "back", id=g)
+        self.assertEqual(self.room(x, "list")["self"]["rank"], 13)
+        self.assertEqual(self.room(a, "list")["self"]["rank"], 1)
+        self.assertEqual(self.room(a, "send", id=xid)["error"], "RANK_GAP")
+        self.assertEqual(self.room(c, "list")["self"]["rank"], 11)
+        waiting = self.room(a, "send", id=cid)["invites"][0]["id"]
+        # X beats Y and regains its place above C. The old invitation is now invalid.
+        v = self.room(x, "send", id=yid)["invites"][0]["id"]
+        g = self.room(y, "accept", id=v)["match"]["id"]
+        self.room(y, "resign", id=g)
+        self.room(x, "back", id=g)
+        self.room(y, "back", id=g)
+        self.assertEqual(self.room(c, "list")["self"]["rank"], 12)
+        self.assertEqual(self.room(c, "accept", id=waiting)["error"], "RANK_GAP")
+        self.assertFalse(self.room(a, "list")["invites"])
+
     def test_room_timeout(self):
         (a, _), (b, bid) = self.join_tabs(2)
         invite = self.room(a, "send", id=bid, durationMs=6000)["invites"][0]["id"]
@@ -315,6 +342,15 @@ class ChessLabTest(unittest.TestCase):
         with self.assertRaises(HTTPError) as error:
             urlopen(Request(self.base+"/api/state",data=b"",method="POST"))
         self.assertEqual(error.exception.code,405)
+
+    def test_other_tab_while_header_is_incomplete(self):
+        with socket.create_connection(("127.0.0.1",self.port),timeout=3) as slow:
+            slow.sendall(b"GET /api/state HTTP/1.1\r\nHost: localhost\r\n")
+            time.sleep(0.04)
+            with urlopen(self.base+"/api/state", timeout=1) as response:
+                self.assertEqual(json.load(response)["played"], 0)
+            slow.sendall(b"\r\n")
+            self.assertIn(b"200 OK", slow.recv(512))
 
     def test_split_http_headers(self):
         with socket.create_connection(("127.0.0.1",self.port),timeout=3) as client:
