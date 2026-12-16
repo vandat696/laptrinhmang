@@ -78,5 +78,8 @@ file đồng bộ có thể làm các client khác phải chờ ngắn hạn.
 
 Chạy `wsl --exec make test` để chạy các ca C và [kiểm thử TCP](../tests/test_server.py).
 [Kiểm thử Edge](../tests/account_browser.cjs) cần Node.js, playwright-core và Edge.
-Chạy nó trên server thử riêng với dữ liệu trống ở cổng 18087 vì nó đăng ký
-hai tên cố định và thay đổi điểm. Bài thử này không tự chạy trong `make test`.
+Sau khi biên dịch bằng Make, chạy `python3 tests/online_server.py` trong môi trường
+có Node.js và Edge để mở server thử ở cổng trống. Bài thử tạo ba tài khoản và
+so sánh log trên đĩa với hai bản tải về. Trên Windows có thể dùng
+[script PowerShell](../README.md#chạy-server-chính-bằng-msys2-trên-windows).
+Bài Edge chạy riêng với `make test`.

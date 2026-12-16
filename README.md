@@ -27,6 +27,32 @@ Xem [báo cáo phần Đạt](docs/DAT_SERVER.md) để giải thích socket, b�
 xếp hạng và cách chạy trên mạng LAN. Server dùng HTTP chưa mã hóa, chỉ dùng
 tài khoản thử và mạng tin cậy.
 
+### Chạy server chính bằng MSYS2 trên Windows
+
+Trên máy Minh, bộ GCC POSIX và libxcrypt đã đặt riêng trong
+`build/posix-qa/`. Thư mục này nằm ngoài Git. Trên máy khác có MSYS2,
+thêm `-Compiler C:\msys64\usr\bin\gcc.exe` theo đường dẫn cài đặt thực tế.
+Cần GCC thuộc môi trường MSYS, gói phát triển libxcrypt và thư viện phụ thuộc.
+GCC MinGW dùng cho bản lab không hỗ trợ trực tiếp server POSIX.
+
+```powershell
+Set-Location F:\laptrinhmang
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run_online.ps1
+```
+
+Mở [trang chơi có tài khoản](http://127.0.0.1:8080/play). Dừng bằng Ctrl+C.
+Mỗi kho tài khoản chỉ chạy một server chính. Dữ liệu nằm trong `data/` và `logs/`.
+
+Để chạy thử tự động, cần Python 3, Node.js, Edge và playwright-core như hướng dẫn
+bên dưới. Lệnh sau tự biên dịch bản test riêng, chọn cổng trống, tạo dữ liệu tạm
+và dọn sau mỗi lượt. Có thể chạy khi server ở cổng 8080 đang hoạt động.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run_online.ps1 -Test -Python F:\msys64\ucrt64\bin\python.exe
+```
+
+Xem [tiến độ tích hợp của Minh](docs/MINH_PROGRESS.md) và cách thử trên hai máy.
+
 ## Bản thử độc lập của Minh trên cổng 8020
 
 Nhánh làm việc của Đặng Hoàng Minh: `minh_work`.
