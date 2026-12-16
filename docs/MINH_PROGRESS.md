@@ -24,6 +24,10 @@ Xem [hướng dẫn chạy](../README.md), [phần server của Đạt](DAT_SERV
 - Mỗi tab giữ khóa phiên trong bộ nhớ, gửi qua `X-Session`. Đăng nhập lại tạo
   phiên mới. Thứ hạng tính cả tài khoản offline, ưu tiên đăng ký trước khi bằng điểm.
   Danh sách đối thủ chỉ gồm người khác đã đăng nhập và đang sẵn sàng.
+- Khi đăng xuất, trình duyệt xóa tên, danh sách đối thủ, bàn cờ, kết quả và
+  bản log trong tab. Nếu mất mạng hoàn toàn, biểu mẫu đăng nhập và cảnh báo
+  vẫn hiện tại chỗ. Phiên trên server có thể còn hiệu lực đến khi hết hạn.
+  Bài Edge trong `tests/account_browser.cjs` thử đổi tài khoản sau khi có mạng lại.
 - Server quyết định nước đi, điểm và thời gian. Mất một lần cập nhật, trình duyệt
   hỏi lại. Nếu hết phiên 120 giây, người chơi cần đăng nhập lại. Rời phiên khi
   đang chơi tính là đầu hàng. Chưa hỗ trợ nối lại ván sau khi phiên đã hết.

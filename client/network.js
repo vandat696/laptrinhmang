@@ -2,8 +2,11 @@
 (function () {
   "use strict";
   const online = location.pathname === "/play";
-  async function fetchJson(path, values, options) {
-    const response = await fetch(path + "?" + new URLSearchParams(values), {
+  const multiplayer = online || location.pathname === "/lobby";
+
+  async function fetchJson(path, options, values) {
+    const query = values ? new URLSearchParams(values).toString() : "";
+    const response = await fetch(query ? path + "?" + query : path, {
       cache: "no-store",
       ...options,
     });
@@ -45,7 +48,7 @@
     }
     if (data.ended) {
       if (![1, 0, -1].includes(data.winner)) throw new Error("Invalid winner");
-      if (online || location.pathname === "/lobby") {
+      if (multiplayer) {
         if (!validScore(data.scores?.white) || !validScore(data.scores?.black))
           throw new Error("Missing final scores");
       } else if (!Number.isInteger(data.whiteDelta)) {
@@ -54,12 +57,11 @@
     }
     return data;
   }
-  if (!online && location.pathname !== "/lobby") {
+  if (!multiplayer) {
     async function practice(action, values) {
       const path = action ? "/api/game/" + action : "/api/game";
-      const data = await fetchJson(path, values, {
-        method: action ? "POST" : "GET",
-      });
+      const method = action ? "POST" : "GET";
+      const data = await fetchJson(path, { method }, values);
       return validateGame(data);
     }
 
@@ -76,15 +78,17 @@
 
   // One key per tab. Keep it out of URLs.
   let key = online ? "" : crypto.randomUUID().replaceAll("-", "");
+  let match = null;
+  let joined = false;
+  let readingResult = false;
+
   if (online) {
     window.AccountAPI = async function (action, username, password) {
-      const response = await fetch("/api/" + action, {
+      const data = await fetchJson("/api/" + action, {
         method: "POST",
         body: username + "\n" + password,
         signal: AbortSignal.timeout(10000),
       });
-      if (!response.ok) throw { status: response.status };
-      const data = await response.json();
       if (!/^[0-9a-f]{32}$/.test(data.key) || !validPlayer(data.self))
         throw new Error("Invalid account response");
       key = data.key;
@@ -92,17 +96,15 @@
       return data.self;
     };
   }
-  let match = null,
-    joined = false,
-    readingResult = false;
 
-  function room(action, values = {}) {
-    return fetchJson("/api/room/" + action, values, {
+  function room(action, values) {
+    const options = {
       method: "POST",
       headers: online ? { "X-Session": key } : { "X-Lab-Key": key },
       keepalive: action === "leave",
       signal: AbortSignal.timeout(5000),
-    });
+    };
+    return fetchJson("/api/room/" + action, options, values);
   }
 
   async function lobby(action, values) {
@@ -137,6 +139,10 @@
     } catch (error) {
       // An already expired session also allows immediate login.
       return error.status === 404;
+    } finally {
+      if (online) key = "";
+      match = null;
+      readingResult = false;
     }
   }
   // A player reading a result still owns the session. Avoid fetching the log again.

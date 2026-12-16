@@ -15,6 +15,18 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:18087";
     const challenge = (page, name) =>
       page.getByRole("button", { name: "Thách đấu " + name, exact: true }).click();
     const errors = [];
+    async function submitAccount(page, action) {
+      const [response] = await Promise.all([
+        page.waitForResponse(
+          (res) => new URL(res.url()).pathname === "/api/" + action,
+        ),
+        page.click("#" + action + "-form button"),
+      ]);
+      assert.equal(response.url(), new URL("/api/" + action, base).href);
+      assert.equal(response.status(), 200, action);
+      await page.waitForSelector("#lobby-screen");
+    }
+
     async function signup(name, width) {
       const page = await browser.newPage({ viewport: { width, height: 900 } });
       page.setDefaultTimeout(15000);
@@ -25,11 +37,28 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:18087";
       await page.fill("#register-username", name);
       await page.fill("#register-password", "test-123");
       await page.fill("#register-confirm", "test-123");
-      await page.click("#register-form button");
-      await page.waitForSelector("#lobby-screen");
+      await submitAccount(page, "register");
       assert.equal(await page.textContent("#nav-username"), name);
       return page;
     }
+    async function login(page, name, summary) {
+      await page.fill("#login-username", name);
+      await page.fill("#login-password", "test-123");
+      await submitAccount(page, "login");
+      await has(page, "#player-summary", summary);
+    }
+    async function checkSignedOut(page) {
+      const fields = [
+        "nav-username", "players", "player-summary", "match-log",
+        "result-players", "result-scores", "move-history", "board",
+        "white-name", "black-name", "result-title", "end-reason",
+      ];
+      for (const id of fields) {
+        assert.equal(await page.textContent("#" + id), "", id);
+      }
+      assert(await page.isDisabled("#download-log"));
+    }
+
     const a = await signup("Đạt", 1280);
     const b = await signup("Minh", 390);
     const c = await signup("Duy", 900);
@@ -89,37 +118,42 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:18087";
 
     // Hold the response to ensure the client waits for account release.
     let confirm;
-    const allowed = new Promise((resolve) => { confirm = resolve; });
+    const allowed = new Promise((resolve) => {
+      confirm = resolve;
+    });
     const leave = "**/api/room/leave*";
     await a.route(leave, async (route) => {
       await allowed;
       await route.continue();
-    });
+    }, { times: 1 });
     const leaving = a.waitForRequest(leave);
     await a.click("#logout");
     await leaving;
     assert.equal(await a.isVisible("#enter-lobby"), false);
     confirm();
     await a.click("#enter-lobby");
-    await a.fill("#login-username", "Đạt");
-    await a.fill("#login-password", "test-123");
-    await a.click("#login-form button");
-    await has(a, "#player-summary", "Hạng 1 · 3 điểm");
+    await checkSignedOut(a);
+    await login(a, "Đạt", "Hạng 1 · 3 điểm");
 
     // Invalidate one real session. Its next list response must require login.
     await b.evaluate(() => RoomAPI.leave());
     await has(b, "#login-error", "Phiên đã hết hạn");
-    await b.fill("#login-username", "Minh");
-    await b.fill("#login-password", "test-123");
-    await b.click("#login-form button");
-    await has(b, "#player-summary", "Hạng 3 · -3 điểm");
+    await checkSignedOut(b);
+    await login(b, "Minh", "Hạng 3 · -3 điểm");
 
-    await c.route(leave, (route) => route.abort());
+    // An offline client cannot even reload /play to display an error.
+    await c.context().setOffline(true);
     await c.click("#logout");
     await has(c, "#login-error", "chưa xác nhận đăng xuất");
+    await checkSignedOut(c);
+    await c.context().setOffline(false);
+    await a.click("#logout");
+    await a.waitForSelector("#enter-lobby");
+    await login(c, "Đạt", "Hạng 1 · 3 điểm");
+    assert.equal(await c.textContent("#nav-username"), "Đạt");
     assert.deepEqual(errors, []);
     console.log(
-      "PASS /play: 3 accounts, recovery, invites, scores, ranks, log downloads, logout and expiry",
+      "PASS /play: 3 accounts, recovery, invites, scores, ranks, log downloads, offline logout, expiry and account switching",
     );
   } finally {
     await browser.close();

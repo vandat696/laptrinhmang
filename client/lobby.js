@@ -147,6 +147,16 @@
           ")";
       }
     }
+    function clearList() {
+      lastList = "";
+      players = [];
+      invites = [];
+      display(null);
+      $("players").replaceChildren();
+      $("empty-lobby").hidden = true;
+      $("player-summary").textContent = "";
+    }
+
     function updatePlayers(data) {
       players = data.players.sort((a, b) => a.rank - b.rank);
       const list = JSON.stringify([data.self, players]);
@@ -228,12 +238,7 @@
           if (!visible || version !== generation) return;
           if (error.status === 404) return onExpired();
           failed = true;
-          lastList = "";
-          players = [];
-          invites = [];
-          display(null);
-          $("players").replaceChildren();
-          $("empty-lobby").hidden = true;
+          clearList();
           message("Mất kết nối với sảnh. Đang thử lại…");
         } finally {
           if (version === generation) pending--;
@@ -258,9 +263,8 @@
         if (visible) return;
         user = profile;
         visible = true;
-        lastList = "";
-        $("players").replaceChildren();
-        $("empty-lobby").hidden = true;
+        failed = false;
+        clearList();
         $("player-summary").textContent = "Đang cập nhật…";
         message("");
         returning = true;
@@ -270,8 +274,9 @@
         visible = false;
         pending = 0;
         generation++;
-        invites = [];
-        display(null);
+        user = null;
+        clearList();
+        message("");
       },
     };
   }
