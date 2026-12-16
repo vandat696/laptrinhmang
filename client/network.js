@@ -77,6 +77,11 @@
     joined = false;
     void room("leave").catch(() => {}); // Server also expires inactive tabs.
   }
+  // A player reading a result still owns the session. Avoid fetching the log again.
+  setInterval(() => {
+    if (joined && match && document.getElementById("view-result").hidden === false)
+      void room("ping").catch(() => {});
+  }, 30000);
   window.addEventListener("pagehide", leave);
   window.addEventListener("pageshow", (e) => { if (e.persisted) location.reload(); });
   window.RoomAPI = {
@@ -101,6 +106,6 @@
     start: () => play("state", match.id),
     state: (id) => play("state", id),
     move: (id, move) => play("move", id, move),
-    resign: (id) => play("resign", id),
+    resign: (id = match.id) => play("resign", id),
   };
 })();

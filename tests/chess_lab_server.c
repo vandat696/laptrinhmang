@@ -456,7 +456,7 @@ static void room_api(LabSocket sock,char *action,const char *request)
 {
     char *query=strchr(action,'?');
     if(query) *query++='\0';
-    static const char *actions[]={"join","list","leave","back","send","accept",
+    static const char *actions[]={"join","list","leave","back","send","accept","ping",
                                   "decline","cancel","state","move","resign"};
     size_t i;
     for(i=0;i<sizeof(actions)/sizeof(*actions);++i)
@@ -487,8 +487,8 @@ static void room_api(LabSocket sock,char *action,const char *request)
     if(!s) { text_error(sock,join?503:404,join?"Lobby full":"Session expired"); return; }
     char json[JSON_SIZE+GAME_LOG_SIZE];
     int ok;
-    if(!strcmp(action,"leave")) {
-        room_leave(s,now);
+    if(!strcmp(action,"leave") || !strcmp(action,"ping")) {
+        if(!strcmp(action,"leave")) room_leave(s,now);
         strcpy(json,"{}");
         ok=1;
     } else if(!strcmp(action,"move") || !strcmp(action,"state") || !strcmp(action,"resign")) {

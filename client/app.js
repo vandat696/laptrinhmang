@@ -83,7 +83,12 @@
     const delta = Result.render(match, data, user);
     user.score += delta;
     Lobby.updateScore(match.opponent.id, -delta);
-    if (!leaveAction) $("end-dialog").showModal();
+    // A remote finish supersedes an unanswered request to leave.
+    if (leaveAction && !$("leave-game").disabled) {
+      leaveAction = null;
+      $("leave-dialog").close();
+    }
+    if (!leaveAction && !$("end-dialog").open) $("end-dialog").showModal();
   }
   Auth.init(function (profile) {
     user = profile;

@@ -360,8 +360,28 @@
     resign: async function () {
       // The lab resigns the side to move. Wait for the sample black reply first.
       for (let i = 0; i < 100; i++) {
-        if (!active || (!busy && !data) || (data && data.ended)) return true;
-        if (!busy && (GameAPI.multiplayer || data.turn === 1)) return !!(await action("resign"));
+        if (!active || data?.ended) return true;
+        if (!busy && !data) {
+          if (!GameAPI.multiplayer) return true;
+          // The match ID comes from the lobby even if the first state request failed.
+          const version = ++revision;
+          busy = true;
+          $("retry-game").disabled = true;
+          try {
+            const next = await GameAPI.resign();
+            if (!active || version !== revision || !next.ended) return false;
+            accept(next, true);
+            return true;
+          } catch {
+            message("Máy chủ chưa xác nhận rời ván. Hãy thử lại.", true);
+            return false;
+          } finally {
+            if (version === revision) busy = false;
+            $("retry-game").disabled = false;
+          }
+        }
+        if (!busy && (GameAPI.multiplayer || data.turn === 1))
+          return !!(await action("resign"))?.ended;
         await new Promise((resolve) => setTimeout(resolve, 50));
       }
       message("Chưa thể kết thúc ván. Hãy thử lại.", true);
