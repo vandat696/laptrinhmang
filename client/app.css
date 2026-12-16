@@ -216,9 +216,16 @@ footer {
   border-radius: 10px;
 }
 #replay-title {
+  display: grid;
+  gap: 4px;
   margin: 0;
   font-size: 21px;
   overflow-wrap: anywhere;
+}
+.replay-player {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
 }
 .replay-result {
   font-weight: 650;

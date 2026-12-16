@@ -176,7 +176,8 @@
         $("history-reload").hidden =
           true;
       $("replay").hidden = false;
-      $("replay-title").textContent = game.white + " vs " + game.black;
+      $("replay-white").textContent = game.white;
+      $("replay-black").textContent = game.black;
       $("replay-outcome").className = ["loss", "draw", "win"][
         detail.outcome + 1
       ];
