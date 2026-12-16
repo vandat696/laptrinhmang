@@ -9,6 +9,7 @@
 
 #include "server.h"
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static void copy_text(char *dest, size_t cap, const char *src)
@@ -27,7 +28,7 @@ void game_init(ChessGame *game)
 {
     if (!game) return;
     memset(game, 0, sizeof(*game));
-    game->state = GAME_PLAYING;
+    game->state = GAME_IDLE;
     game->winner = GAME_DRAW;
 }
 
@@ -38,6 +39,7 @@ int game_create(ChessGame *game, uint64_t id, uint64_t now,
 {
     if (!game || white_id == black_id) return 0;
     game_init(game);
+    game->state = GAME_PLAYING;
     game->id = id;
     game->start_ms = now;
     game->white_id = white_id;
@@ -55,34 +57,44 @@ int game_is_active(const ChessGame *game)
     return game && game->state == GAME_PLAYING;
 }
 
+int game_retry_delivery(ChessGame *game, const char *directory,
+                        GameSendResult send_result, void *send_context)
+{
+    if (!game || game->state != GAME_FINISHED) return 0;
+    if (game->log_saved && game->white_sent && game->black_sent) return 1;
+    MatchLog *log = malloc(sizeof(*log));
+    if (!log) return 0;
+    log_begin(log, game);
+    log_finish(log, game);
+    if (!game->log_saved) game->log_saved = log_write(log, directory);
+    if (send_result && !game->white_sent)
+        game->white_sent = send_result(send_context, game->white_id, game, log->text, log->size);
+    if (send_result && !game->black_sent)
+        game->black_sent = send_result(send_context, game->black_id, game, log->text, log->size);
+    free(log);
+    return game->log_saved && game->white_sent && game->black_sent;
+}
+
 static void finish_game(ChessGame *game, int winner, const char *reason,
                         uint64_t now, GameScoreUpdate score_update,
                         void *score_context, GameSendResult send_result,
                         void *send_context)
 {
-    MatchLog log;
-
     if (!game || !game_is_active(game)) return;
     game->state = GAME_FINISHED;
     game->winner = winner;
     game->end_ms = now;
     copy_text(game->reason, sizeof(game->reason), reason);
 
-    if (!game->score_applied) {
+    if (score_update && !game->score_applied) {
         int white_delta = winner == GAME_WIN_WHITE ? 3 :
                           winner == GAME_WIN_BLACK ? -3 : 0;
         int black_delta = -white_delta;
-        if (score_update) {
-            score_update(score_context, game->white_id, white_delta);
-            score_update(score_context, game->black_id, black_delta);
-        }
+        score_update(score_context, game->white_id, white_delta);
+        score_update(score_context, game->black_id, black_delta);
         game->score_applied = 1;
     }
-
-    log_begin(&log, game);
-    log_finish(&log, game);
-    log_write(&log, "logs");
-    log_send(&log, game, send_result, send_context);
+    game_retry_delivery(game, "logs", send_result, send_context);
 }
 
 int game_move(ChessGame *game, int player_id, const char *move_text,
@@ -97,12 +109,10 @@ int game_move(ChessGame *game, int player_id, const char *move_text,
     expected = game->position.turn == CHESS_WHITE ? game->white_id : game->black_id;
     if (player_id != expected) return 0;
     if (!chess_parse_move(move_text, &move)) return 0;
+    if (game->move_count >= GAME_MAX_MOVES) return 0;
     if (!chess_play(&game->position, move)) return 0;
-    if (game->move_count < GAME_MAX_MOVES) {
-        copy_text(game->moves[game->move_count],
-                  sizeof(game->moves[game->move_count]), move_text);
-        game->move_count++;
-    }
+    copy_text(game->moves[game->move_count], GAME_MOVE_SIZE, move_text);
+    ++game->move_count;
 
     status = chess_status(&game->position);
     if (status == CHESS_WHITE_WINS)

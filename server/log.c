@@ -31,7 +31,7 @@ void log_begin(MatchLog *log, const ChessGame *game)
     if (!game) return;
     log->move_count = game->move_count;
     snprintf(line, sizeof(line), "MATCH %llu\nSTART %llu\n",
-             (unsigned long long)game->id, (unsigned long long)game->start_ms);
+             (unsigned long long)game->id, (unsigned long long)(game->start_epoch_ms ? game->start_epoch_ms : game->start_ms));
     append_text(log, line);
     snprintf(line, sizeof(line), "WHITE %s %s\n",
              game->white_name, game->white_ip);
@@ -62,7 +62,8 @@ void log_finish(MatchLog *log, const ChessGame *game)
     char line[128];
     if (!log || !game) return;
     snprintf(line, sizeof(line), "END %llu\n",
-             (unsigned long long)game->end_ms);
+             (unsigned long long)(game->start_epoch_ms ?
+                 game->start_epoch_ms + (game->end_ms - game->start_ms) : game->end_ms));
     append_text(log, line);
     append_text(log, game->winner == GAME_WIN_WHITE ? "RESULT 1-0\n" :
                       game->winner == GAME_WIN_BLACK ? "RESULT 0-1\n" :
@@ -84,7 +85,10 @@ int log_write(MatchLog *log, const char *directory)
 
     file = fopen(log->path, "wb");
     if (!file) return 0;
-    fwrite(log->text, 1, log->size, file);
+    if (fwrite(log->text, 1, log->size, file) != log->size) {
+        fclose(file);
+        return 0;
+    }
     if (fclose(file) != 0) return 0;
     return 1;
 }

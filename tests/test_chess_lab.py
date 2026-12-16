@@ -149,6 +149,28 @@ class ChessLabTest(unittest.TestCase):
         self.assertEqual([v["id"] for v in data["invites"]], [third])
         self.assertEqual(self.room(b, "list")["events"], [])
 
+    def test_room_long_history_and_complete_log(self):
+        (a, _), (b, bid) = self.join_tabs(2)
+        invite = self.room(a, "send", id=bid)["invites"][0]["id"]
+        game = self.room(b, "accept", id=invite)["match"]["id"]
+        # Cycles of 6 and 8 moves repeat jointly after 48 plies.
+        white = "g1f3 f3h4 b1c3 h4f3 f3g1 c3b1".split()
+        black = "g8f6 f6h5 b8c6 c6a5 h5f6 f6g8 a5c6 c6b8".split()
+        moves = []
+        for file in "degb":
+            for i in range(72):
+                moves.extend([white[i % 6], black[i % 8]])
+            moves.extend([file+"2"+file+"3", file+"7"+file+"6"])
+        for i, move in enumerate(moves):
+            data = self.room((a,b)[i%2], "move", id=game, move=move)
+            self.assertTrue(data["valid"], (i+1, move, data["reason"]))
+        result = self.room(b, "resign", id=game)
+        self.assertEqual(result["moves"], moves)
+        self.assertTrue(result["logSaved"])
+        self.assertEqual(len(result["log"].encode()), result["logSize"])
+        self.assertIn("584. b7b6\nEND ", result["log"])
+        self.assertEqual(self.room(a, "state", id=game)["log"], result["log"])
+
     def test_room_timeout(self):
         (a, _), (b, bid) = self.join_tabs(2)
         invite = self.room(a, "send", id=bid, durationMs=6000)["invites"][0]["id"]

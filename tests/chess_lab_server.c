@@ -30,8 +30,8 @@ typedef int LabSocket;
 #include <stdarg.h>
 #include <limits.h>
 #define REQUEST_SIZE 16384
-#define JSON_SIZE 16384
-#define MAX_PLIES 1024
+#define MAX_PLIES GAME_MAX_MOVES
+#define JSON_SIZE (MAX_PLIES * 8 + 16384)
 static int append(char *out,size_t cap,size_t *used,const char *format,...)
 {
     int n; va_list args;
@@ -428,11 +428,12 @@ static int match_json(RoomMatch *m,const char *error,uint64_t now,char *out,size
     /* Reuse the practice board serializer without replaying the moves or
      * advancing the match clock twice. */
     ChessGame *g=&m->game;
-    LabGame view={0};
+    /* The local HTTP harness serializes one request at a time. */
+    static LabGame view;
     view.id=g->id;
     view.board=g->position;
     view.played=g->move_count;
-    memcpy(view.moves,g->moves,sizeof(g->moves));
+    memcpy(view.moves,g->moves,g->move_count*sizeof(g->moves[0]));
     view.turn_started=now;
     view.duration_ms=m->duration;
     memcpy(view.remaining,m->remaining,sizeof(m->remaining));
@@ -442,7 +443,8 @@ static int match_json(RoomMatch *m,const char *error,uint64_t now,char *out,size
     if(!game_json(&view,error,now,out,cap)) return 0;
     if(!view.ended) return 1;
     size_t used=strlen(out)-1;
-    if(!append(out,cap,&used,",\"log\":\"")) return 0;
+    if(!append(out,cap,&used,",\"logSaved\":%s,\"logSize\":%lu,\"log\":\"",
+        g->log_saved?"true":"false",(unsigned long)strlen(m->log))) return 0;
     for(const char *p=m->log;*p;++p) {
         if(*p=='\n') {
             if(!append(out,cap,&used,"\\n")) return 0;
@@ -485,7 +487,7 @@ static void room_api(LabSocket sock,char *action,const char *request)
     int join=!strcmp(action,"join");
     RoomSession *s=room_session(key,join,now);
     if(!s) { text_error(sock,join?503:404,join?"Lobby full":"Session expired"); return; }
-    char json[JSON_SIZE+GAME_LOG_SIZE];
+    static char json[JSON_SIZE+GAME_LOG_SIZE+MAX_PLIES];
     int ok;
     if(!strcmp(action,"leave") || !strcmp(action,"ping")) {
         if(!strcmp(action,"leave")) room_leave(s,now);

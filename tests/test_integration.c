@@ -26,9 +26,48 @@ static void test_expiry(void)
     assert(b->event_count == 2 && b->events[1].id == invites[0].id);
     assert(!b->match && !c->match);
 }
+static int attempts[3];
+static int delivery(void *ctx, int id, const ChessGame *game, const char *log, size_t size)
+{
+    (void)ctx;
+    assert(game->state == GAME_FINISHED && strlen(log) == size);
+    ++attempts[id];
+    return id == 1 || attempts[id] > 1;
+}
+
+static void test_long_game(void)
+{
+    static ChessGame g;
+    static MatchLog log;
+    game_init(&g);
+    assert(!game_is_active(&g));
+    assert(game_create(&g,9001,0,1,2,"A","B","local","local"));
+    /* Inject the history prefix at the storage boundary. */
+    for (size_t i=0; i<512; ++i) strcpy(g.moves[i],"g1f3");
+    g.move_count = 512;
+    assert(game_move(&g,1,"e2e4",1,NULL,NULL,NULL,NULL));
+    assert(g.move_count == 513 && !strcmp(g.moves[512],"e2e4"));
+    for (size_t i=g.move_count; i<GAME_MAX_MOVES; ++i) strcpy(g.moves[i],"a7a8q");
+    g.move_count = GAME_MAX_MOVES;
+    ChessPosition before = g.position;
+    assert(!game_move(&g,2,"e7e5",2,NULL,NULL,NULL,NULL));
+    assert(!memcmp(&before,&g.position,sizeof(before)));
+    assert(game_resign(&g,1,3,NULL,NULL,delivery,NULL));
+    assert(!g.score_applied && g.white_sent && !g.black_sent);
+    assert(game_retry_delivery(&g,".",delivery,NULL));
+    assert(game_retry_delivery(&g,".",delivery,NULL));
+    assert(attempts[1] == 1 && attempts[2] == 2);
+    log_begin(&log,&g);
+    log_finish(&log,&g);
+    assert(strstr(log.text,"513. e2e4\n") && strstr(log.text,"19050. a7a8q\nEND "));
+    assert(strstr(log.text,"REASON RESIGNED\n"));
+    assert(!log_write(&log,"missing-directory/absent"));
+}
+
 int main(void)
 {
     test_expiry();
-    puts("PASS integration: expiry before replacement and late accept");
+    test_long_game();
+    puts("PASS integration: expiry, long history, log failures and selective retry");
     return 0;
 }

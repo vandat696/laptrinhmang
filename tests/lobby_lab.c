@@ -120,6 +120,7 @@ static int create_match(void *context, int white, int black)
         if (!game_create(&m->game,next_match,start->now,white,black,
                          a->player->name,b->player->name,"127.0.0.1","127.0.0.1")) return 0;
         ++next_match;
+        m->game.start_epoch_ms = (uint64_t)time(NULL) * 1000;
         m->updated = start->now;
         m->remaining[0] = m->remaining[1] = m->duration = start->duration;
         m->log[0] = '\0';
@@ -211,6 +212,8 @@ const char *room_move(RoomSession *s, const char *action, const char *move, uint
 {
     RoomMatch *m = s->match;
     ChessGame *g = &m->game;
+    if (!game_is_active(g) && (!g->log_saved || !g->white_sent || !g->black_sent))
+        game_retry_delivery(g,"logs",deliver,m);
     if (!strcmp(action,"state")) return "";
     if (!game_is_active(g)) return "GAME_OVER";
     if (!strcmp(action,"resign"))

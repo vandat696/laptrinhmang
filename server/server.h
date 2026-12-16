@@ -11,17 +11,20 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define GAME_MAX_MOVES 512
+/* From the initial board at most 16*6 pawn moves and 30 captures
+ * reset the 150-ply counter. One more interval covers the final draw. */
+#define GAME_MAX_MOVES ((16 * 6 + 30 + 1) * 150)
 #define GAME_MOVE_SIZE 6
 #define GAME_NAME_SIZE 32
 #define GAME_IP_SIZE 64
 #define GAME_REASON_SIZE 24
-#define GAME_LOG_SIZE 32768
+#define GAME_LOG_SIZE (GAME_MAX_MOVES * 13 + 1024)
 #define GAME_LOG_PATH_SIZE 260
 
 typedef enum {
     GAME_PLAYING = 0,
-    GAME_FINISHED = 1
+    GAME_FINISHED = 1,
+    GAME_IDLE = 2
 } GameState;
 
 typedef enum {
@@ -47,6 +50,8 @@ typedef struct {
     int winner;
     char reason[GAME_REASON_SIZE];
     int score_applied;
+    int log_saved, white_sent, black_sent;
+    uint64_t start_epoch_ms; /* optional wall time for the log only */
 } ChessGame;
 
 typedef struct {
@@ -76,6 +81,10 @@ int game_resign(ChessGame *game, int player_id, uint64_t now,
 int game_timeout(ChessGame *game, int timed_out_player_id, uint64_t now,
                  GameScoreUpdate score_update, void *score_context,
                  GameSendResult send_result, void *send_context);
+
+/* Retry only failed outputs. State and scores remain final. */
+int game_retry_delivery(ChessGame *game, const char *directory,
+                        GameSendResult send_result, void *send_context);
 
 void log_begin(MatchLog *log, const ChessGame *game);
 void log_append_move(MatchLog *log, const char *move_text);
