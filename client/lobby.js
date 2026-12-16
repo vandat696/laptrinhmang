@@ -1,4 +1,4 @@
-/* The normal home page uses samples. /lobby uses server snapshots. */
+/* Both /play and /lobby use server snapshots. Practice uses sample players. */
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -259,6 +259,9 @@
         user = profile;
         visible = true;
         lastList = "";
+        $("players").replaceChildren();
+        $("empty-lobby").hidden = true;
+        $("player-summary").textContent = "Đang cập nhật…";
         message("");
         returning = true;
         sync("list");

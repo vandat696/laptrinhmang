@@ -42,7 +42,11 @@
     if (screen === "lobby" && next !== "lobby") Lobby.hide();
     show(next);
   }
-  function logout() {
+  let signingOut = false;
+  async function logout(expired = false) {
+    if (signingOut) return;
+    signingOut = true;
+    leaveAction = null;
     Lobby.hide();
     Board.stop();
     user = null;
@@ -52,10 +56,17 @@
       .querySelectorAll("dialog[open]")
       .forEach((dialog) => dialog.close());
     if (window.RoomAPI) {
-      RoomAPI.leave();
-      location.replace("/");
+      // Freeze navigation until the server releases the account or times out.
+      $("main").inert = true;
+      document.querySelector("header").inert = true;
+      const released = await RoomAPI.leave();
+      if (window.AccountAPI && (expired || !released)) {
+        history.replaceState(null, "", expired ? "#expired" : "#unconfirmed");
+        location.reload();
+      } else location.replace("/");
       return;
     }
+    signingOut = false;
     show("home");
   }
   async function startMatch(opponent, duration) {
@@ -95,7 +106,7 @@
 
   function sessionExpired() {
     if (window.AccountAPI) {
-      logout();
+      void logout(true);
       return;
     }
     Board.stop();
@@ -203,6 +214,15 @@
   show("home");
   if (window.AccountAPI) {
     $("enter-lobby").textContent = "Đăng nhập để chơi";
+    if (location.hash === "#expired" || location.hash === "#unconfirmed") {
+      const expired = location.hash === "#expired";
+      history.replaceState(null, "", "/play");
+      show("login");
+      $("login-error").textContent = expired
+        ? "Phiên đã hết hạn. Vui lòng đăng nhập lại."
+        : "Máy chủ chưa xác nhận đăng xuất. Nếu tài khoản vẫn đang hoạt động, hãy thử lại sau 2 phút.";
+      $("login-error").hidden = false;
+    }
     document.querySelector("#home-screen a").parentElement.hidden = true;
     document.querySelector("footer").textContent =
       "Cờ vua trực tuyến · Lập trình mạng";

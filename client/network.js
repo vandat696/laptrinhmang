@@ -15,6 +15,18 @@
     return response.json();
   }
 
+  function validPlayer(player) {
+    return (
+      Number.isSafeInteger(player?.id) &&
+      player.id > 0 &&
+      typeof player.name === "string" &&
+      player.name.length > 0 &&
+      Number.isInteger(player.rank) &&
+      player.rank > 0 &&
+      Number.isInteger(player.score)
+    );
+  }
+
   function validScore(score) {
     return Number.isInteger(score?.before) && Number.isInteger(score?.after);
   }
@@ -69,9 +81,12 @@
       const response = await fetch("/api/" + action, {
         method: "POST",
         body: username + "\n" + password,
+        signal: AbortSignal.timeout(10000),
       });
       if (!response.ok) throw { status: response.status };
       const data = await response.json();
+      if (!/^[0-9a-f]{32}$/.test(data.key) || !validPlayer(data.self))
+        throw new Error("Invalid account response");
       key = data.key;
       joined = true;
       return data.self;
@@ -93,8 +108,9 @@
   async function lobby(action, values) {
     const data = await room(action, values);
     if (
-      !Number.isInteger(data.self?.id) ||
+      !validPlayer(data.self) ||
       !Array.isArray(data.players) ||
+      !data.players.every(validPlayer) ||
       !Array.isArray(data.invites) ||
       (data.match &&
         (!/^\d+$/.test(data.match.id) || ![1, -1].includes(data.match.side)))
@@ -112,10 +128,16 @@
     return data;
   }
 
-  function leave() {
-    if (!joined) return;
+  async function leave() {
+    if (!joined) return true;
     joined = false;
-    void room("leave").catch(() => {}); // Server also expires inactive tabs.
+    try {
+      await room("leave");
+      return true;
+    } catch (error) {
+      // An already expired session also allows immediate login.
+      return error.status === 404;
+    }
   }
   // A player reading a result still owns the session. Avoid fetching the log again.
   setInterval(() => {
