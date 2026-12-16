@@ -273,7 +273,6 @@
             if (invitation) sync(action, { id: invitation.id });
           };
         }
-        $("refresh-lobby").onclick = () => sync("list");
         setInterval(() => sync("list"), 750);
       },
       show(profile) {
@@ -321,7 +320,8 @@
         renderInvite();
         message("Đã hủy lời mời.");
       });
-      $("refresh-lobby").addEventListener("click", function () {
+      $("demo-invite").hidden = false;
+      $("demo-invite").addEventListener("click", function () {
         clearInvite();
         message("");
         const player = players.find(
@@ -351,7 +351,7 @@
       user = profile;
       visible = true;
       message("");
-      if (welcome) $("refresh-lobby").click();
+      if (welcome) $("demo-invite").click();
       else {
         renderPlayers();
         renderInvite();

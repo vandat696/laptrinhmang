@@ -231,7 +231,7 @@ let browser, ws, closeBrowser;
     await evaluate("document.getElementById('game-screen').hidden"),
     true,
   );
-  await click("refresh-lobby");
+  await click("demo-invite");
   await click("accept-invite");
   await until(ready);
   await until(
@@ -318,7 +318,7 @@ let browser, ws, closeBrowser;
     await evaluate("document.getElementById('player-summary').textContent"),
     /36 điểm/,
   );
-  await click("refresh-lobby");
+  await click("demo-invite");
   await click("accept-invite");
   await until(ready);
   assert.equal(

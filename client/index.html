@@ -48,8 +48,10 @@
             <img src="/res/icons/notifications.png" alt="" />
             <span id="unread" hidden></span>
           </button>
-          <span id="nav-username"></span>
-          <button id="logout" class="text-button">Đăng xuất</button>
+          <div class="account-actions">
+            <span id="nav-username"></span>
+            <button id="logout" class="button danger" type="button">Đăng xuất</button>
+          </div>
         </div>
       </nav>
       <aside id="notifications" hidden>
@@ -61,7 +63,6 @@
       <section id="history-screen" aria-labelledby="history-title" hidden>
         <div class="section-heading">
           <h1 id="history-title" tabindex="-1">Lịch sử đấu</h1>
-          <button id="history-reload" class="text-button">Làm mới</button>
         </div>
         <p id="history-status" class="muted" role="status"></p>
         <div id="history-list"></div>
@@ -324,7 +325,9 @@
           <div>
             <div class="section-heading">
               <h2>Danh sách người chơi</h2>
-              <button id="refresh-lobby" class="text-button">Làm mới</button>
+              <button id="demo-invite" class="text-button" hidden>
+                Tạo lời mời thử
+              </button>
             </div>
             <div class="table-scroll">
               <table class="players">

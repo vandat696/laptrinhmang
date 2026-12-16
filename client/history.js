@@ -12,7 +12,8 @@
     black,
     notation;
   let unread = 0,
-    navigate;
+    navigate,
+    retryTimer;
   const seen = new Set();
 
   function element(tag, text, style) {
@@ -171,10 +172,7 @@
         $("step-list").lastElementChild.append(btn);
       }
       $("history-status").textContent = "";
-      $("history-list").hidden =
-        $("history-pages").hidden =
-        $("history-reload").hidden =
-          true;
+      $("history-list").hidden = $("history-pages").hidden = true;
       $("replay").hidden = false;
       $("replay-white").textContent = game.white;
       $("replay-black").textContent = game.black;
@@ -197,10 +195,11 @@
 
   async function load(start) {
     stop();
+    clearTimeout(retryTimer);
     const request = ++generation;
     offset = start;
     $("replay").hidden = $("history-pages").hidden = true;
-    $("history-reload").hidden = $("history-list").hidden = false;
+    $("history-list").hidden = false;
     $("history-list").replaceChildren();
     $("history-status").textContent = "Đang tải lịch sử…";
     try {
@@ -233,9 +232,10 @@
         $("history-list").append(row);
       }
     } catch {
-      if (request === generation)
-        $("history-status").textContent =
-          "Không tải được lịch sử. Hãy bấm Làm mới.";
+      if (request === generation) {
+        $("history-status").textContent = "Không tải được lịch sử. Đang thử lại…";
+        retryTimer = setTimeout(() => load(start), 3000);
+      }
     }
   }
 
@@ -264,7 +264,6 @@
       if (e.key === "ArrowLeft") $("prev-step").click();
       if (e.key === "ArrowRight") $("next-step").click();
     });
-    $("history-reload").onclick = () => load(0);
     $("close-replay").onclick = () => load(offset);
     $("older-back").onclick = () => load(offset - 20);
     $("older-next").onclick = () => load(offset + 20);
@@ -312,6 +311,7 @@
     },
     hide() {
       ++generation;
+      clearTimeout(retryTimer);
       stop();
     },
   };
