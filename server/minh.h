@@ -40,7 +40,7 @@ typedef struct {
     int rank; /* vi tri >=1 do account.c cung cap, khong phai diem */
     int online, authenticated, in_game;
 } LobbyPlayer;
-typedef struct { uint64_t id, expires_at; int from, to, active; } LobbyInvite;
+typedef struct { uint64_t id, expires_at, duration_ms; int from, to, active; } LobbyInvite;
 typedef struct { LobbyInvite invites[LOBBY_MAX_INVITES]; uint64_t next_id; } Lobby;
 typedef enum {
     LOBBY_OK, LOBBY_INVALID, LOBBY_UNAVAILABLE, LOBBY_RANK_GAP,
@@ -59,6 +59,11 @@ void lobby_expire(Lobby *lobby, uint64_t now);
 void lobby_remove_player(Lobby *lobby, int player_id);
 LobbyResult lobby_challenge(Lobby *lobby, const LobbyPlayer *players, size_t count,
     int from, int to, uint64_t now, uint64_t ttl, uint64_t *id);
+/* Thoi luong di cung loi moi, ben nhan khong the doi khi tra loi. */
+LobbyResult lobby_challenge_timed(Lobby *lobby, const LobbyPlayer *players, size_t count,
+    int from, int to, uint64_t now, uint64_t ttl, uint64_t duration_ms, uint64_t *id);
+const LobbyInvite *lobby_invite(const Lobby *lobby, uint64_t invite_id);
+LobbyResult lobby_cancel(Lobby *lobby, int actor, uint64_t invite_id, uint64_t now);
 LobbyResult lobby_reply(Lobby *lobby, const LobbyPlayer *players, size_t count,
     int actor, uint64_t invite_id, int accept, uint64_t now,
     LobbyCreateGame create_game, void *context);

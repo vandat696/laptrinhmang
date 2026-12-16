@@ -51,10 +51,15 @@ static LobbyResult can_challenge(const LobbyPlayer *a, const LobbyPlayer *b)
 LobbyResult lobby_challenge(Lobby *l, const LobbyPlayer *p, size_t n,
     int from, int to, uint64_t now, uint64_t ttl, uint64_t *id)
 {
+    return lobby_challenge_timed(l,p,n,from,to,now,ttl,1200000,id);
+}
+LobbyResult lobby_challenge_timed(Lobby *l, const LobbyPlayer *p, size_t n,
+    int from, int to, uint64_t now, uint64_t ttl, uint64_t duration_ms, uint64_t *id)
+{
     size_t i;
     LobbyInvite *slot = NULL;
     LobbyResult result;
-    if (!l || !id || !ttl || ttl > UINT64_MAX-now || !l->next_id) return LOBBY_INVALID;
+    if (!l || !id || !duration_ms || !ttl || ttl > UINT64_MAX-now || !l->next_id) return LOBBY_INVALID;
     result = can_challenge(find_player(p,n,from),find_player(p,n,to));
     if (result != LOBBY_OK) return result;
     lobby_expire(l,now);
@@ -66,21 +71,51 @@ LobbyResult lobby_challenge(Lobby *l, const LobbyPlayer *p, size_t n,
     }
     if (!slot) return LOBBY_FULL;
     slot->id = l->next_id++; slot->from = from; slot->to = to;
+    slot->duration_ms = duration_ms;
     slot->expires_at = now+ttl; slot->active = 1; *id = slot->id;
     return LOBBY_OK;
+}
+static size_t invite_index(const Lobby *l, uint64_t id)
+{
+    size_t i;
+    if (l && id) for (i = 0; i < LOBBY_MAX_INVITES; ++i)
+        if (l->invites[i].active && l->invites[i].id == id) return i;
+    return LOBBY_MAX_INVITES;
+}
+const LobbyInvite *lobby_invite(const Lobby *l, uint64_t id)
+{
+    size_t i = invite_index(l,id);
+    return i == LOBBY_MAX_INVITES ? NULL : &l->invites[i];
+}
+static LobbyResult check_invite(Lobby *l, int actor, uint64_t id, uint64_t now,
+                                int sender, LobbyInvite **out)
+{
+    size_t i;
+    LobbyInvite *v;
+    if (!l || !id) return LOBBY_INVALID;
+    i = invite_index(l,id);
+    if (i == LOBBY_MAX_INVITES) return LOBBY_NOT_FOUND;
+    v = &l->invites[i];
+    if (actor != (sender ? v->from : v->to)) return LOBBY_FORBIDDEN;
+    if (now >= v->expires_at) { v->active = 0; return LOBBY_EXPIRED; }
+    *out = v;
+    return LOBBY_OK;
+}
+LobbyResult lobby_cancel(Lobby *l, int actor, uint64_t id, uint64_t now)
+{
+    LobbyInvite *v;
+    LobbyResult result = check_invite(l,actor,id,now,1,&v);
+    if (result == LOBBY_OK) v->active = 0;
+    return result;
 }
 LobbyResult lobby_reply(Lobby *l, const LobbyPlayer *p, size_t n,
     int actor, uint64_t id, int accept, uint64_t now, LobbyCreateGame create_game, void *ctx)
 {
-    size_t i;
-    LobbyInvite *v = NULL;
+    LobbyInvite *v;
     LobbyResult result;
-    if (!l || !id || (accept != 0 && accept != 1)) return LOBBY_INVALID;
-    for (i = 0; i < LOBBY_MAX_INVITES; ++i)
-        if (l->invites[i].active && l->invites[i].id == id) { v = &l->invites[i]; break; }
-    if (!v) return LOBBY_NOT_FOUND;
-    if (actor != v->to) return LOBBY_FORBIDDEN;
-    if (now >= v->expires_at) { v->active = 0; return LOBBY_EXPIRED; }
+    if (accept != 0 && accept != 1) return LOBBY_INVALID;
+    result = check_invite(l,actor,id,now,0,&v);
+    if (result != LOBBY_OK) return result;
     if (!accept) { v->active = 0; return LOBBY_OK; }
     result = can_challenge(find_player(p,n,v->from),find_player(p,n,v->to));
     if (result != LOBBY_OK) { v->active = 0; return result; }

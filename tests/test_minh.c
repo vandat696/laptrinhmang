@@ -195,6 +195,24 @@ static void test_lobby(void)
     CHECK(lobby_reply(&l,p,6,2,a,1,11,create_game,&stub) == LOBBY_NOT_FOUND);
     CHECK(lobby_challenge(&l,p,6,1,2,10,0,&a) == LOBBY_INVALID);
     CHECK(lobby_challenge(&l,p,6,1,2,UINT64_MAX,1,&a) == LOBBY_INVALID);
+    /* Huy dung mot loi moi, khong huy loi moi khac cua cung nguoi. */
+    p[0].in_game = p[1].in_game = 0;
+    p[2].rank = 10;
+    CHECK(lobby_cancel(NULL,1,1,10) == LOBBY_INVALID);
+    CHECK(lobby_cancel(&l,1,0,10) == LOBBY_INVALID);
+    CHECK(lobby_challenge_timed(&l,p,6,1,2,10,60,0,&a) == LOBBY_INVALID);
+    CHECK(lobby_challenge_timed(&l,p,6,1,2,10,60,6000,&a) == LOBBY_OK);
+    CHECK(lobby_invite(&l,a) && lobby_invite(&l,a)->duration_ms == 6000);
+    CHECK(lobby_challenge(&l,p,6,1,3,10,60,&b) == LOBBY_OK);
+    CHECK(lobby_invite(&l,b)->duration_ms == 1200000);
+    CHECK(lobby_cancel(&l,2,a,11) == LOBBY_FORBIDDEN);
+    CHECK(lobby_cancel(&l,3,a,11) == LOBBY_FORBIDDEN);
+    CHECK(lobby_cancel(&l,1,a,11) == LOBBY_OK);
+    CHECK(!lobby_invite(&l,a) && lobby_invite(&l,b));
+    CHECK(lobby_cancel(&l,1,a,11) == LOBBY_NOT_FOUND);
+    CHECK(lobby_reply(&l,p,6,2,a,1,12,create_game,&stub) == LOBBY_NOT_FOUND);
+    CHECK(lobby_cancel(&l,1,b,70) == LOBBY_EXPIRED);
+    CHECK(!lobby_invite(&l,b) && stub.games == 2);
     /* Lam day bang loi moi bang API, sau do thu hoi slot khi het han. */
     {
         LobbyPlayer many[20];
