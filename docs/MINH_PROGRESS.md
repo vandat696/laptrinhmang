@@ -4,9 +4,9 @@ Tình trạng mã nguồn trên nhánh `minh_work` sau khi loại bỏ thử ngh
 Theo [phân công](TEAM_PLAN.md), Minh phụ trách mạng client, danh sách sẵn sàng,
 thách đấu, luật cờ và giao diện sảnh; nhóm tiêu chí chính tương ứng khoảng 7/20 điểm.
 
-## Đối chiếu ngày 16/12/2026
+## Đối chiếu ngày 17/12/2026
 
-Đã cập nhật `minh_work` theo `main` tại `4f241d2`. Server chính phục vụ
+Đã cập nhật `minh_work` theo `main` tại `5d57cff`. Server chính phục vụ
 `/play` trên cổng 8080. Trang `/lobby` trên cổng 8020 vẫn là môi trường thử riêng.
 Xem [hướng dẫn chạy](../README.md), [phần server của Đạt](DAT_SERVER.md) và
 [đánh giá trước khi có server chính](MINH_REVIEW_PHASE_24.md).
@@ -17,7 +17,9 @@ Xem [hướng dẫn chạy](../README.md), [phần server của Đạt](DAT_SERV
 | 27 | Sảnh, hạng tài khoản và lời mời | Kiểm tra 13 tài khoản, 9 offline. Lời mời hợp lệ ở chênh 10 bậc bị từ chối nếu khi nhận đã lệch 11. |
 | 28 | Chơi bằng tài khoản qua TCP | Ba phiên Edge riêng. Thử từ chối, nhận lời, ván 5 phút, đi quân, đầu hàng, tải log, trở về sảnh và đăng nhập lại. |
 | 29 | Thử mất mạng và nhiều máy | Trên một máy đã ngắt yêu cầu lấy sảnh và bàn, khôi phục, kiểm tra 3 phiên và đối chiếu byte log. Hai thiết bị trên LAN, máy Linux dự kiến demo **(còn thiếu)**. |
-| 30 | Đánh giá và tổng hợp báo cáo | Có [phân công](TEAM_PLAN.md) và báo cáo server. Cần đặc tả chung, phần báo cáo của Duy, minh chứng trên máy nộp và kiểm đủ 13 tiêu chí **(còn thiếu)**. |
+| 29.2 | Lời mời và thông báo | Nhận hai lời mời khi đang xem lịch sử, chọn và từ chối đúng người, nhận lời còn lại. Đổi tài khoản xóa thông báo và bàn phát lại trong tab. |
+| 29.3 | Thứ tự lịch sử | Đã sửa lỗi đảo thứ tự khi các ván bắt đầu cùng giây. Đã thử 21 ván và quyền truy cập sau khi khởi động lại. |
+| 30 | Đánh giá và tổng hợp báo cáo | Đã [đối chiếu 13 tiêu chí](ACCEPTANCE_2026_12_17.md). Đặc tả chung, phần báo cáo của Duy và minh chứng trên hai máy dự kiến demo **(còn thiếu)**. |
 
 ### Hoạt động trên server chính
 

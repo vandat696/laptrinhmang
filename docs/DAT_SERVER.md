@@ -63,7 +63,7 @@ file đồng bộ có thể làm các client khác phải chờ ngắn hạn.
 - Mặc định có tối đa 1024 tài khoản, 16 phiên và 128 socket. Tài khoản mới
   có 0 điểm, có thể âm. Xếp theo điểm giảm dần trên toàn bộ tài khoản,
   bằng điểm thì ưu tiên đăng ký trước. Chênh 10 bậc được mời, 11 bậc bị chặn.
-  Lời mời hết hạn sau 60 giây. Mỗi bên mặc định có 20 phút.
+  Lời mời hết hạn sau 60 giây. Server chính cố định 5 phút mỗi bên.
 - Dữ liệu tài khoản và log tồn tại sau khi tắt chương trình. Phiên và ván
   đang chơi chỉ nằm trong RAM. Chỉ chạy một server chính trên cùng kho dữ liệu.
 
