@@ -206,7 +206,7 @@ let browser, ws, closeBrowser;
   );
   assert.equal(
     await evaluate("document.querySelectorAll('#players tr').length"),
-    3,
+    4,
   );
   assert.equal(
     await evaluate(
@@ -231,7 +231,7 @@ let browser, ws, closeBrowser;
     await evaluate("document.getElementById('game-screen').hidden"),
     true,
   );
-  await click("refresh-lobby");
+  await click("demo-invite");
   await click("accept-invite");
   await until(ready);
   await until(
@@ -250,7 +250,7 @@ let browser, ws, closeBrowser;
   );
   await click("sq-e4");
   await until(
-    "document.querySelectorAll('#move-history li').length===2 && !document.getElementById('resign-game').disabled",
+    "document.querySelector('#move-history .move-row span:last-child')?.textContent && !document.getElementById('resign-game').disabled",
   );
   await click("flip-board");
   assert.equal(
@@ -318,19 +318,16 @@ let browser, ws, closeBrowser;
     await evaluate("document.getElementById('player-summary').textContent"),
     /36 điểm/,
   );
-  await fill("match-minutes", "0.1");
-  await click("refresh-lobby");
+  await click("demo-invite");
   await click("accept-invite");
-  await until(
-    "document.getElementById('end-dialog').open && document.getElementById('clock-white').textContent==='00:00'",
+  await until(ready);
+  assert.equal(
+    await evaluate("document.getElementById('clock-black').textContent"),
+    "05:00",
   );
-  await click("open-result");
-  assert.match(
-    await evaluate("document.getElementById('result-reason').textContent"),
-    /hết thời gian/,
-  );
-  await click("return-lobby");
   await click("logout");
+  await until("document.getElementById('leave-dialog').open");
+  await click("leave-game");
   await until(visible("home-screen"));
   assert.equal(
     await evaluate("document.getElementById('guest-nav').hidden"),

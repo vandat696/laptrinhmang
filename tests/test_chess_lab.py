@@ -28,7 +28,7 @@ class ChessLabTest(unittest.TestCase):
         workspace = tempfile.TemporaryDirectory(prefix="http-", dir=ROOT / "build")
         cls.addClassCleanup(workspace.cleanup)
         cls.workdir = Path(workspace.name)
-        for folder in ("client", "res/pieces"):
+        for folder in ("client", "res/pieces", "res/icons"):
             shutil.copytree(ROOT / folder, cls.workdir / folder)
         (cls.workdir / "logs").mkdir()
         (cls.workdir / "output").mkdir()

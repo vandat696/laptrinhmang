@@ -95,6 +95,7 @@
   }
 
   window.Result = {
+    resultReason,
     render,
     clear() {
       log = file = "";

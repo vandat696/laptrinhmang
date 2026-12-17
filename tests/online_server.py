@@ -18,7 +18,7 @@ def workspace():
         folder = Path(tmp)
         for name in ("data", "logs"):
             (folder / name).mkdir()
-        for name in ("client", "res/pieces"):
+        for name in ("client", "res/pieces", "res/icons"):
             shutil.copytree(ROOT / name, folder / name)
         yield folder
 

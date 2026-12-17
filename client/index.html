@@ -11,31 +11,230 @@
     <script src="/lobby.js" defer></script>
     <script src="/board.js" defer></script>
     <script src="/result.js" defer></script>
+    <script src="/history.js" defer></script>
     <script src="/app.js" defer></script>
   </head>
   <body>
     <header class="navbar">
-      <a class="brand" href="/" id="nav-home">Cờ vua</a>
+      <a class="brand" href="/" id="nav-home"
+        ><img src="/res/icons/logo_main.png" alt="" />Cờ vua</a
+      >
       <nav aria-label="Điều hướng">
         <div id="guest-nav" class="nav-actions">
-          <button class="text-button" data-screen="login">Đăng nhập</button>
+          <button class="button login-button" data-screen="login">
+            Đăng nhập
+          </button>
           <button class="button" data-screen="register">Đăng ký</button>
         </div>
         <div id="member-nav" class="nav-actions" hidden>
-          <button class="text-button" data-screen="lobby">Sảnh</button>
-          <span id="nav-username"></span>
-          <button id="logout" class="text-button">Đăng xuất</button>
+          <button class="text-button" data-screen="lobby">
+            <img src="/res/icons/home.png" alt="" />Sảnh
+          </button>
+          <button
+            id="history-tab"
+            class="text-button"
+            data-screen="history"
+            hidden
+          >
+            <img src="/res/icons/history.png" alt="" />Lịch sử đấu
+          </button>
+          <button
+            id="bell"
+            aria-label="Thông báo"
+            aria-expanded="false"
+            aria-controls="notifications"
+            hidden
+          >
+            <img src="/res/icons/notifications.png" alt="" />
+            <span id="unread" hidden></span>
+          </button>
+          <div class="account-actions">
+            <span id="nav-username"></span>
+            <button id="logout" class="button danger" type="button">Đăng xuất</button>
+          </div>
         </div>
       </nav>
+      <aside id="notifications" hidden>
+        <h2>Thông báo</h2>
+        <div id="notice-list"><p class="muted">Chưa có thông báo.</p></div>
+      </aside>
     </header>
     <main id="main">
+      <section id="history-screen" aria-labelledby="history-title" hidden>
+        <div class="section-heading">
+          <h1 id="history-title" tabindex="-1">Lịch sử đấu</h1>
+        </div>
+        <p id="history-status" class="muted" role="status"></p>
+        <div id="history-list"></div>
+        <div id="history-pages" hidden>
+          <button class="button" id="older-back">Trang trước</button>
+          <button class="button" id="older-next">Trang sau</button>
+        </div>
+        <div id="replay" hidden>
+          <div>
+            <div
+              class="board"
+              id="replay-board"
+              aria-label="Bàn cờ xem lại"
+            ></div>
+            <div class="replay-controls">
+              <button class="button" id="first-step" aria-label="Về đầu">
+                |‹
+              </button>
+              <button class="button" id="prev-step" aria-label="Nước trước">
+                ‹
+              </button>
+              <button class="button primary" id="play-steps">Phát</button>
+              <button class="button" id="next-step" aria-label="Nước sau">
+                ›
+              </button>
+              <button class="button" id="last-step" aria-label="Tới cuối">
+                ›|
+              </button>
+            </div>
+          </div>
+          <div>
+            <div class="replay-heading">
+              <button
+                id="close-replay"
+                class="text-button"
+                aria-label="Quay lại danh sách ván"
+                title="Quay lại danh sách ván"
+              >
+                <img src="/res/icons/back.png" width="30" height="30" alt="" />
+              </button>
+              <h2 id="replay-title">
+                <span class="replay-player">
+                  <span class="disc" aria-hidden="true"></span>
+                  <span class="sr-only">Trắng</span>
+                  <span id="replay-white"></span>
+                </span>
+                <span class="replay-player">
+                  <span class="disc black" aria-hidden="true"></span>
+                  <span class="sr-only">Đen</span>
+                  <span id="replay-black"></span>
+                </span>
+              </h2>
+            </div>
+            <div class="replay-result">
+              <strong id="replay-outcome"></strong>
+              <span id="replay-reason"></span>
+            </div>
+            <div id="replay-info">
+              <time id="replay-date"></time>
+              <span id="replay-side"></span>
+              <span id="replay-count"></span>
+            </div>
+            <p id="step-label" aria-live="polite"></p>
+            <div id="replay-moves">
+              <div class="move-columns">
+                <span>STT</span><span>Trắng</span><span>Đen</span>
+              </div>
+              <div id="step-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
       <section id="home-screen" class="home" aria-labelledby="home-title">
-        <h1 id="home-title" tabindex="-1">Cờ vua trực tuyến</h1>
-        <p class="muted">20 phút mỗi bên · Thắng +3 điểm · Thua −3 điểm</p>
-        <button id="enter-lobby" class="button primary">
-          Vào sảnh chơi với máy
-        </button>
-        <p><a href="/lobby">Thử chơi hai người trên máy này</a></p>
+        <svg class="hero-art" viewBox="0 0 440 400" aria-hidden="true">
+          <path
+            fill="#e3f6ff"
+            d="M65 278C-4 219 37 100 108 95S205 5 310 42s141 174 66 253-247 60-311-17"
+          />
+          <g stroke-linecap="round" stroke-width="10" fill="none">
+            <path
+              stroke="#ffbe23"
+              d="M65 121v34m-17-17h34M367 215v24m-12-12h24"
+            />
+            <path stroke="#a47bf7" d="m349 72 18-20m-5 40 26-4" />
+          </g>
+          <circle cx="103" cy="62" r="9" fill="#ff8378" />
+          <circle cx="399" cy="171" r="7" fill="#24b9f4" />
+          <ellipse cx="217" cy="355" rx="155" ry="24" fill="#d7ecf8" />
+          <path
+            d="M35 281v18q0 9 14 14l154 59q17 6 34 0l154-59q14-5 14-14v-18Z"
+            fill="#1488d8"
+          />
+          <g transform="matrix(1 .38 -1 .38 220 210)">
+            <rect width="192" height="192" rx="16" fill="#32bafa" />
+            <path
+              fill="#a4e8ff"
+              d="M48 0h48v48H48zM144 0h32q16 0 16 16v32h-48zM0 48h48v48H0zM96 48h48v48H96zM48 96h48v48H48zM144 96h48v48h-48zM0 144h48v48H16q-16 0-16-16zM96 144h48v48H96z"
+            />
+          </g>
+          <ellipse
+            class="rook-shadow"
+            cx="219"
+            cy="292"
+            rx="105"
+            ry="23"
+            fill="#177ab9"
+            opacity=".36"
+          />
+          <g class="floating-rook">
+            <path fill="#48ae0b" d="M152 141h136l15 120H137Z" />
+            <path fill="#77d825" d="M157 139h124l9 110H141Z" />
+            <rect
+              x="125"
+              y="231"
+              width="190"
+              height="42"
+              rx="21"
+              fill="#42ab12"
+            />
+            <rect
+              x="112"
+              y="251"
+              width="216"
+              height="46"
+              rx="21"
+              fill="#399d13"
+            />
+            <rect
+              x="112"
+              y="245"
+              width="216"
+              height="37"
+              rx="18"
+              fill="#81dd2b"
+            />
+            <path
+              fill="#47ad0c"
+              d="M120 105h200v37q0 22-22 22H142q-22 0-22-22Z"
+            />
+            <path
+              fill="#81dd2b"
+              d="M120 129V86q0-12 12-12h27q12 0 12 12v21h23V76q0-12 12-12h28q12 0 12 12v31h23V86q0-12 12-12h27q12 0 12 12v43q0 19-19 19H139q-19 0-19-19"
+            />
+            <path
+              d="M136 98v24m75-43h15m-90 182h36"
+              stroke="#b3f467"
+              stroke-width="10"
+              stroke-linecap="round"
+            />
+            <path
+              d="M169 178l-5 39"
+              stroke="#a4ed54"
+              stroke-width="12"
+              stroke-linecap="round"
+            />
+          </g>
+          <path
+            fill="#ffb300"
+            d="m92 199 12 22 25 4-18 18 4 25-23-12-23 12 4-25-18-18 25-4Z"
+          />
+          <path
+            fill="#ffda42"
+            d="m92 193 12 22 25 4-18 18 4 25-23-12-23 12 4-25-18-18 25-4Z"
+          />
+        </svg>
+        <div class="hero-copy">
+          <h1 id="home-title" tabindex="-1">Cờ vua trực tuyến</h1>
+          <button id="enter-lobby" class="button primary">
+            Tham gia ngay!
+          </button>
+          <p><a href="/lobby">Thử chơi hai người trên máy này</a></p>
+        </div>
       </section>
 
       <section
@@ -63,7 +262,9 @@
             required
           />
           <p id="login-error" class="error" role="alert" hidden></p>
-          <button class="button primary full" type="submit">Đăng nhập</button>
+          <button class="button login-button full" type="submit">
+            Đăng nhập
+          </button>
         </form>
         <p class="auth-switch">
           Chưa có tài khoản?
@@ -123,15 +324,17 @@
         <div class="lobby-layout">
           <div>
             <div class="section-heading">
-              <h2>Người chơi sẵn sàng</h2>
-              <button id="refresh-lobby" class="text-button">Làm mới</button>
+              <h2>Danh sách người chơi</h2>
+              <button id="demo-invite" class="text-button" hidden>
+                Tạo lời mời thử
+              </button>
             </div>
             <div class="table-scroll">
               <table class="players">
                 <thead>
                   <tr>
-                    <th>Người chơi</th>
                     <th>Hạng</th>
+                    <th>Người chơi</th>
                     <th>Điểm</th>
                     <th><span class="sr-only">Thao tác</span></th>
                   </tr>
@@ -141,29 +344,16 @@
             </div>
             <p id="empty-lobby" class="muted" hidden>
               Chưa có đối thủ sẵn sàng.
-              <a href="/lobby" target="_blank" rel="noopener">Mở tab thứ hai</a>
-              để chơi cùng.
             </p>
             <p id="lobby-message" class="message" role="status" hidden></p>
           </div>
           <aside class="lobby-sidebar">
             <section class="panel">
-              <h2>Thời gian ván</h2>
-              <div class="time-setting">
-                <label for="match-minutes">Phút mỗi bên</label
-                ><input
-                  id="match-minutes"
-                  type="number"
-                  min="0.1"
-                  max="180"
-                  step="0.1"
-                  value="20"
-                  required
-                />
-              </div>
+              <h2><img src="/res/icons/clock.png" alt="" />Thời gian ván</h2>
+              <p>5 phút mỗi bên</p>
             </section>
             <section class="panel">
-              <h2>Lời thách đấu</h2>
+              <h2><img src="/res/icons/mail.png" alt="" />Lời thách đấu</h2>
               <p id="invitation-text">Chưa có lời mời.</p>
               <button id="next-invite" class="text-button" hidden>
                 Lời mời tiếp theo
@@ -202,7 +392,7 @@
                   ><span class="disc" aria-hidden="true"></span
                   ><span id="white-name">Trắng</span></span
                 ><span id="clock-white" class="clock-time" role="timer"
-                  >20:00</span
+                  >05:00</span
                 >
               </div>
               <div id="clock-black-card" class="clock-card">
@@ -210,7 +400,7 @@
                   ><span class="disc black" aria-hidden="true"></span
                   ><span id="black-name">Đen</span></span
                 ><span id="clock-black" class="clock-time" role="timer"
-                  >20:00</span
+                  >05:00</span
                 >
               </div>
             </div>
@@ -255,7 +445,10 @@
               </form>
             </section>
             <section class="panel">
-              <h2>Lịch sử</h2>
+              <h2>Lịch sử nước đi</h2>
+              <div class="move-columns">
+                <span>STT</span><span>Trắng</span><span>Đen</span>
+              </div>
               <ol id="move-history" class="history">
                 <li class="muted">Chưa có nước đi.</li>
               </ol>
@@ -294,7 +487,7 @@
         </details>
       </section>
     </main>
-    <footer>Giao diện thử</footer>
+    <footer hidden></footer>
 
     <dialog id="promotion-dialog" aria-labelledby="promotion-title">
       <h2 id="promotion-title">Phong cấp</h2>

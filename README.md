@@ -53,6 +53,19 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run_online.ps1 -Test
 
 Xem [tiến độ tích hợp của Minh](docs/MINH_PROGRESS.md) và cách thử trên hai máy.
 
+### Sảnh, lịch sử đấu và thông báo
+
+Trên server chính, sau khi đăng nhập, chọn **Sảnh** để thách đấu hoặc **Lịch sử đấu**
+để xem lại các ván đã lưu. Mỗi trang có tối đa 20 ván, mới nhất trước.
+Chọn **Xem lại** để phát tự động, chọn một nước trong danh sách hoặc dùng
+phím mũi tên trái và phải. Bàn cờ hiển thị theo màu quân bạn đã cầm.
+Server đọc các file `logs/match_*.log` theo tên hai người chơi. Giữ thư mục
+`logs/` cùng dữ liệu tài khoản khi chuyển máy để giữ lịch sử.
+
+Chuông thông báo hiển thị lời mời mới, lời mời bị hủy, từ chối hoặc hết hạn
+và kết quả ván. Bấm vào thông báo lời mời để về sảnh. Tab vẫn nhận lời mời
+trong lúc xem lại. Danh sách giữ tối đa 30 thông báo của phiên trên tab đó.
+
 ## Bản thử độc lập của Minh trên cổng 8020
 
 Nhánh làm việc của Đặng Hoàng Minh: `minh_work`.
@@ -126,7 +139,7 @@ nếu bạn muốn chạy các bộ kiểm thử tự động.
 1. Chạy server như trên rồi mở [sảnh hai người](http://127.0.0.1:8020/lobby).
    Bấm **Mở tab thứ hai** hoặc mở cùng địa chỉ trong một tab mới.
    Mỗi tab tự nhận một tên dạng `Player_1`, không nhập mật khẩu.
-2. Tab A chọn thời lượng, mặc định 20 phút mỗi bên. Bấm **Thách đấu** đối thủ.
+2. Tab A bấm **Thách đấu** đối thủ. Mỗi bên có 5 phút.
    Tab B có 60 giây để nhận hoặc từ chối. A có thể hủy trước khi B nhận.
    Nếu có nhiều lời mời, chọn **Lời mời tiếp theo** để xem từng lời mời.
 3. B nhận lời. A cầm Trắng, B cầm Đen, mỗi bên thấy quân mình phía dưới.
@@ -157,7 +170,7 @@ Lịch sử ván hỗ trợ trên 512 lượt đi đơn. Log của trận thử 
 1. Bấm Đăng nhập hoặc Đăng ký trên navbar. Tên gồm 3–24 chữ/số, dấu `_` hoặc `-`.
    Mật khẩu không được xác thực với server trong bản giao diện này; đăng ký kiểm tra
    tối thiểu 6 ký tự và hai ô mật khẩu trùng nhau.
-2. Sau khi vào sảnh, chọn thời gian mỗi bên. Có sẵn một lời mời để thử Nhận lời/Từ chối.
+2. Sau khi vào sảnh, có sẵn một lời mời để thử Nhận lời hoặc Từ chối. Mỗi bên có 5 phút.
 3. Thách đấu MinhAnh: mẫu phản hồi nhận lời sau khoảng 2 giây. QuangHuy sẽ từ chối;
    LinhChi bị vô hiệu do chênh hơn 10 bậc. Có thể hủy lời mời trước khi mẫu trả lời.
 4. Vào ván, bạn cầm Trắng; đối thủ mẫu tự đi Đen. Nước sai bị C từ chối.

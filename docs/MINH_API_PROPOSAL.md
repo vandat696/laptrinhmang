@@ -173,11 +173,11 @@ LOBBY_FULL, LOBBY_NOT_FOUND, LOBBY_FORBIDDEN, LOBBY_EXPIRED, LOBBY_CREATE_FAILED
 
 ## 6. Việc bàn giao để xác nhận
 
-| Người   | Đầu vào cần xác nhận/cung cấp                                                            |
-| ------- | ---------------------------------------------------------------------------------------- |
-| Minh    | Ví dụ JSON, handler sảnh, GUI và ánh xạ lỗi; đề xuất này đã có                           |
-| Đạt     | Transport/endpoint, phiên tin cậy, nguồn thứ hạng, hàm gửi và dispatch **(còn thiếu)**   |
+| Người   | Đầu vào cần xác nhận/cung cấp                                                           |
+| ------- | --------------------------------------------------------------------------------------- |
+| Minh    | Ví dụ JSON, handler sảnh, GUI và ánh xạ lỗi; đề xuất này đã có                          |
+| Đạt     | Transport/endpoint, phiên tin cậy, nguồn thứ hạng, hàm gửi và dispatch **(còn thiếu)**  |
 | Duy     | Đã có gameCreate. Quy ước match.started và chuyển log qua kết nối chính **(còn thiếu)** |
-| Cả nhóm | Xác nhận giao thức, TTL, giới hạn và chính sách mất kết nối **(còn thiếu)**              |
+| Cả nhóm | Xác nhận giao thức, TTL, giới hạn và chính sách mất kết nối **(còn thiếu)**             |
 
 Xem [kết quả tích hợp và các bước tiếp theo](MINH_PROGRESS.md).

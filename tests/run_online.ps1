@@ -19,7 +19,7 @@ try {
     New-Item -ItemType Directory -Path build -Force | Out-Null
     $target = if ($Test) { "build/chess_server_test.exe" } else { "build/chess_server.exe" }
     & $gcc -std=c11 -Wall -Wextra -Wpedantic -Werror -O2 server/main.c server/network.c `
-        server/account.c server/room.c server/protocol.c server/chess.c server/lobby.c `
+        server/account.c server/history.c server/room.c server/protocol.c server/chess.c server/lobby.c `
         server/game.c server/log.c -lcrypt -o $target
     if ($LASTEXITCODE) { throw "Server compilation failed" }
     if ($Test) {
@@ -27,7 +27,7 @@ try {
             $env:PLAYWRIGHT_MODULE = (Resolve-Path build/browser-qa/node_modules/playwright-core).Path
         }
         $env:CHESS_TEST_SERVER = (Resolve-Path -LiteralPath $target).Path
-        & $Python -B -X utf8 tests/test_server.py
+        & $Python -B -X utf8 tests/test_acceptance.py
         if ($LASTEXITCODE) { throw "TCP tests failed" }
         & $Python -B -X utf8 tests/online_server.py
         if ($LASTEXITCODE) { throw "Browser tests failed" }

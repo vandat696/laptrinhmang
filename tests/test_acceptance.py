@@ -1,0 +1,67 @@
+"""Additional teacher-requirement checks on the actual authenticated server."""
+import runpy
+import tempfile
+import time
+from pathlib import Path
+
+suite = runpy.run_path(str(Path(__file__).with_name("test_server.py")))
+api = suite["api"]
+with tempfile.TemporaryDirectory() as tmp:
+    folder = Path(tmp)
+    (folder / "data").mkdir()
+    (folder / "logs").mkdir()
+    with suite["server"](folder) as port:
+        api.__globals__["port"] = port
+        a = api("register", body="Alpha\n123456")
+        b = api("register", body="Bravo\n123456")
+        c = api("register", body="Charlie\n123456")
+        white, black = a["key"], b["key"]
+
+        def invite(peer, duration=300000):
+            response = api("send?id=" + str(peer["self"]["id"]) +
+                           "&durationMs=" + str(duration), white)
+            assert not response["error"], response
+            return response["invites"][0]["id"]
+
+        def finish(mid, peer, expected, delta):
+            one = api("state?id=" + mid, white)
+            two = api("state?id=" + mid, peer["key"])
+            assert one["ended"] and two["winner"] == one["winner"] == expected
+            assert one["scores"]["white"]["after"] - one["scores"]["white"]["before"] == delta
+            assert one["scores"]["black"]["after"] - one["scores"]["black"]["before"] == -delta
+            disk = (folder / "logs" / ("match_" + mid + ".log")).read_bytes()
+            assert disk == one["log"].encode() == two["log"].encode()
+            assert len(disk) == one["logSize"]
+            for field in (b"START ", b"END ", b"WHITE Alpha 127.0.0.1", b"MOVES"):
+                assert field in disk
+            assert not api("back?id=" + mid, white)["error"]
+            assert not api("back?id=" + mid, peer["key"])["error"]
+
+        first = invite(b)
+        assert not api("decline?id=" + first, black)["error"]
+        assert not api("list", white)["invites"]
+        second = invite(b)
+        assert not api("cancel?id=" + second, white)["error"]
+        assert not api("list", black)["invites"]
+
+        mid = api("accept?id=" + invite(b), black)["match"]["id"]
+        for _ in range(2):
+            for key, move in ((white, "g1f3"), (black, "g8f6"),
+                              (white, "f3g1"), (black, "f6g8")):
+                assert api("move?id=" + mid + "&move=" + move, key)["valid"]
+        assert api("claim?id=" + mid, white)["ended"]
+        finish(mid, b, 0, 0)
+
+        mid = api("accept?id=" + invite(c), c["key"])["match"]["id"]
+        assert api("resign?id=" + mid, white)["ended"]
+        finish(mid, c, -1, -3)
+
+        mid = api("accept?id=" + invite(b, 6000), black)["match"]["id"]
+        initial = api("state?id=" + mid, white)
+        time.sleep(0.6)
+        later = api("state?id=" + mid, black)
+        assert later["whiteMs"] < initial["whiteMs"]
+        assert later["blackMs"] == initial["blackMs"] == 300000
+        assert later["durationMs"] == 300000
+        assert not later["ended"]
+print("PASS acceptance: decline, cancel, draw scores, resign, new opponent, fixed clocks, both logs")

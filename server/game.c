@@ -130,8 +130,10 @@ int gameMove(ChessGame *game, int player_id, const char *move_text, uint64_t now
         return 0;
     if (game->move_count >= GAME_MAX_MOVES)
         return 0;
+    ChessPosition before = game->position;
     if (!chessPlay(&game->position, move))
         return 0;
+    chessSan(&before, move, &game->position, game->san[game->move_count]);
     copyText(game->moves[game->move_count], GAME_MOVE_SIZE, move_text);
     ++game->move_count;
 

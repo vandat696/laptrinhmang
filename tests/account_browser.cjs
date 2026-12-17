@@ -57,6 +57,11 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:18087";
         assert.equal(await page.textContent("#" + id), "", id);
       }
       assert(await page.isDisabled("#download-log"));
+      assert.equal(await page.locator("#notice-list button, #history-list article").count(), 0);
+      assert.equal(await page.locator("#replay-board .square, #step-list button").count(), 0);
+      assert.equal(await page.textContent("#replay-white"), "");
+      assert.equal(await page.textContent("#replay-black"), "");
+      assert(await page.isHidden("#unread"));
     }
 
     const a = await signup("Đạt", 1280);
@@ -64,7 +69,7 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:18087";
     const c = await signup("Duy", 900);
     await has(c, "#player-summary", "Hạng 3 · 0 điểm");
     await has(c, "#players", "Minh");
-    assert.equal(await c.locator("#players tr").count(), 2);
+    assert.equal(await c.locator("#players tr").count(), 3);
 
     // Never act on a stale list after a failed poll.
     const list = "**/api/room/list*";
@@ -72,15 +77,37 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:18087";
     await has(a, "#lobby-message", "Mất kết nối");
     assert.equal(await a.locator("#players tr").count(), 0);
     await a.unroute(list);
-    await a.fill("#match-minutes", "5");
     await challenge(a, "Minh");
     await has(b, "#invitation-text", "5 phút");
     await b.click("#decline-invite");
     await has(a, "#lobby-message", "Minh đã từ chối");
+    for (const page of [a, b]) {
+      await page.waitForSelector("#players tr:nth-child(2)");
+      assert.equal(await page.locator("#players .self").count(), 1);
+      assert.equal(await page.locator("#players .self button").count(), 0);
+      assert.equal(
+        await page.textContent("#players .self td:nth-child(2)"),
+        await page.textContent("#nav-username"),
+      );
+      assert.equal(
+        await page.textContent("#players tr:first-child td:first-child"),
+        "1",
+      );
+      await page.waitForSelector("#players tr:first-child .rank-crown");
+    }
+    await b.click("#history-tab");
+    await b
+      .locator("#history-status")
+      .filter({ hasText: "chưa có ván" })
+      .waitFor();
     await challenge(a, "Minh");
+    await b.waitForSelector("#unread");
+    await b.click("#bell");
+    await b.locator("#notice-list button").first().click();
     await b.click("#accept-invite");
     await c.waitForSelector("#empty-lobby");
-    assert.equal(await c.locator("#players tr").count(), 0);
+    assert.equal(await c.locator("#players .busy").count(), 2);
+    assert.equal(await c.locator("#players button").count(), 0);
     await b.waitForSelector("#sq-e2");
     assert.equal(await b.textContent("#clock-black"), "05:00");
 
@@ -135,6 +162,27 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:18087";
     await checkSignedOut(a);
     await login(a, "Đạt", "Hạng 1 · 3 điểm");
 
+    for (const p of [a, b]) {
+      await p.click("#history-tab");
+      await p.click(".history-row button");
+      await p.waitForSelector("#replay-board .square");
+      assert.equal(await p.textContent("#step-list button"), "e4");
+      assert.equal(
+        await p
+          .locator("#close-replay img")
+          .evaluate((img) => img.naturalWidth > 0),
+        true,
+      );
+      assert.equal(await p.locator("#replay-board .square").count(), 64);
+      await p.click("#play-steps");
+      await p.waitForSelector('#replay-board [title^="e4 "] img');
+      await p.click("#prev-step");
+      await p.waitForSelector('#replay-board [title^="e2 "] img');
+      assert.equal(await p.textContent("#replay-white"), "Đạt");
+      assert.equal(await p.textContent("#replay-black"), "Minh");
+      await p.click("#close-replay");
+    }
+
     // Invalidate one real session. Its next list response must require login.
     await b.evaluate(() => RoomAPI.leave());
     await has(b, "#login-error", "Phiên đã hết hạn");
@@ -153,7 +201,7 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:18087";
     assert.equal(await c.textContent("#nav-username"), "Đạt");
     assert.deepEqual(errors, []);
     console.log(
-      "PASS /play: 3 accounts, recovery, invites, scores, ranks, log downloads, offline logout, expiry and account switching",
+      "PASS /play: 3 accounts, recovery, invites, scores, ranks, log downloads, history, replay, offline logout, expiry and account switching",
     );
   } finally {
     await browser.close();
