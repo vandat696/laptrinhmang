@@ -320,7 +320,7 @@ class ChessLabTest(unittest.TestCase):
             self.assertIn("mark.innerHTML = ChessPieces.render(piece)", content)
 
     def test_app_assets(self):
-        for filename in ["app.js", "auth.js", "network.js", "lobby.js", "board.js", "result.js", "app.css"]:
+        for filename in ["app.js", "auth.js", "network.js", "lobby.js", "board.js", "result.js", "history.js", "app.css"]:
             with self.subTest(file=filename), urlopen(self.base + "/" + filename) as response:
                 self.assertIn("charset=utf-8", response.headers["Content-Type"])
                 self.assertEqual(response.read(), (ROOT / "client" / filename).read_bytes())

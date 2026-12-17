@@ -101,9 +101,21 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:18087";
       .filter({ hasText: "chưa có ván" })
       .waitFor();
     await challenge(a, "Minh");
+    // The second notification must select Duy even though Đạt was first.
+    const notice = (name) =>
+      b.locator("#notice-list button").filter({ hasText: name + " mời bạn" });
+    await b.waitForSelector("#notice-list button:enabled", { state: "attached" });
+    await challenge(c, "Minh");
     await b.waitForSelector("#unread");
     await b.click("#bell");
-    await b.locator("#notice-list button").first().click();
+    await notice("Duy").click();
+    await has(b, "#invitation-text", "Duy mời bạn");
+    await b.click("#decline-invite");
+    await has(c, "#lobby-message", "Minh đã từ chối");
+    await b.click("#bell");
+    assert(await notice("Duy").isDisabled());
+    await b.locator("#notice-list button:enabled").filter({ hasText: "Đạt mời bạn" }).click();
+    await has(b, "#invitation-text", "Đạt mời bạn");
     await b.click("#accept-invite");
     await c.waitForSelector("#empty-lobby");
     assert.equal(await c.locator("#players .busy").count(), 2);
@@ -201,7 +213,7 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:18087";
     assert.equal(await c.textContent("#nav-username"), "Đạt");
     assert.deepEqual(errors, []);
     console.log(
-      "PASS /play: 3 accounts, recovery, invites, scores, ranks, log downloads, history, replay, offline logout, expiry and account switching",
+      "PASS /play: 3 accounts, recovery, invites, scores, ranks, log downloads, concurrent notices, history, replay, offline logout, expiry and account switching",
     );
   } finally {
     await browser.close();
