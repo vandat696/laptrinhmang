@@ -13,6 +13,7 @@ static RoomSession sessions[ROOM_SIZE];
 static RoomMatch games[ROOM_SIZE];
 static int next_player = 1;
 static uint64_t next_match;
+static uint64_t epoch_at_start, tick_at_start;
 
 RoomSession *roomPlayer(int id)
 {
@@ -89,9 +90,13 @@ void roomLeave(RoomSession *session, uint64_t now)
 
 void roomTick(uint64_t now)
 {
-    if (next_player == 1) {
+    if (!next_match) {
         lobbyInit(&lobby);
-        next_match = (uint64_t)time(NULL) * 1000;
+        /* Use one epoch reference for all games. Rounding each start to seconds
+         * can make a later, shorter game appear to finish before an earlier game. */
+        epoch_at_start = (uint64_t)time(NULL) * 1000;
+        tick_at_start = now;
+        next_match = epoch_at_start;
     }
     for (int i = 0; i < ROOM_SIZE; ++i)
         if (games[i].readers)
@@ -181,7 +186,7 @@ static int createMatch(void *context, int white, int black)
                          black_session->ip))
             return 0;
         ++next_match;
-        match->game.start_epoch_ms = (uint64_t)time(NULL) * 1000;
+        match->game.start_epoch_ms = epoch_at_start + (start->now - tick_at_start);
         match->updated = start->now;
         match->remaining[0] = match->remaining[1] = match->duration = start->duration;
         match->log[0] = '\0';

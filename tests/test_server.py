@@ -168,3 +168,36 @@ with workspace() as folder, server(folder) as port:
     assert rejected["error"] == "RANK_GAP" and "match" not in rejected
     assert not rejected["invites"] and not api("list", leader["key"])["invites"]
     print("PASS real ranks: 9 offline accounts, gap 10 to 11 while invitation pending")
+
+# Cross the 20-game page boundary using actual saved games and fresh sessions.
+with workspace() as folder:
+    accounts = ["Rook\n123456", "Pawn\n123456", "Other\n123456"]
+    ids = []
+    with server(folder) as port:
+        a, b, observer = [api("register", body=body) for body in accounts]
+        for _ in range(21):
+            offer = api("send?id=" + str(b["self"]["id"]), a["key"])["invites"][0]
+            match = api("accept?id=" + offer["id"], b["key"])["match"]
+            ids.append(match["id"])
+            query = "?id=" + match["id"]
+            assert api("resign" + query, b["key"])["winner"] == 1
+            for player in (a, b):
+                assert not api("back" + query, player["key"])["error"]
+
+    with server(folder) as port:
+        a, b, observer = [api("login", body=body) for body in accounts]
+        for player in (a, b):
+            key = player["key"]
+            recent = api("history", key)
+            older = api("history?offset=20", key)
+            assert recent["total"] == older["total"] == 21
+            assert len(recent["games"]) == 20 and len(older["games"]) == 1
+            ordered = [game["id"] for game in recent["games"] + older["games"]]
+            assert ordered == ids[::-1]
+            assert not api("history?offset=21", key)["games"]
+            replay = api("history?id=" + ids[0], key)
+            assert replay["steps"] == replay["san"] == []
+        assert api("history", observer["key"])["total"] == 0
+        api("history?id=" + ids[0], observer["key"], status=404)
+        api("history?id=" + ids[-1], observer["key"], status=404)
+    print("PASS 21 matches: 20+1 pages after restart, order, empty replay and private history")
