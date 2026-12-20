@@ -1,4 +1,4 @@
-/* Match UI backed by the C rule/clock harness. Black moves are simulated for this demo. */
+/* The C server owns the board and clocks. Only practice simulates black moves. */
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -32,8 +32,11 @@
       String(seconds % 60).padStart(2, "0")
     );
   }
+  function canMove() {
+    return active && !busy && data !== null && !data.ended && data.turn === mySide();
+  }
   function controls() {
-    const disabled = busy || !data || data.ended || data.turn !== mySide();
+    const disabled = !canMove();
     $("claim-draw").hidden = !data?.claim || data.turn !== mySide();
     $("claim-draw").disabled = disabled;
     $("resign-game").disabled = GameAPI.multiplayer
@@ -287,8 +290,7 @@
     $("promotion-dialog").showModal();
   }
   function move(text) {
-    if (!active || busy || !data || data.ended || data.turn !== mySide())
-      return;
+    if (!canMove()) return;
     const options = data.legal.filter(
       (m) => m.length === 5 && m.slice(0, 4) === text,
     );
@@ -296,8 +298,7 @@
     else void action("move", text);
   }
   function click(i) {
-    if (!active || busy || !data || data.ended || data.turn !== mySide())
-      return;
+    if (!canMove()) return;
     if (sideOf(data.board[i]) === mySide()) {
       selected = selected === i ? null : i;
       message("");
@@ -305,6 +306,19 @@
       $("sq-" + name(i)).focus();
     } else if (selected !== null) move(name(selected) + name(i));
   }
+  function resetBoard() {
+    data = null;
+    endedId = null;
+    selected = null;
+    promotion = null;
+    clearTimeout(opponentTimer);
+    opponentTimer = null;
+    $("board").replaceChildren();
+    $("move-history").replaceChildren();
+    $("move-input").value = "";
+    message("");
+  }
+
   window.Board = {
     init: function (callback, expired) {
       onEnd = callback;
@@ -343,17 +357,9 @@
     start: async function (duration) {
       active = true;
       busy = true;
-      data = null;
-      endedId = null;
-      selected = null;
+      resetBoard();
       flipped = mySide() === -1;
-      clearTimeout(opponentTimer);
-      opponentTimer = null;
-      promotion = null;
       const version = ++revision;
-      message("");
-      $("board").replaceChildren();
-      $("move-history").replaceChildren();
       $("turn-label").textContent = "Đang tải…";
       $("view-result").hidden = true;
       $("retry-game").hidden = true;
@@ -420,9 +426,7 @@
       active = false;
       busy = false;
       revision++;
-      clearTimeout(opponentTimer);
-      opponentTimer = null;
-      promotion = null;
+      resetBoard();
     },
     isActive: function () {
       return active && (!data || !data.ended);

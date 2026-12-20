@@ -21,7 +21,7 @@
     $("nav-username").textContent = user ? user.name : "";
     $("nav-username").title = user ? user.name : "";
   }
-  function show(next) {
+  function show(next, welcome = false) {
     if (!screens.includes(next)) return;
     if (["lobby", "history", "game", "result"].includes(next) && !user)
       next = "login";
@@ -41,7 +41,13 @@
         link.setAttribute("aria-current", "page");
       else link.removeAttribute("aria-current");
     }
-    if (next === "lobby" || next === "history") Lobby.show(user, false);
+    if (next === "lobby" || next === "history") {
+      if (match) {
+        Board.stop();
+        match = null;
+      }
+      Lobby.show(user, welcome);
+    }
     if (next === "history") MatchHistory.show(user);
     const title = $(next + "-title");
     if (title) title.focus({ preventScroll: true });
@@ -49,33 +55,56 @@
   }
   function go(next) {
     if (Board.isActive() && next !== "game") {
-      leaveAction = () => {
-        Board.stop();
-        match = null;
-        show(next);
-      };
+      leaveAction = () => show(next);
       $("leave-dialog").showModal();
       return;
     }
     if (next !== "lobby" && next !== "history") Lobby.hide();
     show(next);
   }
-  function logout() {
+  function clearSession() {
+    leaveAction = null;
     Lobby.hide();
     Board.stop();
+    Result.clear();
+    window.MatchHistory?.clear();
     user = null;
     match = null;
     Auth.reset();
     document
       .querySelectorAll("dialog[open]")
       .forEach((dialog) => dialog.close());
-    if (window.RoomAPI) {
-      RoomAPI.leave();
-      location.replace("/");
-      return;
+    $("game-players").textContent = "";
+    for (const id of ["white-name", "black-name"]) {
+      $(id).textContent = "";
+      $(id).title = "";
     }
-    show("home");
+    navbar();
   }
+
+  let signingOut = false;
+  async function logout(expired = false) {
+    if (signingOut) return;
+    signingOut = true;
+    clearSession();
+    const header = document.querySelector("header");
+    $("main").inert = header.inert = true;
+    const released = !window.RoomAPI || (await RoomAPI.leave());
+    $("main").inert = header.inert = false;
+    signingOut = false;
+
+    if (window.RoomAPI && !window.AccountAPI) return location.replace("/");
+    // Keep the form usable even if the server is unreachable during logout.
+    if (expired || !released) {
+      show("login");
+      Auth.loginError(
+        expired
+          ? "Phiên đã hết hạn. Vui lòng đăng nhập lại."
+          : "Máy chủ chưa xác nhận đăng xuất. Nếu tài khoản vẫn đang hoạt động, hãy thử lại sau 2 phút.",
+      );
+    } else show("home");
+  }
+
   async function startMatch(opponent, duration) {
     Lobby.hide();
     match = {
@@ -113,17 +142,10 @@
 
   function sessionExpired() {
     if (window.AccountAPI) {
-      logout();
+      void logout(true);
       return;
     }
-    Board.stop();
-    Lobby.hide();
-    leaveAction = null;
-    match = null;
-    user = null;
-    document
-      .querySelectorAll("dialog[open]")
-      .forEach((dialog) => dialog.close());
+    clearSession();
     show("home");
     $("guest-nav").hidden = true;
     $("home-title").textContent =
@@ -155,8 +177,7 @@
   Auth.init(function (profile) {
     user = profile;
     match = null;
-    show("lobby");
-    if (!window.RoomAPI) Lobby.show(user, true);
+    show("lobby", true);
   });
   Lobby.init(startMatch, sessionExpired);
   Board.init(endMatch, sessionExpired);
@@ -217,11 +238,7 @@
   $("close-end").addEventListener("click", () => $("end-dialog").close());
   $("view-result").addEventListener("click", () => show("result"));
   $("review-board").addEventListener("click", () => show("game"));
-  $("return-lobby").addEventListener("click", function () {
-    Board.stop();
-    match = null;
-    show("lobby");
-  });
+  $("return-lobby").addEventListener("click", () => go("lobby"));
   $("download-log").addEventListener("click", Result.download);
   show("home");
   if (window.AccountAPI) {

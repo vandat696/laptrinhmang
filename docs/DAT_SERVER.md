@@ -70,7 +70,7 @@ file đồng bộ có thể làm các client khác phải chờ ngắn hạn.
 - Mặc định có tối đa 1024 tài khoản, 16 phiên và 128 socket. Tài khoản mới
   có 0 điểm, có thể âm. Xếp theo điểm giảm dần trên toàn bộ tài khoản,
   bằng điểm thì ưu tiên đăng ký trước. Chênh 10 bậc được mời, 11 bậc bị chặn.
-  Lời mời hết hạn sau 60 giây. Mỗi bên mặc định có 20 phút.
+  Lời mời hết hạn sau 60 giây. Server chính cố định 5 phút mỗi bên.
 - Dữ liệu tài khoản và log tồn tại sau khi tắt chương trình. Phiên và ván
   đang chơi chỉ nằm trong RAM. Chỉ chạy một server chính trên cùng kho dữ liệu.
 
@@ -85,5 +85,8 @@ file đồng bộ có thể làm các client khác phải chờ ngắn hạn.
 
 Chạy `wsl --exec make test` để chạy các ca C và [kiểm thử TCP](../tests/test_server.py).
 [Kiểm thử Edge](../tests/account_browser.cjs) cần Node.js, playwright-core và Edge.
-Chạy nó trên server thử riêng với dữ liệu trống ở cổng 18087 vì nó đăng ký
-hai tên cố định và thay đổi điểm. Bài thử này không tự chạy trong `make test`.
+Sau khi biên dịch bằng Make, chạy `python3 tests/online_server.py` trong môi trường
+có Node.js và Edge để mở server thử ở cổng trống. Bài thử tạo ba tài khoản và
+so sánh log trên đĩa với hai bản tải về. Trên Windows có thể dùng
+[script PowerShell](../README.md#chạy-server-chính-bằng-msys2-trên-windows).
+Bài Edge chạy riêng với `make test`.

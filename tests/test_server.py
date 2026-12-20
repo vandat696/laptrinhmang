@@ -1,29 +1,8 @@
 """Run against real loopback TCP sockets, with disposable accounts and logs."""
 import json
 import socket
-import subprocess
-import tempfile
-from contextlib import contextmanager
 from http.client import HTTPConnection
-from pathlib import Path
-
-ROOT = Path(__file__).resolve().parents[1]
-HOST = "127.0.0.1"
-
-
-@contextmanager
-def server(folder):
-    with socket.socket() as probe:
-        probe.bind((HOST, 0))
-        port = probe.getsockname()[1]
-    proc = subprocess.Popen([ROOT / "build/chess_server", str(port)],
-                            cwd=folder, stdout=subprocess.PIPE)
-    try:
-        assert proc.stdout.readline().startswith(b"Chess server")
-        yield port
-    finally:
-        proc.terminate()
-        assert proc.wait(timeout=5) == 0
+from online_server import HOST, server, workspace
 
 
 def api(action, key="", body="", status=200):
@@ -74,12 +53,7 @@ def streams():
         assert conn.recv(64).startswith(b"HTTP/1.1 413")
 
 
-with tempfile.TemporaryDirectory() as tmp:
-    folder = Path(tmp)
-    for name in ("data", "logs"):
-        (folder / name).mkdir()
-    for name in ("client", "res"):
-        (folder / name).symlink_to(ROOT / name)
+with workspace() as folder:
     credentials = "Đạt\n123456Ab!"
     with server(folder) as port:
         streams()
@@ -117,9 +91,10 @@ with tempfile.TemporaryDirectory() as tmp:
         assert again["winner"] == -1 and again["scores"] == result["scores"]
         assert again["scores"]["white"]["after"] == -3
         assert again["scores"]["black"]["after"] == 3
-        log = (folder / "logs" / ("match_" + match["id"] + ".log")).read_text()
+        log_bytes = (folder / "logs" / ("match_" + match["id"] + ".log")).read_bytes()
+        log = log_bytes.decode("utf-8")
         assert "log" not in result and "log" not in again
-        assert log.encode() == get_log(match["id"], white) == get_log(match["id"], black)
+        assert log_bytes == get_log(match["id"], white) == get_log(match["id"], black)
         get_log(match["id"], third, 404)
         get_log(match["id"], "", 404)
         api("history" + mid, third, status=404)
@@ -135,7 +110,7 @@ with tempfile.TemporaryDirectory() as tmp:
                     board[square] = piece
             assert "".join(board) == result["board"]
         assert "Đạt 127.0.0.1" in log and "4. d8h4" in log
-        assert "123456Ab!" not in (folder / "data/accounts.txt").read_text()
+        assert "123456Ab!" not in (folder / "data/accounts.txt").read_text(encoding="utf-8")
 
         # Old log format, including moves that change more than two squares.
         cases = [
@@ -149,7 +124,7 @@ with tempfile.TemporaryDirectory() as tmp:
                      "BLACK Duy 127.0.0.1", "MOVES"]
             lines.extend(f"{i}. {m}" for i, m in enumerate(sequence.split(), 1))
             lines.extend(["END 2000", "RESULT 1-0", "REASON RESIGNED"])
-            (folder / "logs" / f"match_{game_id}.log").write_text("\n".join(lines) + "\n")
+            (folder / "logs" / f"match_{game_id}.log").write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
             replay = api(f"history?id={game_id}", white)
             assert [step[0] for step in replay["steps"]] == sequence.split()
             assert replay["san"][-1:] == [["exd6"], ["O-O"], ["bxa8=Q"], []][game_id - 100]
@@ -180,3 +155,68 @@ with tempfile.TemporaryDirectory() as tmp:
         api("leave", sessions[0]["key"])
         api("register", body="later\n123456")
     print("PASS TCP streams, sessions, accounts, lobby, mate, logs, restart and rank gap 10/11")
+
+# The rank gap is checked again at acceptance, including offline accounts.
+with workspace() as folder, server(folder) as port:
+    players = [api("register", body=f"rank{i}\n123456") for i in range(1, 14)]
+    leader, target, climber, loser = players[0], players[11], players[12], players[1]
+    for peer in players[2:11]:
+        api("leave", peer["key"])
+
+    def challenge(sender, receiver):
+        response = api("send?id=" + str(receiver["self"]["id"]), sender["key"])
+        assert not response["error"]
+        return response["invites"][0]["id"]
+
+    def win(winner):
+        invitation = challenge(winner, loser)
+        match = api("accept?id=" + invitation, loser["key"])["match"]
+        query = "?id=" + match["id"]
+        assert api("resign" + query, loser["key"])["winner"] == 1
+        for player in (winner, loser):
+            assert not api("back" + query, player["key"])["error"]
+
+    # Rank 1 beats rank 2. The original ranks 12/13 move to 11/12.
+    win(leader)
+    assert api("list", target["key"])["self"]["rank"] == 11
+    pending = challenge(leader, target)
+    win(climber)
+    assert api("list", leader["key"])["self"]["rank"] == 1
+    assert api("list", target["key"])["self"]["rank"] == 12
+    rejected = api("accept?id=" + pending, target["key"])
+    assert rejected["error"] == "RANK_GAP" and "match" not in rejected
+    assert not rejected["invites"] and not api("list", leader["key"])["invites"]
+    print("PASS real ranks: 9 offline accounts, gap 10 to 11 while invitation pending")
+
+# Cross the 20-game page boundary using actual saved games and fresh sessions.
+with workspace() as folder:
+    accounts = ["Rook\n123456", "Pawn\n123456", "Other\n123456"]
+    ids = []
+    with server(folder) as port:
+        a, b, observer = [api("register", body=body) for body in accounts]
+        for _ in range(21):
+            offer = api("send?id=" + str(b["self"]["id"]), a["key"])["invites"][0]
+            match = api("accept?id=" + offer["id"], b["key"])["match"]
+            ids.append(match["id"])
+            query = "?id=" + match["id"]
+            assert api("resign" + query, b["key"])["winner"] == 1
+            for player in (a, b):
+                assert not api("back" + query, player["key"])["error"]
+
+    with server(folder) as port:
+        a, b, observer = [api("login", body=body) for body in accounts]
+        for player in (a, b):
+            key = player["key"]
+            recent = api("history", key)
+            older = api("history?offset=20", key)
+            assert recent["total"] == older["total"] == 21
+            assert len(recent["games"]) == 20 and len(older["games"]) == 1
+            ordered = [game["id"] for game in recent["games"] + older["games"]]
+            assert ordered == ids[::-1]
+            assert not api("history?offset=21", key)["games"]
+            replay = api("history?id=" + ids[0], key)
+            assert replay["steps"] == replay["san"] == []
+        assert api("history", observer["key"])["total"] == 0
+        api("history?id=" + ids[0], observer["key"], status=404)
+        api("history?id=" + ids[-1], observer["key"], status=404)
+    print("PASS 21 matches: 20+1 pages after restart, order, empty replay and private history")

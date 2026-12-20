@@ -28,7 +28,7 @@ class ChessLabTest(unittest.TestCase):
         workspace = tempfile.TemporaryDirectory(prefix="http-", dir=ROOT / "build")
         cls.addClassCleanup(workspace.cleanup)
         cls.workdir = Path(workspace.name)
-        for folder in ("client", "res/pieces"):
+        for folder in ("client", "res/pieces", "res/icons"):
             shutil.copytree(ROOT / folder, cls.workdir / folder)
         (cls.workdir / "logs").mkdir()
         (cls.workdir / "output").mkdir()
@@ -320,7 +320,7 @@ class ChessLabTest(unittest.TestCase):
             self.assertIn("mark.innerHTML = ChessPieces.render(piece)", content)
 
     def test_app_assets(self):
-        for filename in ["app.js", "auth.js", "network.js", "lobby.js", "board.js", "result.js", "app.css"]:
+        for filename in ["app.js", "auth.js", "network.js", "lobby.js", "board.js", "result.js", "history.js", "app.css"]:
             with self.subTest(file=filename), urlopen(self.base + "/" + filename) as response:
                 self.assertIn("charset=utf-8", response.headers["Content-Type"])
                 self.assertEqual(response.read(), (ROOT / "client" / filename).read_bytes())

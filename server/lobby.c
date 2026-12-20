@@ -1,6 +1,10 @@
 /* Phu trach: Dang Hoang Minh. Khong doc socket/ghi tai khoan. */
 #include "minh.h"
+#include <stdlib.h>
 #include <string.h>
+
+#define MAX_RANK_GAP 10
+#define DEFAULT_DURATION_MS (20 * 60 * 1000)
 
 static const LobbyPlayer *findPlayer(const LobbyPlayer *players, size_t count, int id)
 {
@@ -62,14 +66,16 @@ void lobbyRemovePlayer(Lobby *lobby, int id)
             lobby->invites[i].active = 0;
 }
 
-static LobbyResult canChallenge(const LobbyPlayer *sender, const LobbyPlayer *recipient)
+/* Recheck the same constraints at acceptance, since ranks can change. */
+static LobbyResult canChallenge(const LobbyPlayer *players, size_t count, int from, int to)
 {
-    if (!sender || !recipient || sender->id == recipient->id)
+    const LobbyPlayer *sender = findPlayer(players, count, from);
+    const LobbyPlayer *recipient = findPlayer(players, count, to);
+    if (!sender || !recipient || from == to)
         return LOBBY_INVALID;
     if (!lobbyReady(sender) || !lobbyReady(recipient))
         return LOBBY_UNAVAILABLE;
-    if ((sender->rank > recipient->rank ? sender->rank - recipient->rank
-                                        : recipient->rank - sender->rank) > 10)
+    if (abs(sender->rank - recipient->rank) > MAX_RANK_GAP)
         return LOBBY_RANK_GAP;
     return LOBBY_OK;
 }
@@ -77,7 +83,7 @@ static LobbyResult canChallenge(const LobbyPlayer *sender, const LobbyPlayer *re
 LobbyResult lobbyChallenge(Lobby *lobby, const LobbyPlayer *players, size_t count, int from,
                             int to, uint64_t now, uint64_t ttl_ms, uint64_t *id)
 {
-    return lobbyChallengeTimed(lobby, players, count, from, to, now, ttl_ms, 1200000, id);
+    return lobbyChallengeTimed(lobby, players, count, from, to, now, ttl_ms, DEFAULT_DURATION_MS, id);
 }
 
 LobbyResult lobbyChallengeTimed(Lobby *lobby, const LobbyPlayer *players, size_t count, int from,
@@ -89,7 +95,7 @@ LobbyResult lobbyChallengeTimed(Lobby *lobby, const LobbyPlayer *players, size_t
     LobbyResult result;
     if (!lobby || !id || !duration_ms || !ttl_ms || ttl_ms > UINT64_MAX - now || !lobby->next_id)
         return LOBBY_INVALID;
-    result = canChallenge(findPlayer(players, count, from), findPlayer(players, count, to));
+    result = canChallenge(players, count, from, to);
     if (result != LOBBY_OK)
         return result;
     lobbyExpire(lobby, now);
@@ -174,8 +180,7 @@ LobbyResult lobbyReply(Lobby *lobby, const LobbyPlayer *players, size_t count, i
         invite->active = 0;
         return LOBBY_OK;
     }
-    result = canChallenge(findPlayer(players, count, invite->from),
-                           findPlayer(players, count, invite->to));
+    result = canChallenge(players, count, invite->from, invite->to);
     if (result != LOBBY_OK) {
         invite->active = 0;
         return result;

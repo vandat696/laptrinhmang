@@ -6,6 +6,8 @@ Tên hàm do nhóm viết dùng `camelCase`, ví dụ `serverRun()`, `chessPlay(
 
 Repository: https://github.com/vandat696/laptrinhmang
 
+Xem [bảng đối chiếu 13 tiêu chí và kết quả kiểm thử ngày 17/12](docs/ACCEPTANCE_2026_12_17.md).
+
 ## Chơi trực tuyến bằng tài khoản thật
 
 Server chính chạy trên Linux hoặc WSL với GCC, Make và libcrypt (libxcrypt).
@@ -17,7 +19,7 @@ wsl --exec make run
 ```
 
 Mở [trang chơi](http://127.0.0.1:8080/) ở hai tab, đăng ký hai tên khác nhau.
-Tại sảnh, một bên nhấn **Thách đấu**, bên kia nhấn **Chấp nhận**.
+Tại sảnh, một bên nhấn **Thách đấu**, bên kia nhấn **Nhận lời**. Mỗi bên có 5 phút.
 Để thử nhanh, đi e2–e4 rồi cho bên đen đầu hàng. Cả hai có thể tải log ở trang
 kết quả. Đăng xuất và đăng nhập lại để kiểm tra điểm. Dừng server bằng Ctrl+C.
 
@@ -27,6 +29,7 @@ Xem [báo cáo phần Đạt](docs/DAT_SERVER.md) để giải thích socket, b�
 xếp hạng và cách chạy trên mạng LAN. Server dùng HTTP chưa mã hóa, chỉ dùng
 tài khoản thử và mạng tin cậy.
 
+<<<<<<< HEAD
 ### Chơi từ máy khác trong mạng LAN
 
 Chỉ máy chủ cần mã nguồn và môi trường biên dịch. Trong thư mục dự án trên
@@ -45,6 +48,33 @@ mạng LAN qua tường lửa, hoặc chạy trên máy Linux có IP LAN trực 
 
 Khi kết thúc ván, hai trình duyệt tự nhận log. Chọn **Tải log** để lưu bản đã
 nhận xuống máy. Nếu có lỗi, chọn **Nhận lại file log** trước khi về sảnh.
+=======
+### Chạy server chính bằng MSYS2 trên Windows
+
+Trên máy Minh, bộ GCC POSIX và libxcrypt đã đặt riêng trong
+`build/posix-qa/`. Thư mục này nằm ngoài Git. Trên máy khác có MSYS2,
+thêm `-Compiler C:\msys64\usr\bin\gcc.exe` theo đường dẫn cài đặt thực tế.
+Cần GCC thuộc môi trường MSYS, gói phát triển libxcrypt và thư viện phụ thuộc.
+GCC MinGW dùng cho bản lab không hỗ trợ trực tiếp server POSIX.
+
+```powershell
+Set-Location F:\laptrinhmang
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run_online.ps1
+```
+
+Mở [trang chơi có tài khoản](http://127.0.0.1:8080/play). Dừng bằng Ctrl+C.
+Mỗi kho tài khoản chỉ chạy một server chính. Dữ liệu nằm trong `data/` và `logs/`.
+
+Để chạy thử tự động, cần Python 3, Node.js, Edge và playwright-core như hướng dẫn
+bên dưới. Lệnh sau tự biên dịch bản test riêng, chọn cổng trống, tạo dữ liệu tạm
+và dọn sau mỗi lượt. Có thể chạy khi server ở cổng 8080 đang hoạt động.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run_online.ps1 -Test -Python F:\msys64\ucrt64\bin\python.exe
+```
+
+Xem [tiến độ tích hợp của Minh](docs/MINH_PROGRESS.md) và cách thử trên hai máy.
+>>>>>>> minh_work
 
 ### Sảnh, lịch sử đấu và thông báo
 
@@ -56,7 +86,7 @@ Server đọc các file `logs/match_*.log` theo tên hai người chơi. Giữ t
 `logs/` cùng dữ liệu tài khoản khi chuyển máy để giữ lịch sử.
 
 Chuông thông báo hiển thị lời mời mới, lời mời bị hủy, từ chối hoặc hết hạn
-và kết quả ván. Bấm vào thông báo lời mời để về sảnh. Tab vẫn nhận lời mời
+và kết quả ván. Bấm vào thông báo để chọn đúng lời mời còn hiệu lực. Tab vẫn nhận lời mời
 trong lúc xem lại. Danh sách giữ tối đa 30 thông báo của phiên trên tab đó.
 
 ## Bản thử độc lập của Minh trên cổng 8020
@@ -130,7 +160,7 @@ nếu bạn muốn chạy các bộ kiểm thử tự động.
 ## Thử hai người trên cùng máy tại /lobby
 
 1. Chạy server như trên rồi mở [sảnh hai người](http://127.0.0.1:8020/lobby).
-   Bấm **Mở tab thứ hai** hoặc mở cùng địa chỉ trong một tab mới.
+   Mở cùng địa chỉ trong một tab mới.
    Mỗi tab tự nhận một tên dạng `Player_1`, không nhập mật khẩu.
 2. Tab A bấm **Thách đấu** đối thủ. Mỗi bên có 5 phút.
    Tab B có 60 giây để nhận hoặc từ chối. A có thể hủy trước khi B nhận.
@@ -158,7 +188,7 @@ giữ cho người còn xem ván kể cả khi đối thủ đã rời phiên.
 Lịch sử ván hỗ trợ trên 512 lượt đi đơn. Log của trận thử nằm trong
 `logs/match_<id>.log` và có thể tải từ màn hình kết quả.
 
-## Thử giao diện chính
+## Thử giao diện mẫu tại cổng 8020
 
 1. Bấm Đăng nhập hoặc Đăng ký trên navbar. Tên gồm 3–24 chữ/số, dấu `_` hoặc `-`.
    Mật khẩu không được xác thực với server trong bản giao diện này; đăng ký kiểm tra

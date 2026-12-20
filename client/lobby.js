@@ -1,4 +1,4 @@
-/* The normal home page uses samples. /lobby uses server snapshots. */
+/* Both /play and /lobby use server snapshots. Practice uses sample players. */
 (function () {
   "use strict";
   const $ = (id) => document.getElementById(id);
@@ -161,6 +161,16 @@
           ")";
       }
     }
+    function clearList() {
+      lastList = "";
+      players = [];
+      invites = [];
+      display(null);
+      $("players").replaceChildren();
+      $("empty-lobby").hidden = true;
+      $("player-summary").textContent = "";
+    }
+
     function updatePlayers(data) {
       players = data.players.sort((a, b) => a.rank - b.rank);
       const list = JSON.stringify([data.self, players, data.standings]);
@@ -200,8 +210,7 @@
       const updates = (data.events || []).map(eventMessage);
       if (window.AccountAPI) {
         for (const text of updates) MatchHistory.notify(text, "lobby");
-        for (const item of invites)
-          if (item.direction === "incoming") MatchHistory.invite(item);
+        MatchHistory.syncInvites(invites);
       }
       if (data.error)
         message(notices[data.error] || "Không xử lý được yêu cầu.");
@@ -250,12 +259,8 @@
           if (!visible || version !== generation) return;
           if (error.status === 404) return onExpired();
           failed = true;
-          lastList = "";
-          players = [];
-          invites = [];
-          display(null);
-          $("players").replaceChildren();
-          $("empty-lobby").hidden = true;
+          window.MatchHistory?.pauseInvites();
+          clearList();
           message("Mất kết nối với sảnh. Đang thử lại…");
         } finally {
           if (version === generation) pending--;
@@ -275,11 +280,20 @@
         }
         setInterval(() => sync("list"), 750);
       },
+      // Resolve the notification against the latest snapshot, never its old index.
+      selectInvite(id) {
+        const item = invites.find((v) => v.id === id && v.direction === "incoming");
+        if (!visible || !item || item.expires <= Date.now()) return false;
+        display(item);
+        return true;
+      },
       show(profile) {
         if (visible) return;
         user = profile;
         visible = true;
-        lastList = "";
+        failed = false;
+        clearList();
+        $("player-summary").textContent = "Đang cập nhật…";
         message("");
         returning = true;
         sync("list");
@@ -288,8 +302,10 @@
         visible = false;
         pending = 0;
         generation++;
-        invites = [];
-        display(null);
+        window.MatchHistory?.syncInvites([]);
+        user = null;
+        clearList();
+        message("");
       },
     };
   }

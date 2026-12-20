@@ -14,7 +14,7 @@
   let unread = 0,
     navigate,
     retryTimer;
-  const seen = new Set();
+  const inviteButtons = new Map();
 
   function element(tag, text, style) {
     const node = document.createElement(tag);
@@ -28,7 +28,7 @@
     $("bell").setAttribute("aria-expanded", "false");
   }
 
-  function notify(text, target) {
+  function notify(text, target, inviteId) {
     const list = $("notice-list");
     list.querySelector("p")?.remove();
     const button = element("button", text);
@@ -45,18 +45,22 @@
     );
     button.onclick = () => {
       closeBell();
-      if (!Board.isActive()) navigate(target);
+      if (Board.isActive()) return;
+      if (inviteId && !Lobby.selectInvite(inviteId)) return;
+      navigate(target);
     };
     list.prepend(button);
     if (list.children.length > 30) list.lastChild.remove();
     if ($("notifications").hidden) {
-      $("unread").textContent = ++unread;
+      unread = Math.min(unread + 1, list.children.length);
+      $("unread").textContent = unread;
       $("unread").hidden = false;
       $("bell").setAttribute(
         "aria-label",
         "Thông báo, " + unread + " chưa đọc",
       );
     }
+    return button;
   }
 
   function stop() {
@@ -294,20 +298,48 @@
   window.MatchHistory = {
     init,
     notify,
-    invite(item) {
-      if (seen.has(item.id)) return;
-      seen.add(item.id);
-      notify(
-        item.player.name +
-          " mời bạn chơi · " +
-          item.durationMs / 60000 +
-          " phút",
-        "lobby",
-      );
+    syncInvites(invites) {
+      const current = new Set();
+      for (const item of invites) {
+        if (item.direction !== "incoming") continue;
+        current.add(item.id);
+        if (!inviteButtons.has(item.id)) {
+          const text = item.player.name + " mời bạn chơi · " +
+            item.durationMs / 60000 + " phút";
+          inviteButtons.set(item.id, notify(text, "lobby", item.id));
+        }
+        inviteButtons.get(item.id).disabled = false;
+      }
+      for (const [id, button] of inviteButtons) {
+        if (current.has(id)) continue;
+        button.disabled = true;
+        inviteButtons.delete(id);
+      }
+    },
+    pauseInvites() {
+      for (const button of inviteButtons.values()) button.disabled = true;
     },
     show(profile) {
       user = profile;
       load(0);
+    },
+    clear() {
+      this.hide();
+      user = frames = moves = notation = null;
+      inviteButtons.clear();
+      closeBell();
+      unread = 0;
+      $("unread").hidden = true;
+      $("unread").textContent = "";
+      $("bell").setAttribute("aria-label", "Thông báo");
+      $("notice-list").replaceChildren(element("p", "Chưa có thông báo.", "muted"));
+      $("replay").hidden = $("history-pages").hidden = true;
+      $("replay-date").removeAttribute("datetime");
+      for (const id of [
+        "history-status", "history-list", "replay-board", "step-list", "step-label",
+        "replay-white", "replay-black", "replay-outcome", "replay-reason",
+        "replay-date", "replay-side", "replay-count",
+      ]) $(id).replaceChildren();
     },
     hide() {
       ++generation;

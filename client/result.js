@@ -130,6 +130,17 @@
   window.Result = {
     resultReason,
     render,
+    clear() {
+      log = file = "";
+      $("download-log").disabled = true;
+      $("match-log").replaceChildren();
+      $("result-scores").replaceChildren();
+      $("result-players").replaceChildren();
+      for (const prefix of ["result", "end"]) {
+        $(prefix + "-title").textContent = "";
+        $(prefix + "-reason").textContent = "";
+      }
+    },
     download: function () {
       if (!log) return;
       const url = URL.createObjectURL(

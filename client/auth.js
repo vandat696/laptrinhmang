@@ -7,6 +7,7 @@
     $(form + "-error").hidden = !message;
   }
   window.Auth = {
+    loginError: (message) => error("login", message),
     init: function (onLogin) {
       let pending = false;
       ["login", "register"].forEach(function (name) {

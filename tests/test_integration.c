@@ -53,6 +53,35 @@ static void testIdleSession(void)
     roomLeave(black, start + 120001);
 }
 
+/* Millisecond start times must survive when both games begin in the same second. */
+static void testMatchTimes(void)
+{
+    RoomSession *a = roomSession("aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa", 1, 400000);
+    RoomSession *b = roomSession("bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb", 1, 400000);
+    LobbyPlayer players[ROOM_SIZE];
+    LobbyInvite invites[LOBBY_MAX_INVITES];
+    uint64_t first = 0;
+    assert(a && b);
+    for (int i = 0; i < 2; ++i) {
+        const uint64_t start = 400000 + i * 137;
+        const uint64_t end = start + (i ? 1 : 120);
+        size_t count;
+        assert(roomAction(a, "send", b->player->id, 300000, start) == LOBBY_OK);
+        roomList(b, players, invites, &count, start);
+        assert(count == 1);
+        assert(roomAction(b, "accept", invites[0].id, 0, start) == LOBBY_OK);
+        const ChessGame *game = &a->match->game;
+        if (!i)
+            first = game->start_epoch_ms;
+        else
+            assert(game->start_epoch_ms == first + 137);
+        uint64_t id = game->id;
+        assert(!*roomMove(b, "resign", NULL, end));
+        assert(roomAction(a, "back", id, 0, end) == LOBBY_OK);
+        assert(roomAction(b, "back", id, 0, end) == LOBBY_OK);
+    }
+}
+
 static int attempts[3];
 
 static int delivery(void *ctx, int id, const ChessGame *game, const char *log, size_t size)
@@ -98,7 +127,8 @@ int main(void)
 {
     testExpiry();
     testIdleSession();
+    testMatchTimes();
     testLongGame();
-    puts("PASS integration: expiry, long history, log failures and selective retry");
+    puts("PASS integration: expiry, millisecond ordering, long history, log failures and selective retry");
     return 0;
 }
