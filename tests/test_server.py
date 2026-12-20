@@ -37,6 +37,20 @@ def api(action, key="", body="", status=200):
     return data
 
 
+def get_log(mid, key, status=200):
+    conn = HTTPConnection(HOST, port, timeout=5)
+    conn.request("GET", "/api/room/log?id=" + mid, headers={"X-Session": key})
+    response = conn.getresponse()
+    assert response.status == status, response.status
+    data = response.read()
+    if status == 200:
+        assert response.getheader("Content-Type") == "application/octet-stream"
+        assert response.getheader("Content-Disposition") == f'attachment; filename="match_{mid}.log"'
+        assert len(data) == int(response.getheader("Content-Length"))
+    conn.close()
+    return data
+
+
 def streams():
     # First socket waits mid-body. Other sockets must still get replies.
     with socket.create_connection((HOST, port), timeout=5) as slow:
@@ -91,6 +105,7 @@ with tempfile.TemporaryDirectory() as tmp:
         assert api("accept?id=" + invite, third)["error"] == "FORBIDDEN"
         match = api("accept?id=" + invite, black)["match"]
         mid = "?id=" + match["id"]
+        get_log(match["id"], white, 404)
         assert match["durationMs"] == 300000
         api("state" + mid, third, status=404)
         assert not any(p["name"] in ("Đạt", "Minh") for p in api("list", third)["players"])
@@ -103,7 +118,10 @@ with tempfile.TemporaryDirectory() as tmp:
         assert again["scores"]["white"]["after"] == -3
         assert again["scores"]["black"]["after"] == 3
         log = (folder / "logs" / ("match_" + match["id"] + ".log")).read_text()
-        assert log == again["log"] == result["log"]
+        assert "log" not in result and "log" not in again
+        assert log.encode() == get_log(match["id"], white) == get_log(match["id"], black)
+        get_log(match["id"], third, 404)
+        get_log(match["id"], "", 404)
         api("history" + mid, third, status=404)
         api("history" + mid, status=404)
         assert not api("history", third)["games"]

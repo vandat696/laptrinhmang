@@ -126,6 +126,18 @@
     if (e.persisted) location.reload();
   });
   window.RoomAPI = {
+    async fetchLog(id, size) {
+      const response = await fetch("/api/room/log?id=" + id, {
+        headers: { "X-Session": key },
+        cache: "no-store",
+        signal: AbortSignal.timeout(15000),
+      });
+      if (!response.ok || response.headers.get("Content-Length") !== String(size))
+        throw new Error("Invalid log response");
+      const blob = await response.blob();
+      if (!blob.size || blob.size !== size) throw new Error("Incomplete log");
+      return blob;
+    },
     history: (values) => room("history", values),
     join: async function () {
       const data = await lobby("join");

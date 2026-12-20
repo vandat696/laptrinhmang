@@ -146,7 +146,7 @@ int appendSan(char *out, size_t cap, size_t *used, char san[][SAN_SIZE], size_t 
 int queryValue(const char *query, const char *key, char *out, size_t capacity);
 int unsignedValue(const char *text, uint64_t *out);
 int roomJson(RoomSession *session, LobbyResult result, uint64_t now, char *out, size_t cap);
-int matchJson(RoomMatch *match, const char *error, char *out, size_t cap);
+int matchJson(RoomMatch *match, int inline_log, const char *error, char *out, size_t cap);
 
 int accountsLoad(void);
 int historyJson(const char *name, uint64_t id, uint64_t offset, char *out, size_t cap);

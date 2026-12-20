@@ -55,8 +55,41 @@
     ].join("\n");
   }
 
+  async function receiveLog(data) {
+    const status = $("log-status");
+    const retry = $("retry-log");
+    const name = file;
+    retry.hidden = true;
+    status.hidden = false;
+    status.textContent = "Đang nhận " + name + "…";
+    try {
+      const blob = await RoomAPI.fetchLog(data.id, data.logSize);
+      const text = await blob.text();
+      if (name !== file) return;
+      log = blob;
+      $("match-log").textContent = text;
+      $("download-log").disabled = false;
+      status.textContent = "Đã nhận " + name + " (" + blob.size + " byte).";
+    } catch {
+      if (name !== file) return;
+      status.textContent = "Chưa nhận đủ file log. Hãy thử lại trước khi về sảnh.";
+      retry.hidden = false;
+      retry.onclick = () => receiveLog(data);
+    }
+  }
+
   function renderLog(match, data, user) {
     file = "match_" + data.id + ".log";
+    if (window.AccountAPI && data.logSaved) {
+      log = "";
+      $("download-log").disabled = true;
+      $("match-log").textContent = "";
+      document.querySelector("details.log").open = false;
+      void receiveLog(data);
+      return;
+    }
+    $("log-status").hidden = true;
+    $("retry-log").hidden = true;
     if (!GameAPI.multiplayer) {
       log = practiceLog(match, data, user);
     } else if (
@@ -100,7 +133,7 @@
     download: function () {
       if (!log) return;
       const url = URL.createObjectURL(
-        new Blob([log], { type: "text/plain;charset=utf-8" }),
+        log instanceof Blob ? log : new Blob([log], { type: "text/plain;charset=utf-8" }),
       );
       const link = document.createElement("a");
       link.href = url;
