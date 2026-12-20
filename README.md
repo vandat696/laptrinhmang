@@ -217,13 +217,15 @@ Xem [phạm vi luật](docs/CHESS_LAB.md).
 
 Chạy các lệnh sau từ thư mục repo.
 
-### Kiểm thử C độc lập
+### Kiểm thử luật cờ và sảnh bằng C
 
 ```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run_minh.ps1 -Compiler F:\msys64\ucrt64\bin\gcc.exe
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\run_chess_and_lobby.ps1 -Compiler F:\msys64\ucrt64\bin\gcc.exe
 ```
 
-Kết quả đã kiểm chứng: hai nhóm `PASS` (luật cờ và sảnh) và `All 333364 checks passed.`.
+Trên Linux hoặc WSL, chạy `sh tests/run_chess_and_lobby.sh`.
+
+Kết quả gồm hai nhóm `PASS` (luật cờ và sảnh) và `All 333364 checks passed.`.
 
 ### Kiểm thử HTTP, giờ và đầu hàng
 

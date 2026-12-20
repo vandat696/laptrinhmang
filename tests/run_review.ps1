@@ -39,10 +39,10 @@ try {
       & wsl.exe --exec make -B test
       Confirm-Run 'Linux server build and tests'
     }
-    & $Compiler @flags @rules tests/test_minh.c -o build/test_minh.exe
-    Confirm-Run 'minh compile'
-    & .\build\test_minh.exe
-    Confirm-Run 'minh tests'
+    & $Compiler @flags @rules tests/test_chess_and_lobby.c -o build/test_chess_and_lobby.exe
+    Confirm-Run 'chess and lobby compile'
+    & .\build\test_chess_and_lobby.exe
+    Confirm-Run 'chess and lobby tests'
     & $Compiler @flags server/chess.c @matchSources tests/test_duy.c -o build/test_duy.exe
     Confirm-Run 'duy compile'
     & .\build\test_duy.exe

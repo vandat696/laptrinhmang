@@ -1,5 +1,5 @@
 /* Phu trach: Dang Hoang Minh. Khong socket/diem so. */
-#include "minh.h"
+#include "chess.h"
 #include <ctype.h>
 #include <limits.h>
 #include <stdlib.h>
@@ -335,7 +335,7 @@ ChessStatus chessStatus(const ChessPosition *position)
     }
     if (deadMaterial(position))
         return CHESS_DRAW_MATERIAL;
-    if (position->halfmove >= 150)
+    if (position->halfmove >= CHESS_AUTO_DRAW_HALFMOVES)
         return CHESS_DRAW_75_MOVES;
     return check ? CHESS_CHECK : CHESS_PLAYING;
 }
@@ -373,7 +373,7 @@ void chessRecord(ChessHistory *history, const ChessPosition *position)
         return;
     if (!position->halfmove)
         history->count = 0;
-    if (history->count >= 151)
+    if (history->count >= sizeof(history->positions) / sizeof(history->positions[0]))
         return;
     history->occurrences = 1;
     for (size_t i = 0; i < history->count; ++i)

@@ -1,9 +1,13 @@
-/* Test doc lap: khong can server cua Dat hoac game.c cua Duy. */
-#include "../server/minh.h"
+/* Test chess rules and invitations without sockets or a running game server. */
+#include "../server/chess.h"
+#include "../server/lobby.h"
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+
 static int checks;
+
 #define CHECK(x)                                                                                   \
     do {                                                                                           \
         ++checks;                                                                                  \

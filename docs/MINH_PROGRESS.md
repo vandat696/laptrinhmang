@@ -63,10 +63,11 @@ Xem [hướng dẫn chạy](../README.md), [phần server của Đạt](DAT_SERV
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `server/chess.c`    | Bàn đầu, lượt, sinh/kiểm tra/áp dụng nước đi; bảo vệ vua; nhập thành hai phía; bắt tốt qua đường; bốn lựa chọn phong cấp; chiếu hết, hết nước đi nhưng không bị chiếu; một số mẫu thiếu vật chất; hòa 75 nước mỗi bên                               |
 | `server/lobby.c`    | Lọc online + đã đăng nhập + chưa chơi; không liệt kê chính mình; giới hạn chênh vị trí hạng ≤10; lời mời có ID/hạn; nhận/từ chối; kiểm tra lại trạng thái và hạng; chặn lời mời trùng/ngược chiều; hủy lời mời liên quan khi tạo trận hoặc rời sảnh |
-| `server/minh.h`     | API đề xuất riêng cho hai module, để kiểm thử mà chưa sửa header do Đạt quản lý                                                                                                                                                                     |
-| `tests/test_minh.c` | Test luật, số nước perft, sảnh và lời mời; callback giả lập phần tạo trận                                                                                                                                                                           |
+| `server/chess.h` | Khai báo bàn cờ, nước đi, ký hiệu SAN, lịch sử thế cờ và kết quả. |
+| `server/lobby.h` | Khai báo người chơi, lời mời và các hàm xử lý thách đấu. |
+| `tests/test_chess_and_lobby.c` | Kiểm tra luật cờ, đếm nước đi bằng perft và thử luồng lời mời với hàm tạo trận giả lập. |
 
-Duy đã đưa `#include "minh.h"` vào `server.h` cùng khai báo trận và log.
+Duy đã tích hợp luật cờ và sảnh với phần quản lý trận đấu và log qua `server/server.h`. Tệp này hiện dùng cả `chess.h` và `lobby.h`.
 Đạt đã ghép tài khoản, quản lý phiên và mạng trong bản tích hợp trên `main`.
 
 ## Chạy kiểm thử
@@ -128,7 +129,7 @@ Hướng dẫn bàn tự chơi nằm trong [CHESS_LAB.md](CHESS_LAB.md).
 - [x] Giới hạn thách đấu theo 10/11 bậc, không theo chênh điểm.
 - [x] Nhận/từ chối/hết hạn; sai người nhận; mời trùng và lời mời đồng thời.
 - [x] Kiểm tra lại hạng/sẵn sàng; nhận lại lời mời không tạo trận thứ hai.
-- [x] Ghép API qua `server.h` và `minh.h`.
+- [x] Ghép API qua `server.h`, `chess.h` và `lobby.h`.
 - [x] Dùng HTTP qua TCP, C đọc đủ Content-Length và tách các yêu cầu gộp.
 - [x] `client/network.js` dùng Fetch để gửi lệnh và nhận JSON.
 - [x] client/lobby.js có GUI sảnh và thao tác lời mời bằng dữ liệu mẫu.
@@ -148,7 +149,7 @@ Ngày 16/12/2026, chạy hai vòng hồi quy trên mã client `20caaad` với
 Bài TCP và Edge trên server chính được chạy riêng với bộ thử phase 27–28.
 Hai lượt đầy đủ đều đạt trên cùng máy qua 127.0.0.1.
 
-- `tests/run_minh.ps1` qua 333.364 phép kiểm tra C. Bộ `test_duy.c` cũng đạt khi chạy trong thư mục riêng có `logs/`.
+- `tests/run_chess_and_lobby.ps1` qua 333.364 phép kiểm tra C. Bộ `test_duy.c` cũng đạt khi chạy trong thư mục riêng có `logs/`.
 - `tests/test_chess_lab.py` qua 38 bài HTTP, gồm kiểm tra 16 phiên và 8 trận đồng thời.
 - `tests/lobby_browser.cjs` qua ba tab Edge, kiểm tra mất kết nối tạm thời,
   hai lời mời cạnh tranh, lượt đi, màu quân, chiếu hết, log giống nhau, tái đấu và đầu hàng.

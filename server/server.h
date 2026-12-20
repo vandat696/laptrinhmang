@@ -7,13 +7,14 @@
  * tran dau, ket qua va file log.
  */
 
-#include "minh.h"
+#include "chess.h"
+#include "lobby.h"
 #include <stddef.h>
 #include <stdint.h>
 
 /* From the initial board at most 16*6 pawn moves and 30 captures
  * reset the 150-ply counter. One more interval covers the final draw. */
-#define GAME_MAX_MOVES ((16 * 6 + 30 + 1) * 150)
+#define GAME_MAX_MOVES ((16 * 6 + 30 + 1) * CHESS_AUTO_DRAW_HALFMOVES)
 #define GAME_MOVE_SIZE 6
 #define GAME_NAME_SIZE 32
 #define GAME_IP_SIZE 64

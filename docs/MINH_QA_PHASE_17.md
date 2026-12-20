@@ -12,7 +12,7 @@ Mỗi vòng biên dịch lại chương trình chính, bộ kiểm tra của Min
 | ---------------------------------- | ----------------------------------- | ------------------------- |
 | Kiểm tra cú pháp toàn bộ JS và CJS | Đạt                                 | Đạt                       |
 | Server chính                       | Biên dịch được, chưa phục vụ client | Cùng kết quả              |
-| `test_minh.c`                      | 333.364 phép kiểm tra đạt           | 333.364 phép kiểm tra đạt |
+| Luật cờ và sảnh                      | 333.364 phép kiểm tra đạt           | 333.364 phép kiểm tra đạt |
 | `test_duy.c`                       | Đạt                                 | Đạt                       |
 | `test_chess_lab.py`                | 29/29, 12,246 giây                  | 29/29, 12,418 giây        |
 | `lobby_browser.cjs`                | Đạt                                 | Đạt                       |

@@ -1,5 +1,5 @@
 /* Phu trach: Dang Hoang Minh. Khong doc socket/ghi tai khoan. */
-#include "minh.h"
+#include "lobby.h"
 #include <stdlib.h>
 #include <string.h>
 
@@ -31,14 +31,14 @@ int lobbyReady(const LobbyPlayer *player)
            player->rank > 0;
 }
 
-size_t lobbyList(const LobbyPlayer *players, size_t count, int self, LobbyPlayer *out,
+size_t lobbyList(const LobbyPlayer *players, size_t count, int self_id, LobbyPlayer *out,
                   size_t capacity)
 {
     size_t i, total = 0;
     if (!players || count > LOBBY_MAX_PLAYERS)
         return 0;
     for (i = 0; i < count; ++i)
-        if (players[i].id != self && lobbyReady(&players[i])) {
+        if (players[i].id != self_id && lobbyReady(&players[i])) {
             if (out && total < capacity)
                 out[total] = players[i];
             ++total;
@@ -56,13 +56,13 @@ void lobbyExpire(Lobby *lobby, uint64_t now)
             lobby->invites[i].active = 0;
 }
 
-void lobbyRemovePlayer(Lobby *lobby, int id)
+void lobbyRemovePlayer(Lobby *lobby, int player_id)
 {
     size_t i;
     if (!lobby)
         return;
     for (i = 0; i < LOBBY_MAX_INVITES; ++i)
-        if (lobby->invites[i].from == id || lobby->invites[i].to == id)
+        if (lobby->invites[i].from == player_id || lobby->invites[i].to == player_id)
             lobby->invites[i].active = 0;
 }
 
@@ -122,10 +122,11 @@ LobbyResult lobbyChallengeTimed(Lobby *lobby, const LobbyPlayer *players, size_t
 static size_t inviteIndex(const Lobby *lobby, uint64_t id)
 {
     size_t i;
-    if (lobby && id)
-        for (i = 0; i < LOBBY_MAX_INVITES; ++i)
-            if (lobby->invites[i].active && lobby->invites[i].id == id)
-                return i;
+    if (!lobby || !id)
+        return LOBBY_MAX_INVITES;
+    for (i = 0; i < LOBBY_MAX_INVITES; ++i)
+        if (lobby->invites[i].active && lobby->invites[i].id == id)
+            return i;
     return LOBBY_MAX_INVITES;
 }
 
@@ -167,7 +168,7 @@ LobbyResult lobbyCancel(Lobby *lobby, int actor, uint64_t id, uint64_t now)
 
 LobbyResult lobbyReply(Lobby *lobby, const LobbyPlayer *players, size_t count, int actor,
                         uint64_t id, int accept, uint64_t now, LobbyCreateGame createGame,
-                        void *ctx)
+                        void *context)
 {
     LobbyInvite *invite;
     LobbyResult result;
@@ -187,7 +188,7 @@ LobbyResult lobbyReply(Lobby *lobby, const LobbyPlayer *players, size_t count, i
     }
     if (!createGame)
         return LOBBY_INVALID;
-    if (!createGame(ctx, invite->from, invite->to))
+    if (!createGame(context, invite->from, invite->to))
         return LOBBY_CREATE_FAILED;
     lobbyRemovePlayer(lobby, invite->from);
     lobbyRemovePlayer(lobby, invite->to);
