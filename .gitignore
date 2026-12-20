@@ -8,3 +8,6 @@
 
 /data/accounts.txt*
 /tests/__pycache__/
+
+# Temporary Microsoft Office lock files
+~$*

@@ -2,19 +2,23 @@
 
 Nhóm gồm Văn Thành Đạt, Đặng Hoàng Minh và Trần Văn Duy. Phân công theo yêu cầu chia đều phần lập trình mạng và các việc còn lại, mỗi file có một người viết chính. Chưa có hạn nộp nên dùng mốc hoàn thành thay cho ngày cụ thể.
 
-## Phân công chính
+## Phân công ban đầu theo nhóm chức năng
 
 | Thành viên      | Phần mạng phụ trách                                                                    | Phần còn lại                                                                  | File phụ trách                                                      |
 | --------------- | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| Văn Thành Đạt   | Socket server, phục vụ nhiều client, truyền dòng, giao thức đăng ký/đăng nhập và phiên | Lưu tài khoản/điểm, xếp hạng; giao diện tài khoản và khung mở/chuyển màn hình | server/main.c, network.c, account.c, server.h; client/app._, auth._ |
-| Đặng Hoàng Minh | Kết nối và nhận/gửi phía client; danh sách sẵn sàng; chuyển, nhận/từ chối thách đấu    | Luật cờ vua; giao diện sảnh                                                   | server/lobby.c, lobby.h, chess.c, chess.h và client/network.js, lobby.js                |
-| Trần Văn Duy    | Chuyển nước đi, thông báo kết quả, xin ngừng; truyền và nhận đủ file log               | Trạng thái trận, ghi log; giao diện bàn cờ/kết quả và gắn tài nguyên          | server/game.c, log.c; client/board._, result._; res/                |
+| Văn Thành Đạt   | Socket server, phục vụ nhiều client, truyền dòng, giao thức đăng ký/đăng nhập và phiên | Lưu tài khoản/điểm, xếp hạng; giao diện tài khoản và khung mở/chuyển màn hình | server/main.c, network.c, account.c, server.h; client/app.js, auth.js |
+| Đặng Hoàng Minh | Kết nối và nhận/gửi phía client; danh sách sẵn sàng; chuyển, nhận/từ chối thách đấu    | Luật cờ vua; giao diện sảnh                                                   | server/lobby.c, lobby.h, chess.c, chess.h; client/network.js, lobby.js                |
+| Trần Văn Duy    | Chuyển nước đi, thông báo kết quả, xin ngừng; truyền và nhận đủ file log               | Trạng thái trận, ghi log; giao diện bàn cờ/kết quả và gắn tài nguyên          | server/game.c, log.c; client/board.js, result.js; res/                |
 
-Ngày 02/12/2026 người dùng chốt server C và frontend HTML/JavaScript. Phần client tương ứng là app.js, auth.js (Đạt), network.js, lobby.js (Minh), board.js, result.js (Duy); HTML/CSS dùng chung theo khung app. Các ký hiệu * trong bảng chỉ nhóm file liên quan. Tách phần sảnh/thách đấu khỏi game.c thành lobby.c để Minh và Duy có file riêng. Xem [cấu trúc hiện tại](PROJECT_STRUCTURE.md) để tra cứu các tệp sau khi tích hợp.
+Ngày 02/12/2026 người dùng chốt server C và frontend HTML/JavaScript. Phần client tương ứng là app.js, auth.js (Đạt), network.js, lobby.js (Minh), board.js, result.js (Duy); HTML/CSS dùng chung theo khung app. Tách phần sảnh/thách đấu khỏi game.c thành lobby.c để Minh và Duy có file riêng. Bản tích hợp có 10 file C và 3 header. Xem [cấu trúc hiện tại](PROJECT_STRUCTURE.md).
 
 Cả ba đều triển khai một luồng mạng từ yêu cầu, xử lý, phản hồi đến cập nhật client. Không chia một người chỉ làm giao diện hoặc chỉ làm báo cáo.
 
-## Ranh giới để tránh làm trùng
+## Kế hoạch phân công ban đầu
+
+Các mục dưới đây ghi lại đề xuất trước khi tích hợp. Giao thức đang dùng là HTTP trên TCP với select() và Fetch API.
+
+### Ranh giới để tránh làm trùng
 
 - Đạt sở hữu tài khoản, phiên và hàm cập nhật điểm; tổng hợp server.h sau khi cả nhóm thống nhất các khai báo. Minh và Duy gọi hàm, không tự ghi lại dữ liệu tài khoản.
 - Minh sở hữu danh sách/lời mời trong lobby.c. Khi nhận lời, Minh gọi hàm tạo trận của Duy; hàm đó kiểm tra lại hai người còn sẵn sàng và chỉ tạo một trận hợp lệ.

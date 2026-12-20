@@ -1,10 +1,10 @@
 /*
  * Phu trach: Tran Van Duy.
  *
- * Vien to chuc dung struct, mang va ham C de giu code co the doc.
- * Khi ket thuc tran, ham goi diem va ham truyen ket qua; do la 2 callback
- * C co ban de lien ket voi module account.c va network.c ma khong viet lai
- * logic cung cua cac module do.
+ * room.c updates the scores and prepares each player's result.
+ * network.c serves the saved log on a separate HTTP request.
+ *
+ * The game tracks each callback so retries skip completed work.
  */
 
 #include "server.h"
@@ -61,12 +61,12 @@ int gameIsActive(const ChessGame *game)
     return game && game->state == GAME_PLAYING;
 }
 
-int gameRetryDelivery(ChessGame *game, const char *directory, GameSendResult sendResult,
-                        void *send_context)
+int gamePrepareResults(ChessGame *game, const char *directory, GamePrepareResult prepareResult,
+                        void *result_context)
 {
     if (!game || game->state != GAME_FINISHED)
         return 0;
-    if (game->log_saved && game->white_sent && game->black_sent)
+    if (game->log_saved && game->white_result_ready && game->black_result_ready)
         return 1;
     MatchLog *log = malloc(sizeof(*log));
     if (!log)
@@ -75,12 +75,14 @@ int gameRetryDelivery(ChessGame *game, const char *directory, GameSendResult sen
     logFinish(log, game);
     if (!game->log_saved)
         game->log_saved = logWrite(log, directory);
-    if (sendResult && !game->white_sent)
-        game->white_sent = sendResult(send_context, game->white_id, game, log->text, log->size);
-    if (sendResult && !game->black_sent)
-        game->black_sent = sendResult(send_context, game->black_id, game, log->text, log->size);
+    if (prepareResult && !game->white_result_ready)
+        game->white_result_ready =
+            prepareResult(result_context, game->white_id, game, log->text, log->size);
+    if (prepareResult && !game->black_result_ready)
+        game->black_result_ready =
+            prepareResult(result_context, game->black_id, game, log->text, log->size);
     free(log);
-    return game->log_saved && game->white_sent && game->black_sent;
+    return game->log_saved && game->white_result_ready && game->black_result_ready;
 }
 
 int gameWhiteDelta(int winner)
@@ -94,7 +96,7 @@ int gameWhiteDelta(int winner)
 
 static void finishGame(ChessGame *game, int winner, const char *reason, uint64_t now,
                         GameScoreUpdate scoreUpdate, void *score_context,
-                        GameSendResult sendResult, void *send_context)
+                        GamePrepareResult prepareResult, void *result_context)
 {
     if (!game || !gameIsActive(game))
         return;
@@ -110,12 +112,12 @@ static void finishGame(ChessGame *game, int winner, const char *reason, uint64_t
         scoreUpdate(score_context, game->black_id, black_delta);
         game->score_applied = 1;
     }
-    gameRetryDelivery(game, "logs", sendResult, send_context);
+    gamePrepareResults(game, "logs", prepareResult, result_context);
 }
 
 int gameMove(ChessGame *game, int player_id, const char *move_text, uint64_t now,
-              GameScoreUpdate scoreUpdate, void *score_context, GameSendResult sendResult,
-              void *send_context)
+              GameScoreUpdate scoreUpdate, void *score_context, GamePrepareResult prepareResult,
+              void *result_context)
 {
     ChessMove move;
     ChessStatus status;
@@ -141,27 +143,27 @@ int gameMove(ChessGame *game, int player_id, const char *move_text, uint64_t now
     status = chessHistoryStatus(&game->position, &game->history);
     if (status == CHESS_WHITE_WINS)
         finishGame(game, GAME_WIN_WHITE, "CHECKMATE", now, scoreUpdate, score_context,
-                    sendResult, send_context);
+                    prepareResult, result_context);
     else if (status == CHESS_BLACK_WINS)
         finishGame(game, GAME_WIN_BLACK, "CHECKMATE", now, scoreUpdate, score_context,
-                    sendResult, send_context);
+                    prepareResult, result_context);
     else if (status == CHESS_DRAW_STALEMATE)
-        finishGame(game, GAME_DRAW, "STALEMATE", now, scoreUpdate, score_context, sendResult,
-                    send_context);
+        finishGame(game, GAME_DRAW, "STALEMATE", now, scoreUpdate, score_context, prepareResult,
+                    result_context);
     else if (status == CHESS_DRAW_MATERIAL)
-        finishGame(game, GAME_DRAW, "MATERIAL", now, scoreUpdate, score_context, sendResult,
-                    send_context);
+        finishGame(game, GAME_DRAW, "MATERIAL", now, scoreUpdate, score_context, prepareResult,
+                    result_context);
     else if (status == CHESS_DRAW_FIVEFOLD)
-        finishGame(game, GAME_DRAW, "FIVEFOLD", now, scoreUpdate, score_context, sendResult,
-                    send_context);
+        finishGame(game, GAME_DRAW, "FIVEFOLD", now, scoreUpdate, score_context, prepareResult,
+                    result_context);
     else if (status == CHESS_DRAW_75_MOVES)
-        finishGame(game, GAME_DRAW, "SEVENTYFIVE", now, scoreUpdate, score_context, sendResult,
-                    send_context);
+        finishGame(game, GAME_DRAW, "SEVENTYFIVE", now, scoreUpdate, score_context, prepareResult,
+                    result_context);
     return 1;
 }
 
 int gameClaimDraw(ChessGame *game, int player_id, uint64_t now, GameScoreUpdate scoreUpdate,
-                    void *score_context, GameSendResult sendResult, void *send_context)
+                    void *score_context, GamePrepareResult prepareResult, void *result_context)
 {
     if (!gameIsActive(game))
         return 0;
@@ -169,13 +171,13 @@ int gameClaimDraw(ChessGame *game, int player_id, uint64_t now, GameScoreUpdate 
     const char *reason = chessClaimReason(&game->position, &game->history);
     if (expected != player_id || !reason)
         return 0;
-    finishGame(game, GAME_DRAW, reason, now, scoreUpdate, score_context, sendResult,
-                send_context);
+    finishGame(game, GAME_DRAW, reason, now, scoreUpdate, score_context, prepareResult,
+                result_context);
     return 1;
 }
 
 int gameResign(ChessGame *game, int player_id, uint64_t now, GameScoreUpdate scoreUpdate,
-                void *score_context, GameSendResult sendResult, void *send_context)
+                void *score_context, GamePrepareResult prepareResult, void *result_context)
 {
     int winner;
     if (!gameIsActive(game))
@@ -186,14 +188,14 @@ int gameResign(ChessGame *game, int player_id, uint64_t now, GameScoreUpdate sco
         winner = GAME_WIN_WHITE;
     else
         return 0;
-    finishGame(game, winner, "RESIGNED", now, scoreUpdate, score_context, sendResult,
-                send_context);
+    finishGame(game, winner, "RESIGNED", now, scoreUpdate, score_context, prepareResult,
+                result_context);
     return 1;
 }
 
 int gameTimeout(ChessGame *game, int timed_out_player_id, uint64_t now,
-                 GameScoreUpdate scoreUpdate, void *score_context, GameSendResult sendResult,
-                 void *send_context)
+                 GameScoreUpdate scoreUpdate, void *score_context, GamePrepareResult prepareResult,
+                 void *result_context)
 {
     int winner;
     if (!gameIsActive(game))
@@ -204,7 +206,7 @@ int gameTimeout(ChessGame *game, int timed_out_player_id, uint64_t now,
         winner = GAME_WIN_WHITE;
     else
         return 0;
-    finishGame(game, winner, "TIMEOUT", now, scoreUpdate, score_context, sendResult,
-                send_context);
+    finishGame(game, winner, "TIMEOUT", now, scoreUpdate, score_context, prepareResult,
+                result_context);
     return 1;
 }

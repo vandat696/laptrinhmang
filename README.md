@@ -8,6 +8,8 @@ Repository: https://github.com/vandat696/laptrinhmang
 
 Xem [bảng đối chiếu 13 tiêu chí và kết quả kiểm thử ngày 17/12](docs/ACCEPTANCE_2026_12_17.md).
 
+Bài trình bày V4 có bản [PDF](docs/Co-vua-truc-tuyen-HUST-v4.pdf) và [PowerPoint](docs/Co-vua-truc-tuyen-HUST-v4.pptx). Các phiên bản trước nằm trong [thư mục lưu trữ](docs/archive/).
+
 ## Chơi trực tuyến bằng tài khoản thật
 
 Server chính chạy trên Linux hoặc WSL với GCC, Make và libcrypt (libxcrypt).
@@ -28,6 +30,25 @@ tách riêng. Từ PowerShell dùng `wsl --exec make test`.
 Xem [báo cáo phần Đạt](docs/DAT_SERVER.md) để giải thích socket, bộ đệm, phiên,
 xếp hạng và cách chạy trên mạng LAN. Server dùng HTTP chưa mã hóa, chỉ dùng
 tài khoản thử và mạng tin cậy.
+
+### Chơi từ máy khác trong mạng LAN
+
+Chỉ máy chủ cần mã nguồn và môi trường biên dịch. Trong thư mục dự án trên
+máy chủ, chạy hai lệnh sau bằng PowerShell để phục vụ mạng LAN tin cậy.
+
+```powershell
+wsl --exec make
+wsl --exec ./build/chess_server 8080 0.0.0.0
+```
+
+Trên máy chơi, mở trình duyệt tới `http://<IPv4-LAN-máy-chủ>:8080/play`.
+Ví dụ, nếu máy chủ có IP LAN 192.168.1.20 thì dùng `http://192.168.1.20:8080/play`.
+Địa chỉ 127.0.0.1 luôn trỏ về chính máy đang mở trình duyệt. Với WSL dùng NAT,
+cần chuyển tiếp cổng TCP 8080 từ Windows vào WSL và cho phép kết nối trong
+mạng LAN qua tường lửa, hoặc chạy trên máy Linux có IP LAN trực tiếp.
+
+Khi kết thúc ván, hai trình duyệt tự nhận log. Chọn **Tải log** để lưu bản đã
+nhận xuống máy. Nếu có lỗi, chọn **Nhận lại file log** trước khi về sảnh.
 
 ### Chạy server chính bằng MSYS2 trên Windows
 

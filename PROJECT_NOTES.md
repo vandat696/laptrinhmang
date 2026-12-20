@@ -7,7 +7,7 @@ Project xây dựng ứng dụng chơi cờ trực tuyến. Sinh viên được 
 ## Bản tích hợp ngày 16/12/2026
 
 Đã có server C chạy trên Linux/WSL, HTTP qua TCP, vòng lặp select, tài khoản,
-phiên và điểm lưu file. Xem [hướng dẫn chạy](README.md) và [phần của Đạt](docs/DAT_SERVER.md).
+phiên trong bộ nhớ và điểm lưu file. Xem [cấu trúc hiện tại](docs/PROJECT_STRUCTURE.md). Xem [hướng dẫn chạy](README.md) và [phần của Đạt](docs/DAT_SERVER.md).
 Các lựa chọn ngoài đề trong bản này là mặc định triển khai, nhóm có thể điều chỉnh.
 Các ghi chú bên dưới mô tả quá trình lập kế hoạch trước khi tích hợp.
 

@@ -42,6 +42,13 @@ trên 127.0.0.1. HTTP chưa mã hóa, chỉ dùng trong môi trường thực h�
    hai điểm vào file tạm, đóng file rồi đổi tên. Log do [log.c](../server/log.c)
    tạo chứa thời điểm, IP hai bên, nước đi, kết quả và lý do kết thúc.
 
+6. Chương 6. Khi lưu thành công, JSON kết quả có `logSaved` và `logSize`.
+   Mỗi tab tự gọi `GET /api/room/log?id=…` kèm `X-Session`. Server kiểm tra
+   phiên đang giữ ván đã kết thúc, mở file ở chế độ nhị phân và gửi header
+   `Content-Length`. Sau khi gửi xong mỗi khối, server đọc tiếp tối đa 4096 byte.
+   Client đối chiếu độ dài với kích thước Blob trước khi cho xem và lưu.
+   Nếu ghi đĩa thất bại, JSON mang theo bản sao log trong bộ nhớ.
+
 Một vòng lặp xử lý tuần tự các sự kiện của nhiều socket. Tài khoản và ván
 được dùng chung trong một tiến trình nên không cần đồng bộ bằng mutex hay
 chia sẻ bộ nhớ giữa các tiến trình. Đổi lại, thao tác băm mật khẩu và ghi

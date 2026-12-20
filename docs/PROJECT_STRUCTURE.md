@@ -1,87 +1,71 @@
-# Cấu trúc dự án cờ vua
+# Cấu trúc ứng dụng cờ vua trực tuyến
 
-Server C xử lý tài khoản, lời mời, luật cờ và kết quả. Trình duyệt gửi yêu cầu HTTP qua TCP và hiển thị trạng thái server trả về. Xem [cách chạy và kiểm thử](../README.md).
+Máy chủ C phục vụ trang `/play` và API HTTP/1.1 qua TCP IPv4. Trình duyệt dùng Fetch API. Xem [hướng dẫn chạy](../README.md) và [cơ chế socket](DAT_SERVER.md).
 
-## Thư mục và mã nguồn
+## Cây thư mục
 
 ```text
 Laptrinhmang/
-├── server/
-│   ├── main.c        # Đọc tham số, nạp tài khoản và khởi động server
-│   ├── server.h      # Struct, hằng số và khai báo hàm
-│   ├── network.c     # Socket TCP, vòng lặp select và HTTP
-│   ├── protocol.c    # Dựng phản hồi JSON
-│   ├── room.c        # Phiên, ghép trận và đồng hồ
-│   ├── history.c     # Lịch sử trận và xem lại
-│   ├── account.c     # Tài khoản, phiên, điểm và xếp hạng
-│   ├── lobby.c, lobby.h  # Danh sách sẵn sàng và thách đấu
-│   ├── game.c        # Quản lý ván, nước đi và kết thúc
-│   ├── chess.c, chess.h  # Bàn cờ, luật đi và kết quả theo luật
-│   └── log.c         # Ghi và gửi file log
-├── client/           # Giao diện và kết nối tới server
-├── res/              # Quân cờ và theme người dùng lựa chọn
-│   ├── icons/        # Biểu tượng giao diện
-│   ├── pieces/       # Hình quân Trắng và Đen trong white/, black/
-│   └── themes/       # Hình nền, bàn cờ và mẫu giao diện
-├── data/             # Tài khoản và điểm
-├── logs/             # File log các trận đấu
-├── tests/            # Kiểm thử và server thử độc lập
-├── docs/             # Yêu cầu, kiến thức và thiết kế
-├── output/           # Bản phác thảo giao diện hiện có
-├── README.md
-├── Makefile
-└── PROJECT_NOTES.md
+├── client/   Giao diện HTML, CSS và JavaScript
+├── server/   10 file C và 3 header
+├── res/      Hình quân cờ và biểu tượng
+├── data/     accounts.txt
+├── logs/     match_<id>.log
+├── tests/    Kiểm thử C, Python, Edge và server thực hành
+├── docs/     Tài liệu và bài trình bày
+├── output/   Bản phác thảo giao diện
+├── build/    Chương trình và dữ liệu kiểm thử sinh khi biên dịch
+└── Makefile  Biên dịch, chạy và kiểm thử
 ```
 
-Thư mục `build/` nằm ngoài Git. Trên Windows, các script có thể dùng trình biên dịch trong `build/posix-qa/` và Playwright trong `build/browser-qa/`. Giữ hai thư mục này khi dọn các tệp thực thi.
+## Chạy thử và lưu dữ liệu
 
-## Trách nhiệm các file server
+- Server chính dùng cổng 8080. Bản thử độc lập dùng cổng 8020 và có bàn tự chơi tại `/lab`, mặc định 20 phút mỗi bên, có thể chỉnh trước khi chơi.
+- Bộ `tests/test_chess_and_lobby.c` chạy độc lập với `chess.c` và `lobby.c`. Trên Windows dùng `tests/run_chess_and_lobby.ps1`. Trên Linux hoặc WSL dùng `sh tests/run_chess_and_lobby.sh`.
+- Giữ `data/accounts.txt` và `logs/match_*.log` để bảo toàn điểm và lịch sử khi chuyển máy. Trang `/preview` của server thử dùng `output/chess-desktop-preview.html`.
+- Trên Windows, `build/posix-qa/` chứa trình biên dịch cục bộ và `build/browser-qa/` chứa Playwright nếu đã cài theo README. Hai thư mục này nằm ngoài Git.
 
-| File      | Nhiệm vụ                                                                                                       |
-| --------- | -------------------------------------------------------------------------------------------------------------- |
-| main.c | Đọc cổng và địa chỉ IPv4, nạp tài khoản, gọi `serverRun()` |
-| server.h | Kết hợp `chess.h` và `lobby.h` với các khai báo chung của server |
-| protocol.c | Tạo dữ liệu JSON cho client, gồm trạng thái bàn cờ và nước đi hợp lệ |
-| room.c | Quản lý phiên, kết nối lời mời với trận đấu, trừ giờ và cập nhật điểm |
-| history.c | Đọc log, phân trang lịch sử và cho hai người chơi xem lại ván |
-| network.c | Tạo và đóng socket, gửi/nhận, nhận diện thông điệp đầy đủ, giữ dữ liệu còn thiếu và xử lý gửi chưa hết         |
-| account.c | Đăng ký, đăng nhập, quản lý phiên, đọc/ghi tài khoản và điểm, tính thứ hạng                                    |
-| lobby.c   | Danh sách sẵn sàng, giới hạn thách đấu 10 bậc, chuyển/nhận/từ chối lời mời và gọi tạo trận khi nhận lời hợp lệ |
-| game.c    | Tạo ván, kiểm tra người chơi/lượt, chuyển nước đi, xin ngừng và điều phối kết thúc trận                        |
-| chess.c   | Khởi tạo bàn cờ, kiểm tra và áp dụng nước đi, phát hiện thắng/thua/hòa theo phạm vi luật thống nhất            |
-| log.c     | Ghi bắt đầu, kết thúc, IP hai bên, lịch sử nước đi và gửi log cho hai client                                   |
+## Vai trò của từng file trong server/
 
-`chess.h` và `lobby.h` khai báo hai phần độc lập. Bộ `tests/test_chess_and_lobby.c` có thể chạy trực tiếp với `chess.c` và `lobby.c`. Khi chơi qua mạng, `room.c` điều phối trận đấu, `game.c` gọi các hàm luật cờ và ghi log. Kết quả chính thức do server quyết định.
+| File | Nhiệm vụ |
+| --- | --- |
+| main.c | Đọc IP và cổng, nạp tài khoản, gọi serverRun. |
+| network.c | Quản lý socket không chặn bằng select, tách yêu cầu HTTP, định tuyến và gửi phản hồi, kể cả file log. |
+| protocol.c | Đọc tham số và tạo JSON cho sảnh, bàn cờ, kết quả. |
+| account.c | Đăng ký, xác thực, băm mật khẩu, lưu điểm và tính thứ hạng. |
+| room.c | Quản lý phiên, phòng đấu, đồng hồ và kết nối các hàm xử lý sảnh với ván đấu. |
+| lobby.c | Lọc người sẵn sàng, kiểm tra chênh lệch hạng, tạo và xử lý lời mời. |
+| game.c | Kiểm tra lượt, cập nhật diễn biến, chốt kết quả và tính thay đổi điểm một lần. |
+| chess.c | Áp dụng luật, sinh nước hợp lệ, đánh giá thế cờ và tạo ký hiệu SAN. |
+| log.c | Tạo nội dung log và ghi file khi ván kết thúc. |
+| history.c | Kiểm tra quyền xem, đọc các ván đã lưu và dựng lại nước đi. |
+| server.h | Khai báo ChessGame, RoomSession, RoomMatch, MatchLog và các hàm chung. |
+| chess.h | Khai báo ChessPosition, ChessMove, ChessHistory, ChessStatus và các hàm luật cờ. |
+| lobby.h | Khai báo LobbyPlayer, LobbyInvite, Lobby và các hàm xử lý sảnh. |
 
-Phân công chủ file và màn hình client nằm trong [kế hoạch nhóm](TEAM_PLAN.md). Đạt phụ trách mạng server/tài khoản, Minh phụ trách mạng client/sảnh/luật, Duy phụ trách mạng ván đấu/truyền log. Mỗi người có phần giao diện và báo cáo tương ứng.
+## Luồng xử lý trên /play
 
-## Client và dữ liệu
+1. Máy chủ đọc đủ header và số byte do Content-Length quy định. Bộ đệm giữ phần dư cho yêu cầu sau. Khi gửi thiếu, máy chủ tiếp tục từ vị trí đã gửi.
+2. Đăng ký hoặc đăng nhập thành công tạo một phiên. Trình duyệt gửi khóa qua X-Session. Phiên hết hạn sau 120 giây không hoạt động.
+3. Sảnh hỏi danh sách mỗi 750 ms. Tài khoản bắt đầu ở 0 điểm. Bảng hạng tính cả người ngoại tuyến và ưu tiên đăng ký trước khi bằng điểm. Máy chủ kiểm tra chênh lệch tối đa 10 bậc cả khi mời và nhận lời.
+4. Hai phiên tham chiếu cùng một RoomMatch. Mỗi bên có 5 phút. Trình duyệt gửi tọa độ qua move và hỏi state mỗi 500 ms trong ván. Máy chủ lưu tọa độ trong moves và ký hiệu SAN trong san. Giao diện ghép các nước Trắng và Đen thành từng hàng.
+5. Khi ván kết thúc, máy chủ cập nhật điểm thắng +3, hòa 0, thua −3. Người đầu hàng bị xử thua. Sau khi xem kết quả, lệnh back đưa người chơi về sảnh.
+6. gamePrepareResults ghi log và gọi cacheMatchLog để giữ bản sao dùng chung trong RAM. white_result_ready và black_result_ready ghi nhận kết quả xử lý nội bộ. Mỗi trình duyệt tự tải file đã lưu bằng GET /api/room/log?id=… trước khi về sảnh. Máy chủ kiểm tra phiên và ván, gửi từng khối tối đa 4.096 byte. Trình duyệt kiểm tra độ dài trước khi cho lưu. Nếu ghi đĩa lỗi, phản hồi JSON có thể chứa bản sao log.
+7. Hai người tham gia có thể xem lại ván sau khi đăng nhập lại. history.c áp dụng các tọa độ trong log để tạo lại ký hiệu SAN và các ô thay đổi. Mỗi trang lịch sử có tối đa 20 ván.
 
-- Các tệp trong `client/` xử lý tài khoản, sảnh, bàn cờ, kết quả và lịch sử. `network.js` gửi yêu cầu bằng Fetch.
-- Server chính chạy trên cổng 8080 theo mặc định. Mỗi bên có 5 phút. Bản thử độc lập trên cổng 8020 có bàn tự chơi tại `/lab`, mặc định 20 phút mỗi bên và cho phép chỉnh giờ.
-- `tests/` chứa server thử, bài kiểm tra C, HTTP và kịch bản trình duyệt. Trang thử `/preview` dùng `output/chess-desktop-preview.html` và [tài nguyên giao diện](../res/README.md).
-- Giữ `data/accounts.txt` và `logs/match_*.log` khi chuyển máy để giữ điểm và lịch sử. Git bỏ qua các tệp dữ liệu này.
+## Đối chiếu thang điểm
 
-## Cách viết code
+| Nhóm tiêu chí | Điểm | File chính |
+| --- | --- | --- |
+| Truyền dòng và vào/ra socket | 1 + 2 | network.c |
+| Đăng ký, quản lý tài khoản, đăng nhập và phiên | 2 + 2 | account.c, room.c |
+| Danh sách người chơi sẵn sàng | 2 | lobby.c, room.c, protocol.c |
+| Chuyển lời thách đấu, nhận và từ chối | 2 + 1 | lobby.c, room.c |
+| Chuyển nước đi, kiểm tra hợp lệ, xác định kết quả | 2 + 1 + 1 | network.c, protocol.c, room.c, game.c, chess.c |
+| Ghi log, chuyển kết quả và log | 1 + 2 | log.c, game.c, protocol.c, network.c |
+| Xin ngừng ván cờ | 1 | room.c, game.c |
 
-- Ưu tiên struct, mảng có giới hạn rõ ràng và các hàm có nhiệm vụ cụ thể.
-- Server dùng `select()` với socket không chặn để phục vụ nhiều client.
-- Giao thức dễ đọc, có quy tắc xác định ranh giới thông điệp. Vẫn xử lý nhận thiếu/gộp, gửi thiếu và lỗi kết nối.
-- Kiểm tra các luồng chính bằng hai hoặc nhiều tài khoản và bổ sung kiểm thử tự động khi cần.
-
-## Rà soát theo đề bài và môn học
-
-Xem [bảng đối chiếu 13 tiêu chí và kết quả thử nghiệm](ACCEPTANCE_2026_12_17.md) và [phạm vi luật cờ](CHESS_LAB.md).
-
-| Nhóm tiêu chí                                     |      Điểm | Nơi phụ trách                                              |
-| ------------------------------------------------- | --------: | ---------------------------------------------------------- |
-| Truyền dòng và vào/ra socket                      |     1 + 2 | main.c, network.c                                          |
-| Đăng ký, quản lý tài khoản, đăng nhập và phiên    |     2 + 2 | account.c                                                  |
-| Danh sách người chơi sẵn sàng                     |         2 | lobby.c phối hợp account.c và game.c                       |
-| Chuyển lời thách đấu, nhận và từ chối             |     2 + 1 | lobby.c, dùng thứ hạng từ account.c và tạo trận qua game.c |
-| Chuyển nước đi, kiểm tra hợp lệ, xác định kết quả | 2 + 1 + 1 | game.c, chess.c, network.c                                 |
-| Ghi log, chuyển kết quả và log                    |     1 + 2 | log.c, game.c, network.c                                   |
-| Xin ngừng ván cờ                                  |         1 | game.c phối hợp account.c và log.c                         |
+Các bài thử dùng dữ liệu riêng. Chạy `make test` và `python3 tests/test_acceptance.py` trong Linux hoặc WSL. Bài thử trình duyệt dùng `tests/online_server.py` và `tests/account_browser.cjs` trong môi trường có Node.js, Playwright và Edge.
 
 ## Khi chạy demo
 

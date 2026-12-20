@@ -186,7 +186,7 @@ int roomJson(RoomSession *session, LobbyResult result, uint64_t now, char *out, 
     return append(out, cap, &used, "}");
 }
 
-int matchJson(RoomMatch *match, const char *error, char *out, size_t cap)
+int matchJson(RoomMatch *match, int inline_log, const char *error, char *out, size_t cap)
 {
     ChessGame *game = &match->game;
     GameView view = {.position = &game->position,
@@ -212,6 +212,9 @@ int matchJson(RoomMatch *match, const char *error, char *out, size_t cap)
                 "\"black\":{\"before\":%d,\"after\":%d}}",
                 match->before[0], match->after[0], match->before[1], match->after[1]))
         return 0;
+    if (!inline_log && game->log_saved)
+        return append(out, cap, &used, ",\"logSaved\":true,\"logSize\":%zu}",
+                      strlen(match->log));
     if (!append(out, cap, &used, ",\"logSaved\":%s,\"logSize\":%lu,\"log\":\"",
                 game->log_saved ? "true" : "false", (unsigned long)strlen(match->log)))
         return 0;

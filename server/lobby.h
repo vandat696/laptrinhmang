@@ -38,7 +38,7 @@ typedef enum {
     LOBBY_CREATE_FAILED
 } LobbyResult;
 
-/* Callback game.c: kiem tra lai hai phien, tao mot tran va danh dau
+/* Callback room.c: kiem tra lai hai phien, tao mot tran va danh dau
  * ca hai in_game truoc khi tra 1. Tra 0 khong thay doi trang thai.
  * API lobby + callback phai cung event loop hoac cung mutex. */
 typedef int (*LobbyCreateGame)(void *context, int white_id, int black_id);
@@ -48,8 +48,6 @@ size_t lobbyList(const LobbyPlayer *players, size_t count, int self_id, LobbyPla
                   size_t capacity);
 void lobbyExpire(Lobby *lobby, uint64_t now);
 void lobbyRemovePlayer(Lobby *lobby, int player_id);
-LobbyResult lobbyChallenge(Lobby *lobby, const LobbyPlayer *players, size_t count, int from,
-                            int to, uint64_t now, uint64_t ttl_ms, uint64_t *id);
 /* Thoi luong di cung loi moi, ben nhan khong the doi khi tra loi. */
 LobbyResult lobbyChallengeTimed(Lobby *lobby, const LobbyPlayer *players, size_t count, int from,
                                   int to, uint64_t now, uint64_t ttl_ms, uint64_t duration_ms,
@@ -60,4 +58,4 @@ LobbyResult lobbyReply(Lobby *lobby, const LobbyPlayer *players, size_t count, i
                         uint64_t invite_id, int accept, uint64_t now, LobbyCreateGame createGame,
                         void *context);
 
-#endif
+#endif /* LOBBY_H */

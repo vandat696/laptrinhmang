@@ -520,7 +520,7 @@ static void roomApi(LabSocket sock, char *action, const char *request)
             return;
         }
         const char *error = roomMove(session, action, move, now);
-        ok = matchJson(session->match, error, json, sizeof(json));
+        ok = matchJson(session->match, 1, error, json, sizeof(json));
     } else {
         LobbyResult result = roomAction(session, action, id, duration, now);
         ok = roomJson(session, result, now, json, sizeof(json));

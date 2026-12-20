@@ -131,17 +131,21 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:18087";
     await b.unroute(state);
     await b.waitForSelector("#move-submit:enabled");
     await b.click("#resign-game");
+    await a.route("**/api/room/log?*", route => route.abort(), { times: 1 });
     await b.click("#confirm-resign");
     let firstLog;
     for (const p of [a, b]) {
       await p.click("#open-result");
-      assert.match(await p.textContent("#match-log"), /1\. e2e4/);
+      if (p === a) await p.click("#retry-log");
+      await p.waitForSelector("#download-log:enabled");
       const [download] = await Promise.all([
         p.waitForEvent("download"),
         p.click("#download-log"),
       ]);
       const bytes = fs.readFileSync(await download.path());
       assert.match(download.suggestedFilename(), /^match_\d+\.log$/);
+      assert.equal(bytes.toString(), await p.textContent("#match-log"));
+      assert.match(bytes.toString(), /1\. e2e4/);
       if (firstLog) assert.deepEqual(bytes, firstLog);
       firstLog = bytes;
       if (process.env.CHESS_LOG_DIR) {

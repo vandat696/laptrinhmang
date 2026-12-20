@@ -37,12 +37,15 @@ static void score(void *context, int id, int delta)
     }
 }
 
-static int deliver(void *context, int id, const ChessGame *game, const char *text, size_t size)
+static int cacheMatchLog(void *context, int id, const ChessGame *game, const char *text, size_t size)
 {
     RoomMatch *match = context;
     if (game != &match->game || size >= sizeof(match->log) ||
         (id != game->white_id && id != game->black_id))
         return 0;
+    /* Both players read the same immutable result. */
+    if (match->log[0])
+        return 1;
     memcpy(match->log, text, size);
     match->log[size] = '\0';
     return 1;
@@ -61,7 +64,7 @@ static void tick(RoomMatch *match, uint64_t now)
         *left -= elapsed;
     else {
         *left = 0;
-        gameTimeout(game, white ? game->white_id : game->black_id, now, score, NULL, deliver,
+        gameTimeout(game, white ? game->white_id : game->black_id, now, score, NULL, cacheMatchLog,
                      match);
     }
 }
@@ -80,7 +83,7 @@ void roomLeave(RoomSession *session, uint64_t now)
 {
     int id = session->player->id;
     if (session->match && gameIsActive(&session->match->game))
-        gameResign(&session->match->game, id, now, score, NULL, deliver, session->match);
+        gameResign(&session->match->game, id, now, score, NULL, cacheMatchLog, session->match);
     release(session);
     lobbyRemovePlayer(&lobby, id);
     memset(session->player, 0, sizeof(*session->player));
@@ -289,23 +292,23 @@ const char *roomMove(RoomSession *session, const char *action, const char *move,
 {
     RoomMatch *match = session->match;
     ChessGame *game = &match->game;
-    if (!gameIsActive(game) && (!game->log_saved || !game->white_sent || !game->black_sent))
-        gameRetryDelivery(game, "logs", deliver, match);
+    if (!gameIsActive(game) && (!game->log_saved || !game->white_result_ready || !game->black_result_ready))
+        gamePrepareResults(game, "logs", cacheMatchLog, match);
     if (!strcmp(action, "state"))
         return "";
     if (!gameIsActive(game))
         return "GAME_OVER";
     if (!strcmp(action, "claim"))
-        return gameClaimDraw(game, session->player->id, now, score, NULL, deliver, match)
+        return gameClaimDraw(game, session->player->id, now, score, NULL, cacheMatchLog, match)
                    ? ""
                    : "NO_CLAIM";
     if (!strcmp(action, "resign"))
-        return gameResign(game, session->player->id, now, score, NULL, deliver, match)
+        return gameResign(game, session->player->id, now, score, NULL, cacheMatchLog, match)
                    ? ""
                    : "FORBIDDEN";
     if (game->move_count == GAME_MAX_MOVES)
         return "HISTORY_LIMIT";
-    return gameMove(game, session->player->id, move, now, score, NULL, deliver, match)
+    return gameMove(game, session->player->id, move, now, score, NULL, cacheMatchLog, match)
                ? ""
                : "ILLEGAL_MOVE";
 }

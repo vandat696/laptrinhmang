@@ -248,36 +248,36 @@ static void testLobby(void)
     uint64_t a, b, scratch;
     lobbyInit(&l);
     CHECK(lobbyList(p, 6, 1, out, 1) == 2 && out[0].id == 2);
-    CHECK(lobbyChallenge(&l, p, 6, 1, 3, 0, 60, &scratch) == LOBBY_RANK_GAP);
-    CHECK(lobbyChallenge(&l, p, 6, 1, 1, 0, 60, &scratch) == LOBBY_INVALID);
-    CHECK(lobbyChallenge(&l, p, 6, 1, 99, 0, 60, &scratch) == LOBBY_INVALID);
-    CHECK(lobbyChallenge(&l, p, 6, 1, 4, 0, 60, &scratch) == LOBBY_UNAVAILABLE);
-    CHECK(lobbyChallenge(&l, p, 6, 1, 5, 0, 60, &scratch) == LOBBY_UNAVAILABLE);
-    CHECK(lobbyChallenge(&l, p, 6, 6, 1, 0, 60, &scratch) == LOBBY_UNAVAILABLE);
-    CHECK(lobbyChallenge(&l, p, 6, 1, 2, 10, 60, &a) == LOBBY_OK);
-    CHECK(lobbyChallenge(&l, p, 6, 2, 1, 10, 60, &scratch) == LOBBY_DUPLICATE);
+    CHECK(lobbyChallengeTimed(&l, p, 6, 1, 3, 0, 60, 300000, &scratch) == LOBBY_RANK_GAP);
+    CHECK(lobbyChallengeTimed(&l, p, 6, 1, 1, 0, 60, 300000, &scratch) == LOBBY_INVALID);
+    CHECK(lobbyChallengeTimed(&l, p, 6, 1, 99, 0, 60, 300000, &scratch) == LOBBY_INVALID);
+    CHECK(lobbyChallengeTimed(&l, p, 6, 1, 4, 0, 60, 300000, &scratch) == LOBBY_UNAVAILABLE);
+    CHECK(lobbyChallengeTimed(&l, p, 6, 1, 5, 0, 60, 300000, &scratch) == LOBBY_UNAVAILABLE);
+    CHECK(lobbyChallengeTimed(&l, p, 6, 6, 1, 0, 60, 300000, &scratch) == LOBBY_UNAVAILABLE);
+    CHECK(lobbyChallengeTimed(&l, p, 6, 1, 2, 10, 60, 300000, &a) == LOBBY_OK);
+    CHECK(lobbyChallengeTimed(&l, p, 6, 2, 1, 10, 60, 300000, &scratch) == LOBBY_DUPLICATE);
     CHECK(lobbyReply(&l, p, 6, 1, a, 1, 11, createGame, &stub) == LOBBY_FORBIDDEN);
-    CHECK(lobbyChallenge(&l, p, 6, 3, 2, 10, 60, &b) == LOBBY_OK);
+    CHECK(lobbyChallengeTimed(&l, p, 6, 3, 2, 10, 60, 300000, &b) == LOBBY_OK);
     CHECK(lobbyReply(&l, p, 6, 2, a, 1, 11, createGame, &stub) == LOBBY_OK);
     CHECK(stub.games == 1 && p[0].in_game && p[1].in_game);
     CHECK(lobbyReply(&l, p, 6, 2, a, 1, 11, createGame, &stub) == LOBBY_NOT_FOUND);
     CHECK(lobbyReply(&l, p, 6, 2, b, 1, 11, createGame, &stub) == LOBBY_NOT_FOUND);
     CHECK(stub.games == 1);
     p[0].in_game = p[1].in_game = 0;
-    CHECK(lobbyChallenge(&l, p, 6, 1, 2, 10, 60, &a) == LOBBY_OK);
+    CHECK(lobbyChallengeTimed(&l, p, 6, 1, 2, 10, 60, 300000, &a) == LOBBY_OK);
     CHECK(lobbyReply(&l, p, 6, 2, a, 0, 11, NULL, NULL) == LOBBY_OK);
     CHECK(stub.games == 1);
-    CHECK(lobbyChallenge(&l, p, 6, 1, 2, 10, 60, &a) == LOBBY_OK);
+    CHECK(lobbyChallengeTimed(&l, p, 6, 1, 2, 10, 60, 300000, &a) == LOBBY_OK);
     CHECK(lobbyReply(&l, p, 6, 2, a, 1, 70, createGame, &stub) == LOBBY_EXPIRED);
-    CHECK(lobbyChallenge(&l, p, 6, 1, 2, 10, 60, &a) == LOBBY_OK);
+    CHECK(lobbyChallengeTimed(&l, p, 6, 1, 2, 10, 60, 300000, &a) == LOBBY_OK);
     p[1].rank = 12;
     CHECK(lobbyReply(&l, p, 6, 2, a, 1, 11, createGame, &stub) == LOBBY_RANK_GAP);
     p[1].rank = 11;
-    CHECK(lobbyChallenge(&l, p, 6, 1, 2, 10, 60, &a) == LOBBY_OK);
+    CHECK(lobbyChallengeTimed(&l, p, 6, 1, 2, 10, 60, 300000, &a) == LOBBY_OK);
     p[1].online = 0;
     CHECK(lobbyReply(&l, p, 6, 2, a, 1, 11, createGame, &stub) == LOBBY_UNAVAILABLE);
     p[1].online = 1;
-    CHECK(lobbyChallenge(&l, p, 6, 1, 2, 10, 60, &a) == LOBBY_OK);
+    CHECK(lobbyChallengeTimed(&l, p, 6, 1, 2, 10, 60, 300000, &a) == LOBBY_OK);
     stub.reject = 1;
     CHECK(lobbyReply(&l, p, 6, 2, a, 1, 11, createGame, &stub) == LOBBY_CREATE_FAILED);
     stub.reject = 0;
@@ -285,8 +285,8 @@ static void testLobby(void)
     CHECK(stub.games == 2);
     lobbyRemovePlayer(&l, 1);
     CHECK(lobbyReply(&l, p, 6, 2, a, 1, 11, createGame, &stub) == LOBBY_NOT_FOUND);
-    CHECK(lobbyChallenge(&l, p, 6, 1, 2, 10, 0, &a) == LOBBY_INVALID);
-    CHECK(lobbyChallenge(&l, p, 6, 1, 2, UINT64_MAX, 1, &a) == LOBBY_INVALID);
+    CHECK(lobbyChallengeTimed(&l, p, 6, 1, 2, 10, 0, 300000, &a) == LOBBY_INVALID);
+    CHECK(lobbyChallengeTimed(&l, p, 6, 1, 2, UINT64_MAX, 1, 300000, &a) == LOBBY_INVALID);
     /* Huy dung mot loi moi, khong huy loi moi khac cua cung nguoi. */
     p[0].in_game = p[1].in_game = 0;
     p[2].rank = 10;
@@ -295,8 +295,8 @@ static void testLobby(void)
     CHECK(lobbyChallengeTimed(&l, p, 6, 1, 2, 10, 60, 0, &a) == LOBBY_INVALID);
     CHECK(lobbyChallengeTimed(&l, p, 6, 1, 2, 10, 60, 6000, &a) == LOBBY_OK);
     CHECK(lobbyInvite(&l, a) && lobbyInvite(&l, a)->duration_ms == 6000);
-    CHECK(lobbyChallenge(&l, p, 6, 1, 3, 10, 60, &b) == LOBBY_OK);
-    CHECK(lobbyInvite(&l, b)->duration_ms == 1200000);
+    CHECK(lobbyChallengeTimed(&l, p, 6, 1, 3, 10, 60, 300000, &b) == LOBBY_OK);
+    CHECK(lobbyInvite(&l, b)->duration_ms == 300000);
     CHECK(lobbyCancel(&l, 2, a, 11) == LOBBY_FORBIDDEN);
     CHECK(lobbyCancel(&l, 3, a, 11) == LOBBY_FORBIDDEN);
     CHECK(lobbyCancel(&l, 1, a, 11) == LOBBY_OK);
@@ -322,7 +322,7 @@ static void testLobby(void)
                 LobbyResult result;
                 if (j - i > 10)
                     continue;
-                result = lobbyChallenge(&l, many, 20, i + 1, j + 1, 10, 60, &a);
+                result = lobbyChallengeTimed(&l, many, 20, i + 1, j + 1, 10, 60, 300000, &a);
                 if (filled == LOBBY_MAX_INVITES) {
                     CHECK(result == LOBBY_FULL);
                     full = 1;
@@ -334,13 +334,13 @@ static void testLobby(void)
             }
         CHECK(full && filled == LOBBY_MAX_INVITES);
         lobbyExpire(&l, 70);
-        CHECK(lobbyChallenge(&l, many, 20, 1, 2, 70, 60, &a) == LOBBY_OK);
+        CHECK(lobbyChallengeTimed(&l, many, 20, 1, 2, 70, 60, 300000, &a) == LOBBY_OK);
         CHECK(a > previous_id);
         CHECK(lobbyReply(&l, many, 20, 2, 1, 1, 71, NULL, NULL) == LOBBY_NOT_FOUND);
         many[1].authenticated = 0;
         CHECK(lobbyReply(&l, many, 20, 2, a, 1, 71, NULL, NULL) == LOBBY_UNAVAILABLE);
         l.next_id = 0;
-        CHECK(lobbyChallenge(&l, many, 20, 1, 3, 70, 60, &a) == LOBBY_INVALID);
+        CHECK(lobbyChallengeTimed(&l, many, 20, 1, 3, 70, 60, 300000, &a) == LOBBY_INVALID);
     }
     puts("PASS lobby: ranks 10/11, stale/duplicate invitations, one match only");
 }

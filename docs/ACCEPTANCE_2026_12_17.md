@@ -30,11 +30,10 @@ chạy. Trong `/lab`, mỗi bên mặc định 20 phút, có thể chỉnh trư�
 
 - server/chess.c, deadMaterial chỉ nhận diện một số dạng thế chết.
   Cần thống nhất phạm vi luật cờ được nghiệm thu. Không tuyên bố đầy đủ mọi luật.
-- server/room.c, deliver chỉ sao chép log vào bộ nhớ trận. Các cờ white_sent
-  và black_sent trong game.c vì vậy không chứng minh đã truyền tới trình duyệt.
-  Yêu cầu state sau đó mới thực sự trả log qua HTTP. Người chơi còn phiên
-  có thể hỏi lại. Sau đăng nhập lại, `/api/room/history` cho phép hai người
-  xem diễn biến và kết quả. Chưa hỗ trợ tải lại log gốc từ lịch sử.
+- Cập nhật sau tích hợp. `cacheMatchLog` chuẩn bị log trong RAM. Hai cờ
+  `white_result_ready` và `black_result_ready` phản ánh việc chuẩn bị kết quả.
+  Trình duyệt tải file bằng `GET /api/room/log?id=…` và kiểm tra độ dài.
+  Sau đăng nhập lại, người chơi có thể xem lại ván trong lịch sử.
 - Người đã kết thúc trận vẫn mang in_game cho tới khi quay lại sảnh.
   Nếu yêu cầu danh sách sẵn sàng được hiểu là mọi người online và ván đã kết thúc
   đều phải xuất hiện ngay, cần điều chỉnh chính sách này.

@@ -26,6 +26,8 @@ typedef struct {
     size_t received;
     char *output;
     size_t length, sent;
+    FILE *log_file;
+    size_t log_left;
     uint64_t last_io;
 } Client;
 
@@ -92,6 +94,8 @@ static void acceptClient(int listener)
 
 static void disconnect(Client *c)
 {
+    if (c->log_file)
+        fclose(c->log_file);
     close(c->fd);
     free(c->output);
     c->output = NULL;
@@ -201,7 +205,7 @@ static int roomRequest(char *action, const char *key, uint64_t now, char *json, 
         if (!s->match || id != s->match->game.id)
             return 404;
         const char *error = roomMove(s, action, move, now);
-        return matchJson(s->match, error, json, cap) ? 200 : 500;
+        return matchJson(s->match, 0, error, json, cap) ? 200 : 500;
     }
     const char *allowed[] = {"list", "send", "accept", "decline", "cancel", "back", NULL};
     for (int i = 0; allowed[i]; ++i)
@@ -212,8 +216,50 @@ static int roomRequest(char *action, const char *key, uint64_t now, char *json, 
     return 404;
 }
 
+/* Only a participant still viewing this finished match can fetch the file. */
+static int sendMatchLog(Client *c, const char *number, const char *key)
+{
+    uint64_t now = nowMs(), id;
+    roomTick(now);
+    RoomSession *s = roomFind(key, now);
+    if (!unsignedValue(number, &id) || !s || !s->match ||
+        s->match->game.id != id || s->match->game.state != GAME_FINISHED ||
+        !s->match->game.log_saved)
+        return errorResponse(c, 404);
+
+    char path[80];
+    snprintf(path, sizeof(path), "logs/match_%llu.log", (unsigned long long)id);
+    FILE *file = fopen(path, "rb");
+    if (!file)
+        return errorResponse(c, 404);
+    size_t size = strlen(s->match->log);
+    if (!size || fseek(file, 0, SEEK_END) || ftell(file) != (long)size ||
+        fseek(file, 0, SEEK_SET)) {
+        fclose(file);
+        return errorResponse(c, 500);
+    }
+    c->log_file = file;
+    c->log_left = size;
+    c->output = malloc(4096);
+    if (!c->output)
+        return 0;
+    int n = snprintf(c->output, 4096,
+                     "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\n"
+                     "Content-Disposition: attachment; filename=\"match_%llu.log\"\r\n"
+                     "Content-Length: %zu\r\nCache-Control: no-store\r\nConnection: %s\r\n\r\n",
+                     (unsigned long long)id, size, c->closing ? "close" : "keep-alive");
+    if (n < 0 || n >= 4096)
+        return 0;
+    c->length = (size_t)n;
+    c->sent = 0;
+    return 1;
+}
+
 static int dispatch(Client *c, char *method, char *path, const char *key, char *body)
 {
+    static const char prefix[] = "/api/room/log?id=";
+    if (!strcmp(method, "GET") && !strncmp(path, prefix, sizeof(prefix) - 1))
+        return sendMatchLog(c, path + sizeof(prefix) - 1, key);
     if (!strcmp(method, "GET"))
         return staticFile(c, path);
     if (strcmp(method, "POST"))
@@ -302,6 +348,20 @@ static int transfer(Client *c)
         c->sent += n;
         if (c->sent < c->length)
             return 1;
+        /* Reuse the buffer only after select/send drained the previous block. */
+        if (c->log_left) {
+            size_t count = c->log_left < 4096 ? c->log_left : 4096;
+            if (fread(c->output, 1, count, c->log_file) != count)
+                return 0;
+            c->log_left -= count;
+            c->length = count;
+            c->sent = 0;
+            return 1;
+        }
+        if (c->log_file) {
+            fclose(c->log_file);
+            c->log_file = NULL;
+        }
         free(c->output);
         c->output = NULL;
         if (c->closing)

@@ -59,4 +59,4 @@ void chessRecord(ChessHistory *history, const ChessPosition *position);
 ChessStatus chessHistoryStatus(const ChessPosition *position, const ChessHistory *history);
 const char *chessClaimReason(const ChessPosition *position, const ChessHistory *history);
 
-#endif
+#endif /* CHESS_H */
