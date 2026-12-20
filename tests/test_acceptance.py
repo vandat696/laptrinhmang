@@ -2,6 +2,7 @@
 import runpy
 import tempfile
 import time
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 suite = runpy.run_path(str(Path(__file__).with_name("test_server.py")))
@@ -35,6 +36,14 @@ with tempfile.TemporaryDirectory() as tmp:
             assert len(disk) == one["logSize"]
             for field in (b"START ", b"END ", b"WHITE Alpha 127.0.0.1", b"MOVES"):
                 assert field in disk
+            fields = dict(line.split(maxsplit=1) for line in disk.decode("utf-8").splitlines()
+                          if line.startswith(("START ", "END ", "START_TIME ", "END_TIME ",
+                                              "TIME_ZONE ")))
+            vietnam = timezone(timedelta(hours=7))
+            assert fields["TIME_ZONE"] == "UTC+07:00"
+            for field in ("START", "END"):
+                expected_time = datetime.fromtimestamp(int(fields[field]) / 1000, vietnam)
+                assert fields[field + "_TIME"] == expected_time.strftime("%Y-%m-%d %H:%M:%S")
             assert not api("back?id=" + mid, white)["error"]
             assert not api("back?id=" + mid, peer["key"])["error"]
 

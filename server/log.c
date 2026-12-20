@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 static void appendText(MatchLog *log, const char *text)
 {
@@ -64,16 +65,32 @@ void logFinish(MatchLog *log, const ChessGame *game)
     char line[128];
     if (!log || !game)
         return;
-    snprintf(line, sizeof(line), "END %llu\n",
-             (unsigned long long)(game->start_epoch_ms
-                                      ? game->start_epoch_ms + (game->end_ms - game->start_ms)
-                                      : game->end_ms));
+    uint64_t end_ms = game->start_epoch_ms
+                          ? game->start_epoch_ms + (game->end_ms - game->start_ms)
+                          : game->end_ms;
+    snprintf(line, sizeof(line), "END %llu\n", (unsigned long long)end_ms);
     appendText(log, line);
     appendText(log, game->winner == GAME_WIN_WHITE   ? "RESULT 1-0\n"
                      : game->winner == GAME_WIN_BLACK ? "RESULT 0-1\n"
                                                       : "RESULT 1/2-1/2\n");
     snprintf(line, sizeof(line), "REASON %s\n", game->reason);
     appendText(log, line);
+
+    /* Keep the original fields for old history readers. Display Vietnam time. */
+    if (game->start_epoch_ms) {
+        time_t start = (time_t)(game->start_epoch_ms / 1000 + 7 * 3600);
+        time_t end = (time_t)(end_ms / 1000 + 7 * 3600);
+        char start_text[32], end_text[32];
+        struct tm *date = gmtime(&start);
+        if (!date || !strftime(start_text, sizeof(start_text), "%Y-%m-%d %H:%M:%S", date))
+            return;
+        date = gmtime(&end);
+        if (!date || !strftime(end_text, sizeof(end_text), "%Y-%m-%d %H:%M:%S", date))
+            return;
+        snprintf(line, sizeof(line), "TIME_ZONE UTC+07:00\nSTART_TIME %s\nEND_TIME   %s\n",
+                 start_text, end_text);
+        appendText(log, line);
+    }
 }
 
 int logWrite(MatchLog *log, const char *directory)
