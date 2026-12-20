@@ -74,7 +74,7 @@ int main(void)
     logBegin(&log, &game);
     logFinish(&log, &game);
     CHECK(strstr(log.text, "MATCH 44") != NULL);
-    CHECK(strstr(log.text, "1. e2e4") != NULL);
+    CHECK(strstr(log.text, "1. e4\nEND ") != NULL);
     CHECK(strstr(log.text, "RESULT 1-0") != NULL);
     CHECK(strstr(log.text, "REASON TIMEOUT") != NULL);
     CHECK(logWrite(&log, "logs"));

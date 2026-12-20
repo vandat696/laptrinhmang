@@ -43,8 +43,10 @@ void logBegin(MatchLog *log, const ChessGame *game)
     snprintf(line, sizeof(line), "BLACK %s %s\n", game->black_name, game->black_ip);
     appendText(log, line);
     appendText(log, "MOVES\n");
-    for (size_t i = 0; i < game->move_count; ++i) {
-        snprintf(line, sizeof(line), "%llu. %s\n", (unsigned long long)(i + 1), game->moves[i]);
+    for (size_t i = 0; i < game->move_count; i += 2) {
+        const char *black = i + 1 < game->move_count ? game->san[i + 1] : "";
+        snprintf(line, sizeof(line), "%zu. %s%s%s\n", i / 2 + 1,
+                 game->san[i], *black ? " " : "", black);
         appendText(log, line);
     }
 }

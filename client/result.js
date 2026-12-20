@@ -42,6 +42,10 @@
 
   function practiceLog(match, data, user) {
     const result = { 1: "1-0", "-1": "0-1", 0: "1/2-1/2" };
+    const notation = data.san || data.moves;
+    const rows = [];
+    for (let i = 0; i < notation.length; i += 2)
+      rows.push(i / 2 + 1 + ". " + notation.slice(i, i + 2).join(" "));
     return [
       "MATCH " + data.id,
       "START " + match.started,
@@ -49,7 +53,7 @@
       "WHITE " + user.name + " 127.0.0.1",
       "BLACK " + match.opponent.name + " 127.0.0.1",
       "MOVES",
-      ...data.moves.map((move, i) => i + 1 + ". " + move),
+      ...rows,
       "RESULT " + result[data.winner],
       "REASON " + data.reason,
     ].join("\n");
@@ -61,7 +65,7 @@
     const name = file;
     retry.hidden = true;
     status.hidden = false;
-    status.textContent = "Đang nhận " + name + "…";
+    status.textContent = "Đang nhận bản ghi…";
     try {
       const blob = await RoomAPI.fetchLog(data.id, data.logSize);
       const text = await blob.text();
@@ -69,10 +73,10 @@
       log = blob;
       $("match-log").textContent = text;
       $("download-log").disabled = false;
-      status.textContent = "Đã nhận " + name + " (" + blob.size + " byte).";
+      status.hidden = true;
     } catch {
       if (name !== file) return;
-      status.textContent = "Chưa nhận đủ file log. Hãy thử lại trước khi về sảnh.";
+      status.textContent = "Chưa nhận đủ bản ghi.";
       retry.hidden = false;
       retry.onclick = () => receiveLog(data);
     }

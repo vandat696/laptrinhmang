@@ -40,7 +40,7 @@
       ? player.name + " mời bạn chơi."
       : "Đang chờ " + player.name + " trả lời.";
     $("invitation-text").textContent = id
-      ? "#" + id + " · " + text + " " + durationMs / 60000 + " phút mỗi bên."
+      ? text + " " + durationMs / 60000 + " phút mỗi bên."
       : text;
     const seconds = Math.max(0, Math.ceil((expires - Date.now()) / 1000));
     $("invitation-time").textContent = "Hết hạn sau " + seconds + " giây";
@@ -198,12 +198,7 @@
     function eventMessage(event) {
       const peer = players.find((player) => player.id === event.peer);
       const text = notices[event.code] || "Lời mời đã thay đổi.";
-      return (
-        "#" +
-        event.id +
-        " · " +
-        text.replace("Đối thủ", peer?.name || "Đối thủ")
-      );
+      return text.replace("Đối thủ", () => peer?.name || "Đối thủ");
     }
 
     function updateMessage(data, action, previous) {
@@ -215,8 +210,6 @@
       if (data.error)
         message(notices[data.error] || "Không xử lý được yêu cầu.");
       else if (updates.length) message(updates.join(" "));
-      else if (action === "cancel") message("Đã hủy lời mời.");
-      else if (action === "decline") message("Đã từ chối lời mời.");
       else if (failed || action !== "list" || (!previous && invitation))
         message("");
       else if (previous && !invites.some((v) => v.id === previous))

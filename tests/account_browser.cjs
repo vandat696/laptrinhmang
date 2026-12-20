@@ -145,7 +145,7 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:18087";
       const bytes = fs.readFileSync(await download.path());
       assert.match(download.suggestedFilename(), /^match_\d+\.log$/);
       assert.equal(bytes.toString(), await p.textContent("#match-log"));
-      assert.match(bytes.toString(), /1\. e2e4/);
+      assert.match(bytes.toString(), /1\. e4\b/);
       if (firstLog) assert.deepEqual(bytes, firstLog);
       firstLog = bytes;
       if (process.env.CHESS_LOG_DIR) {

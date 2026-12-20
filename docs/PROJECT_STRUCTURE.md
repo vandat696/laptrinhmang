@@ -44,7 +44,7 @@ Laptrinhmang/
 4. Hai phiên tham chiếu cùng một RoomMatch. Mỗi bên có 5 phút. Trình duyệt gửi tọa độ qua move và hỏi state mỗi 500 ms trong ván. Máy chủ lưu tọa độ trong moves và ký hiệu SAN trong san. Giao diện ghép các nước Trắng và Đen thành từng hàng.
 5. Khi ván kết thúc, máy chủ cập nhật điểm thắng +3, hòa 0, thua −3. Người đầu hàng bị xử thua. Sau khi xem kết quả, lệnh back đưa người chơi về sảnh.
 6. gamePrepareResults ghi log và gọi cacheMatchLog để giữ bản sao dùng chung trong RAM. white_result_ready và black_result_ready ghi nhận kết quả xử lý nội bộ. Mỗi trình duyệt tự tải file đã lưu bằng GET /api/room/log?id=… trước khi về sảnh. Máy chủ kiểm tra phiên và ván, gửi từng khối tối đa 4.096 byte. Trình duyệt kiểm tra độ dài trước khi cho lưu. Nếu ghi đĩa lỗi, phản hồi JSON có thể chứa bản sao log.
-7. Hai người tham gia có thể xem lại ván sau khi đăng nhập lại. history.c áp dụng các tọa độ trong log để tạo lại ký hiệu SAN và các ô thay đổi. Mỗi trang lịch sử có tối đa 20 ván.
+7. Hai người tham gia có thể xem lại ván sau khi đăng nhập lại. Phần `MOVES` ghi mỗi cặp nước Trắng và Đen trên một dòng SAN, ví dụ `1. f3 e5`. Nếu Đen chưa đi, dòng cuối chỉ có nước Trắng. `history.c` tìm nước hợp lệ tương ứng để dựng lại bàn cờ và vẫn đọc được log tọa độ cũ. Mỗi trang lịch sử có tối đa 20 ván.
 
 ## Đối chiếu thang điểm
 

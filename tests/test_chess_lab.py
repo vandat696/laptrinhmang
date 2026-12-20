@@ -132,7 +132,7 @@ class ChessLabTest(unittest.TestCase):
             self.assertTrue(result["valid"])
         self.assertEqual((result["reason"], result["winner"]), ("CHECKMATE", -1))
         self.assertEqual(self.room(a, "state", id=game)["log"], result["log"])
-        self.assertIn("4. d8h4\n", result["log"])
+        self.assertIn("1. f3 e5\n2. g4 Qh4#\n", result["log"])
         self.assertEqual(self.room(a, "resign", id=game)["reason"], "CHECKMATE")
         self.assertEqual(self.room(a, "back", id=game)["self"]["score"], 39)
         self.assertEqual(self.room(b, "back", id=game)["self"]["score"], 45)
@@ -176,7 +176,7 @@ class ChessLabTest(unittest.TestCase):
         self.assertEqual(result["moves"], moves)
         self.assertTrue(result["logSaved"])
         self.assertEqual(len(result["log"].encode()), result["logSize"])
-        self.assertIn("584. b7b6\nEND ", result["log"])
+        self.assertRegex(result["log"], r"\n292\. \S+ b6\nEND ")
         self.assertEqual(self.room(a, "state", id=game)["log"], result["log"])
 
     def test_finished_scores_survive_departure(self):

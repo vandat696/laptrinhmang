@@ -159,11 +159,6 @@
     match.ended = true;
     const scores = finalScores(match, data);
     Result.render(match, data, user, scores);
-    if (window.AccountAPI)
-      MatchHistory.notify(
-        $("end-title").textContent + " · " + match.opponent.name,
-        "history",
-      );
     user.score = scores.self.after;
     if (!GameAPI.multiplayer)
       Lobby.setScore(match.opponent.id, scores.opponent.after);

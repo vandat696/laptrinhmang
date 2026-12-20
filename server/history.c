@@ -20,6 +20,33 @@ static int safeName(const char *s)
     return 1;
 }
 
+/* Match SAN against legal moves, including castling and promotion. */
+static int resolveSan(const ChessPosition *position, const char *text, ChessMove *move)
+{
+    ChessMove legal[256];
+    size_t count = chessLegalMoves(position, legal, 256);
+    if (count > 256)
+        return 0;
+    size_t end = strcspn(text, "=+#");
+    if (end < 2)
+        return 0;
+    for (size_t i = 0; i < count; ++i) {
+        int to = legal[i].to;
+        if (*text != 'O' && (text[end - 2] != 'a' + to % 8 || text[end - 1] != '1' + to / 8))
+            continue;
+        ChessPosition after = *position;
+        char san[SAN_SIZE];
+        if (!chessPlay(&after, legal[i]))
+            continue;
+        chessSan(position, legal[i], &after, san);
+        if (!strcmp(text, san)) {
+            *move = legal[i];
+            return 1;
+        }
+    }
+    return 0;
+}
+
 static int readRecord(FILE *file, Record *r, const char *name, char *out, size_t cap)
 {
     unsigned long long id;
@@ -40,29 +67,45 @@ static int readRecord(FILE *file, Record *r, const char *name, char *out, size_t
         if (!append(out, cap, &used, "{\"initial\":\"%.64s\",\"steps\":[", position.board))
             return 0;
     }
+    int legacy = 0;
     while (fgets(line, sizeof(line), file)) {
         if (sscanf(line, "END %llu", &r->end) == 1)
             break;
         int number;
-        char text[8], extra;
+        char tokens[2][SAN_SIZE], extra;
+        int fields = sscanf(line, "%d. %11s %11s %c", &number, tokens[0], tokens[1], &extra);
+        if (fields < 2 || fields > 3 || r->count + fields - 1 > GAME_MAX_MOVES)
+            return 0;
         ChessMove move;
-        if (sscanf(line, "%d. %7s %c", &number, text, &extra) != 2 ||
-            number != ++r->count || number > GAME_MAX_MOVES || !chessParseMove(text, &move))
-            return 0;
-        if (!out)
-            continue;
-        /* Chỉ gửi các ô thay đổi, kể cả nhập thành và bắt tốt qua đường. */
-        ChessPosition before = position;
-        if (!chessPlay(&position, move) ||
-            !append(out, cap, &used, "%s[\"%s\"", number == 1 ? "" : ",", text))
-            return 0;
-        chessSan(&before, move, &position, san[number - 1]);
-        for (int i = 0; i < 64; ++i)
-            if (before.board[i] != position.board[i] &&
-                !append(out, cap, &used, ",%d,\"%c\"", i, position.board[i]))
+        if (!r->count)
+            legacy = chessParseMove(tokens[0], &move);
+        if (legacy) {
+            if (number != r->count + 1 || fields != 2 || !chessParseMove(tokens[0], &move))
                 return 0;
-        if (!append(out, cap, &used, "]"))
+        } else if (r->count % 2 || number != r->count / 2 + 1) {
             return 0;
+        }
+        for (int k = 0; k < fields - 1; ++k) {
+            int index = r->count++;
+            if (!out)
+                continue;
+            if (!legacy && !resolveSan(&position, tokens[k], &move))
+                return 0;
+            ChessPosition before = position;
+            if (!chessPlay(&position, move))
+                return 0;
+            char coord[] = {'a' + move.from % 8, '1' + move.from / 8,
+                            'a' + move.to % 8, '1' + move.to / 8, move.promotion, 0};
+            if (!append(out, cap, &used, "%s[\"%s\"", index ? "," : "", coord))
+                return 0;
+            chessSan(&before, move, &position, san[index]);
+            for (int i = 0; i < 64; ++i)
+                if (before.board[i] != position.board[i] &&
+                    !append(out, cap, &used, ",%d,\"%c\"", i, position.board[i]))
+                    return 0;
+            if (!append(out, cap, &used, "]"))
+                return 0;
+        }
     }
     if (!r->end || r->end < r->start ||
         fscanf(file, "RESULT %15s REASON %23[A-Z0-9_]", result, r->reason) != 2)

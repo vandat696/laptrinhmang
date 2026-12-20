@@ -82,11 +82,13 @@ Trên server chính, sau khi đăng nhập, chọn **Sảnh** để thách đấ
 để xem lại các ván đã lưu. Mỗi trang có tối đa 20 ván, mới nhất trước.
 Chọn **Xem lại** để phát tự động, chọn một nước trong danh sách hoặc dùng
 phím mũi tên trái và phải. Bàn cờ hiển thị theo màu quân bạn đã cầm.
+Mục `MOVES` trong log ghi từng cặp nước đi bằng ký hiệu SAN như trên bàn cờ,
+ví dụ `1. f3 e5` và `2. g4 Qh4#`. Các log cũ ghi tọa độ vẫn phát lại được.
 Server đọc các file `logs/match_*.log` theo tên hai người chơi. Giữ thư mục
 `logs/` cùng dữ liệu tài khoản khi chuyển máy để giữ lịch sử.
 
-Chuông thông báo hiển thị lời mời mới, lời mời bị hủy, từ chối hoặc hết hạn
-và kết quả ván. Bấm vào thông báo để chọn đúng lời mời còn hiệu lực. Tab vẫn nhận lời mời
+Chuông thông báo hiển thị lời mời mới, lời mời bị hủy, từ chối hoặc hết hạn.
+Bấm vào thông báo để chọn đúng lời mời còn hiệu lực. Tab vẫn nhận lời mời
 trong lúc xem lại. Danh sách giữ tối đa 30 thông báo của phiên trên tab đó.
 
 ## Bản thử độc lập của Minh trên cổng 8020

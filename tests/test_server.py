@@ -109,7 +109,7 @@ with workspace() as folder:
                 for square, piece in zip(changes[::2], changes[1::2]):
                     board[square] = piece
             assert "".join(board) == result["board"]
-        assert "Đạt 127.0.0.1" in log and "4. d8h4" in log
+        assert "Đạt 127.0.0.1" in log and "1. f3 e5\n2. g4 Qh4#" in log
         assert "123456Ab!" not in (folder / "data/accounts.txt").read_text(encoding="utf-8")
 
         # Old log format, including moves that change more than two squares.
@@ -128,6 +128,12 @@ with workspace() as folder:
             replay = api(f"history?id={game_id}", white)
             assert [step[0] for step in replay["steps"]] == sequence.split()
             assert replay["san"][-1:] == [["exd6"], ["O-O"], ["bxa8=Q"], []][game_id - 100]
+            # The paired SAN format must reconstruct the same changed squares.
+            san = replay["san"]
+            paired = [f"{i // 2 + 1}. {' '.join(san[i:i+2])}" for i in range(0, len(san), 2)]
+            lines = lines[:5] + paired + lines[-3:]
+            (folder / "logs" / f"match_{game_id}.log").write_bytes(("\n".join(lines) + "\n").encode("utf-8"))
+            assert api(f"history?id={game_id}", white) == replay
             if expected:
                 changes = replay["steps"][-1][1:]
                 assert dict(zip(changes[::2], changes[1::2])) == expected

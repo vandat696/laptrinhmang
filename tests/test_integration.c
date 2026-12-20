@@ -101,12 +101,12 @@ static void testLongGame(void)
     assert(gameCreate(&g, 9001, 0, 1, 2, "A", "B", "local", "local"));
     /* Inject the history prefix at the storage boundary. */
     for (size_t i = 0; i < 512; ++i)
-        strcpy(g.moves[i], "g1f3");
+        strcpy(g.san[i], "Nf3");
     g.move_count = 512;
     assert(gameMove(&g, 1, "e2e4", 1, NULL, NULL, NULL, NULL));
     assert(g.move_count == 513 && !strcmp(g.moves[512], "e2e4"));
     for (size_t i = g.move_count; i < GAME_MAX_MOVES; ++i)
-        strcpy(g.moves[i], "a7a8q");
+        strcpy(g.san[i], "a8=Q");
     g.move_count = GAME_MAX_MOVES;
     ChessPosition before = g.position;
     assert(!gameMove(&g, 2, "e7e5", 2, NULL, NULL, NULL, NULL));
@@ -118,7 +118,7 @@ static void testLongGame(void)
     assert(attempts[1] == 1 && attempts[2] == 2);
     logBegin(&log, &g);
     logFinish(&log, &g);
-    assert(strstr(log.text, "513. e2e4\n") && strstr(log.text, "19050. a7a8q\nEND "));
+    assert(strstr(log.text, "257. e4 a8=Q\n") && strstr(log.text, "9525. a8=Q a8=Q\nEND "));
     assert(strstr(log.text, "REASON RESIGNED\n"));
     assert(!logWrite(&log, "missing-directory/absent"));
 }
