@@ -10,6 +10,7 @@
 #include "lobby.h"
 #include <stddef.h>
 #include <stdint.h>
+#include <stdio.h>
 
 /* From the initial board at most 16*6 pawn moves and 30 captures
  * reset the 150-ply counter. One more interval covers the final draw. */
@@ -51,6 +52,7 @@ typedef struct {
 } ChessGame;
 
 typedef struct {
+    uint64_t id;
     char text[GAME_LOG_SIZE];
     size_t size;
     char path[GAME_LOG_PATH_SIZE];
@@ -147,6 +149,7 @@ int roomJson(RoomSession *session, LobbyResult result, uint64_t now, char *out, 
 int matchJson(RoomMatch *match, int inline_log, const char *error, char *out, size_t cap);
 
 int accountsLoad(void);
+int historyReadLog(FILE *file, uint64_t id, const char *name);
 int historyJson(const char *name, uint64_t id, uint64_t offset, char *out, size_t cap);
 int accountsFlush(void);
 int appendStandings(char *json, size_t cap);

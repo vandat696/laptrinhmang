@@ -84,6 +84,9 @@ Chọn **Xem lại** để phát tự động, chọn một nước trong danh s
 phím mũi tên trái và phải. Bàn cờ hiển thị theo màu quân bạn đã cầm.
 Mục `MOVES` trong log ghi từng cặp nước đi bằng ký hiệu SAN như trên bàn cờ,
 ví dụ `1. f3 e5` và `2. g4 Qh4#`. Các log cũ ghi tọa độ vẫn phát lại được.
+Cả hai người chơi có thể chọn **Tải log** trong danh sách lịch sử hoặc khi
+xem lại. Log mới chỉ ghi giờ Việt Nam (UTC+07:00) ở START_TIME và END_TIME.
+Mã ván nằm trong tên file. Các log cũ vẫn tải và xem lại được.
 Server đọc các file `logs/match_*.log` theo tên hai người chơi. Giữ thư mục
 `logs/` cùng dữ liệu tài khoản khi chuyển máy để giữ lịch sử.
 
@@ -226,6 +229,9 @@ Phong cấp có thể chọn Hậu/Xe/Tượng/Mã trong hộp thoại hoặc nh
 
 Mỗi tab có ván riêng. Tải lại trang hoặc khởi động lại server không khôi phục
 ván cũ. Bàn tự chơi không dùng tài khoản hoặc tính điểm.
+Khi ván kết thúc, chọn **Tải log** trong hộp kết quả hoặc ngay trên bàn
+trước khi bắt đầu ván mới. Bản này được tạo trong trình duyệt và không
+lưu vào lịch sử tài khoản.
 
 ### Thử hòa trên /lab hoặc /lobby
 

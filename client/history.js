@@ -119,8 +119,8 @@
     const outcome = side * game.winner;
     const label = ["Thua −3", "Hòa 0", "Thắng +3"][outcome + 1];
     const start = new Date(game.start);
-    const date = start.toLocaleDateString("vi-VN", { dateStyle: "medium" });
-    const time = start.toLocaleTimeString("vi-VN", { timeStyle: "short" });
+    const date = start.toLocaleDateString("vi-VN", { dateStyle: "medium", timeZone: "Asia/Ho_Chi_Minh" });
+    const time = start.toLocaleTimeString("vi-VN", { timeStyle: "short", timeZone: "Asia/Ho_Chi_Minh" });
     const color = side === 1 ? "Cầm trắng" : "Cầm đen";
     const count = game.count + " nước";
     const info = [date, time, color, count].join(" · ");
@@ -135,6 +135,26 @@
       color,
       count,
       reason: Result.resultReason(game.reason, outcome, opponent),
+    };
+  }
+
+  function bindDownload(button, id) {
+    button.textContent = "Tải log";
+    button.disabled = false;
+    button.onclick = async () => {
+      const request = generation;
+      button.disabled = true;
+      button.textContent = "Đang tải…";
+      try {
+        const blob = await RoomAPI.fetchLog(id);
+        if (generation !== request) return;
+        Result.saveLog(blob, "match_" + id + ".log");
+        button.textContent = "Tải log";
+      } catch {
+        if (generation === request) button.textContent = "Tải lại log";
+      } finally {
+        if (generation === request) button.disabled = false;
+      }
     };
   }
 
@@ -178,6 +198,7 @@
       $("history-status").textContent = "";
       $("history-list").hidden = $("history-pages").hidden = true;
       $("replay").hidden = false;
+      bindDownload($("replay-log"), game.id);
       $("replay-white").textContent = game.white;
       $("replay-black").textContent = game.black;
       $("replay-outcome").className = ["loss", "draw", "win"][
@@ -228,10 +249,13 @@
         );
         const open = element("button", "Xem lại", "button");
         open.onclick = () => replay(game);
+        const download = element("button", "Tải log", "button history-log");
+        bindDownload(download, game.id);
         row.append(
           details,
           element("span", d.label, ["loss", "draw", "win"][d.outcome + 1]),
           open,
+          download,
         );
         $("history-list").append(row);
       }

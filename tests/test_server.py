@@ -144,6 +144,13 @@ with workspace() as folder:
         assert profile["rank"] == 4 and profile["score"] == -3
         first = api("login", body="Minh\n123456Ab!")
         assert api("history", first["key"])["games"][0]["id"] == match["id"]
+        assert get_log(match["id"], first["key"]) == log_bytes
+        # The previous format placed TIME_ZONE, START_TIME and END_TIME last.
+        lines = log_bytes.splitlines(keepends=True)
+        previous = b"".join(lines[:2] + lines[5:] + lines[2:5])
+        (folder / "logs" / "match_99.log").write_bytes(previous)
+        assert get_log("99", first["key"]) == previous
+        assert api("history?id=99", first["key"])["san"] == ["f3", "e5", "g4", "Qh4#"]
         assert first["self"]["score"] == 3 and first["self"]["rank"] == 1
         standings = api("list", first["key"])["standings"]
         assert [row["rank"] for row in standings] == [1, 2, 3, 4]

@@ -1,5 +1,6 @@
 /* Đọc log đã lưu. Chỉ hai tài khoản tham gia được xem lại trận. */
-#define _POSIX_C_SOURCE 200809L
+#define _GNU_SOURCE
+#include <time.h>
 #include "server.h"
 #include <dirent.h>
 #include <stdio.h>
@@ -47,17 +48,44 @@ static int resolveSan(const ChessPosition *position, const char *text, ChessMove
     return 0;
 }
 
+static int vietnamTime(const char *text, unsigned long long *ms)
+{
+    struct tm date = {0};
+    char *end = strptime(text, "%Y-%m-%d %H:%M:%S", &date);
+    if (!end || *end)
+        return 0;
+    time_t utc = timegm(&date) - 7 * 3600;
+    if (utc < 0)
+        return 0;
+    *ms = (unsigned long long)utc * 1000;
+    return 1;
+}
+
+static int readTimes(FILE *file, Record *r)
+{
+    char start[32], end[32];
+    return fscanf(file, " START_TIME %31[^\r\n] END_TIME %31[^\r\n] ",
+                  start, end) == 2 &&
+           vietnamTime(start, &r->start) && vietnamTime(end, &r->end);
+}
+
 static int readRecord(FILE *file, Record *r, const char *name, char *out, size_t cap)
 {
     unsigned long long id;
-    if (fscanf(file, "MATCH %llu START %llu WHITE %31s %*63s BLACK %31s %*63s ",
-               &id, &r->start, r->white, r->black) != 4 || id != r->id ||
+    int old = fscanf(file, "MATCH %llu START %llu ", &id, &r->start);
+    if ((old && (old != 2 || id != r->id)) ||
+        fscanf(file, "WHITE %31s %*63s BLACK %31s %*63s ", r->white, r->black) != 2 ||
         (strcmp(name, r->white) && strcmp(name, r->black)) ||
         !safeName(r->white) || !safeName(r->black))
         return 0;
 
     char line[128], result[16];
-    if (!fgets(line, sizeof(line), file) || strcmp(line, "MOVES\n"))
+    if (!fgets(line, sizeof(line), file))
+        return 0;
+    int headerTimes = !old && !strcmp(line, "TIME_ZONE UTC+07:00\n");
+    if (headerTimes && (!readTimes(file, r) || !fgets(line, sizeof(line), file)))
+        return 0;
+    if (strcmp(line, "MOVES\n"))
         return 0;
     ChessPosition position;
     static char san[GAME_MAX_MOVES][SAN_SIZE];
@@ -69,7 +97,8 @@ static int readRecord(FILE *file, Record *r, const char *name, char *out, size_t
     }
     int legacy = 0;
     while (fgets(line, sizeof(line), file)) {
-        if (sscanf(line, "END %llu", &r->end) == 1)
+        if ((old && sscanf(line, "END %llu", &r->end) == 1) ||
+            (!old && sscanf(line, "RESULT %15s", result) == 1))
             break;
         int number;
         char tokens[2][SAN_SIZE], extra;
@@ -107,8 +136,20 @@ static int readRecord(FILE *file, Record *r, const char *name, char *out, size_t
                 return 0;
         }
     }
-    if (!r->end || r->end < r->start ||
-        fscanf(file, "RESULT %15s REASON %23[A-Z0-9_]", result, r->reason) != 2)
+    if (feof(file) || ferror(file))
+        return 0;
+    if (old) {
+        if (!r->end || fscanf(file, "RESULT %15s ", result) != 1)
+            return 0;
+    }
+    if (fscanf(file, "REASON %23[A-Z0-9_] ", r->reason) != 1)
+        return 0;
+    /* Earlier logs put the Vietnam time block after REASON. */
+    if (!old && !headerTimes &&
+        (!fgets(line, sizeof(line), file) || strcmp(line, "TIME_ZONE UTC+07:00\n") ||
+         !readTimes(file, r)))
+        return 0;
+    if (r->end < r->start)
         return 0;
     if (!strcmp(result, "1-0"))
         r->winner = 1;
@@ -119,6 +160,12 @@ static int readRecord(FILE *file, Record *r, const char *name, char *out, size_t
     return !out || (append(out, cap, &used, "]") &&
                     appendSan(out, cap, &used, san, r->count) &&
                     append(out, cap, &used, "}"));
+}
+
+int historyReadLog(FILE *file, uint64_t id, const char *name)
+{
+    Record record = {.id = id};
+    return readRecord(file, &record, name, NULL, 0);
 }
 
 static int newestFirst(const void *a, const void *b)

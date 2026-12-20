@@ -40,22 +40,30 @@
     return row;
   }
 
-  function practiceLog(match, data, user) {
+  function vietnamTime(value) {
+    return new Date(new Date(value).getTime() + 7 * 3600000)
+      .toISOString().slice(0, 19).replace("T", " ");
+  }
+
+  function practiceLog(started, data, white, black) {
     const result = { 1: "1-0", "-1": "0-1", 0: "1/2-1/2" };
     const notation = data.san || data.moves;
     const rows = [];
-    for (let i = 0; i < notation.length; i += 2)
-      rows.push(i / 2 + 1 + ". " + notation.slice(i, i + 2).join(" "));
+    let i = 0;
+    if (data.startTurn === -1 && notation.length) rows.push("1... " + notation[i++]);
+    for (; i < notation.length; i += 2)
+      rows.push(rows.length + 1 + ". " + notation.slice(i, i + 2).join(" "));
     return [
-      "MATCH " + data.id,
-      "START " + match.started,
-      "END " + new Date().toISOString(),
-      "WHITE " + user.name + " 127.0.0.1",
-      "BLACK " + match.opponent.name + " 127.0.0.1",
+      "WHITE " + white + " 127.0.0.1",
+      "BLACK " + black + " 127.0.0.1",
+      "TIME_ZONE UTC+07:00",
+      "START_TIME " + vietnamTime(started),
+      "END_TIME   " + vietnamTime(Date.now()),
       "MOVES",
       ...rows,
       "RESULT " + result[data.winner],
       "REASON " + data.reason,
+      "",
     ].join("\n");
   }
 
@@ -95,7 +103,7 @@
     $("log-status").hidden = true;
     $("retry-log").hidden = true;
     if (!GameAPI.multiplayer) {
-      log = practiceLog(match, data, user);
+      log = practiceLog(match.started, data, user.name, match.opponent.name);
     } else if (
       typeof data.log !== "string" ||
       !data.log ||
@@ -123,12 +131,30 @@
       $(prefix + "-title").textContent = title;
       $(prefix + "-reason").textContent = reason;
     }
+    const { before, after } = scores.self;
+    const delta = after - before;
+    $("end-reason").textContent +=
+      " Điểm của bạn: " + before + " → " + after + " (" + (delta > 0 ? "+" : "") + delta + ").";
     $("result-players").textContent = user.name + " — " + opponent;
     $("result-scores").replaceChildren(
       scoreRow(user.name, scores.self, outcome),
       scoreRow(opponent, scores.opponent, -outcome),
     );
     renderLog(match, data, user);
+  }
+
+  function saveLog(log, file) {
+    if (!log) return;
+    const url = URL.createObjectURL(
+      log instanceof Blob ? log : new Blob([log], { type: "text/plain;charset=utf-8" }),
+    );
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = file;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
   window.Result = {
@@ -145,18 +171,10 @@
         $(prefix + "-reason").textContent = "";
       }
     },
-    download: function () {
-      if (!log) return;
-      const url = URL.createObjectURL(
-        log instanceof Blob ? log : new Blob([log], { type: "text/plain;charset=utf-8" }),
-      );
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = file;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    download() {
+      saveLog(log, file);
     },
+    saveLog,
+    practiceLog,
   };
 })();

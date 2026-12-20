@@ -160,10 +160,11 @@
         cache: "no-store",
         signal: AbortSignal.timeout(15000),
       });
-      if (!response.ok || response.headers.get("Content-Length") !== String(size))
+      const length = Number(response.headers.get("Content-Length"));
+      if (!response.ok || !length || (size !== undefined && length !== size))
         throw new Error("Invalid log response");
       const blob = await response.blob();
-      if (!blob.size || blob.size !== size) throw new Error("Incomplete log");
+      if (!blob.size || blob.size !== length) throw new Error("Incomplete log");
       return blob;
     },
     history: (values) => room("history", values),

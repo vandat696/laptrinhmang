@@ -7,6 +7,7 @@
     <title>Cờ vua — Tự chơi</title>
     <link rel="stylesheet" href="/chess-lab.css" />
     <script src="/pieces.js" defer></script>
+    <script src="/result.js" defer></script>
     <script src="/chess-lab.js" defer></script>
   </head>
   <body>
@@ -68,6 +69,7 @@
           <button id="resign" class="button button-danger" disabled>
             Đầu hàng
           </button>
+          <button id="board-log" class="button" hidden>Tải log</button>
           <button id="reset" class="button">Chơi lại</button>
         </div>
         <p id="feedback" class="feedback" role="status" hidden></p>
@@ -146,6 +148,7 @@
       <h2 id="result-title">Ván đã kết thúc</h2>
       <p id="result-reason"></p>
       <div class="result-actions">
+        <button id="result-log" class="button">Tải log</button>
         <button id="result-close" class="button">Xem bàn cờ</button
         ><button id="result-new" class="button button-primary">Ván mới</button>
       </div>

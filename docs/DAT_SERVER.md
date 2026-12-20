@@ -44,7 +44,8 @@ trên 127.0.0.1. HTTP chưa mã hóa, chỉ dùng trong môi trường thực h�
 
 6. Chương 6. Khi lưu thành công, JSON kết quả có `logSaved` và `logSize`.
    Mỗi tab tự gọi `GET /api/room/log?id=…` kèm `X-Session`. Server kiểm tra
-   phiên đang giữ ván đã kết thúc, mở file ở chế độ nhị phân và gửi header
+   phiên đăng nhập và đối chiếu tên tài khoản với WHITE hoặc BLACK trong
+   chính file được mở. Hai bên có thể tải lại từ lịch sử. Server gửi header
    `Content-Length`. Sau khi gửi xong mỗi khối, server đọc tiếp tối đa 4096 byte.
    Client đối chiếu độ dài với kích thước Blob trước khi cho xem và lưu.
    Nếu ghi đĩa thất bại, JSON mang theo bản sao log trong bộ nhớ.

@@ -34,18 +34,26 @@ with tempfile.TemporaryDirectory() as tmp:
             disk = (folder / "logs" / ("match_" + mid + ".log")).read_bytes()
             assert disk == get_log(mid, white) == get_log(mid, peer["key"])
             assert len(disk) == one["logSize"]
-            for field in (b"START ", b"END ", b"WHITE Alpha 127.0.0.1", b"MOVES"):
-                assert field in disk
-            fields = dict(line.split(maxsplit=1) for line in disk.decode("utf-8").splitlines()
-                          if line.startswith(("START ", "END ", "START_TIME ", "END_TIME ",
-                                              "TIME_ZONE ")))
+            assert disk.startswith(b"WHITE Alpha 127.0.0.1\n") and b"\nMOVES\n" in disk
+            assert [line.split()[0] for line in disk.splitlines()[:6]] == [
+                b"WHITE", b"BLACK", b"TIME_ZONE", b"START_TIME", b"END_TIME", b"MOVES"]
+            assert not any(line.startswith((b"MATCH ", b"START ", b"END "))
+                           for line in disk.splitlines())
+            fields = dict(line.split(maxsplit=1) for line in disk.decode().splitlines()
+                          if line.startswith(("START_TIME ", "END_TIME ", "TIME_ZONE ")))
             vietnam = timezone(timedelta(hours=7))
             assert fields["TIME_ZONE"] == "UTC+07:00"
-            for field in ("START", "END"):
-                expected_time = datetime.fromtimestamp(int(fields[field]) / 1000, vietnam)
-                assert fields[field + "_TIME"] == expected_time.strftime("%Y-%m-%d %H:%M:%S")
+            row = next(g for g in api("history", white)["games"] if g["id"] == mid)
+            assert row["start"] <= row["end"] <= time.time() * 1000
+            assert time.time() * 1000 - row["end"] < 10000
+            for field in ("start", "end"):
+                expected_time = datetime.fromtimestamp(row[field] / 1000, vietnam)
+                assert fields[field.upper() + "_TIME"] == expected_time.strftime("%Y-%m-%d %H:%M:%S")
             assert not api("back?id=" + mid, white)["error"]
             assert not api("back?id=" + mid, peer["key"])["error"]
+            assert get_log(mid, white) == get_log(mid, peer["key"]) == disk
+            get_log(mid, c["key"] if peer is b else black, 404)
+            get_log(mid, "", 404)
 
         first = invite(b)
         assert not api("decline?id=" + first, black)["error"]

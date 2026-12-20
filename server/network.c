@@ -216,15 +216,13 @@ static int roomRequest(char *action, const char *key, uint64_t now, char *json, 
     return 404;
 }
 
-/* Only a participant still viewing this finished match can fetch the file. */
+/* Check membership on the same file that will be streamed. */
 static int sendMatchLog(Client *c, const char *number, const char *key)
 {
     uint64_t now = nowMs(), id;
     roomTick(now);
     RoomSession *s = roomFind(key, now);
-    if (!unsignedValue(number, &id) || !s || !s->match ||
-        s->match->game.id != id || s->match->game.state != GAME_FINISHED ||
-        !s->match->game.log_saved)
+    if (!unsignedValue(number, &id) || !id || !s)
         return errorResponse(c, 404);
 
     char path[80];
@@ -232,8 +230,12 @@ static int sendMatchLog(Client *c, const char *number, const char *key)
     FILE *file = fopen(path, "rb");
     if (!file)
         return errorResponse(c, 404);
-    size_t size = strlen(s->match->log);
-    if (!size || fseek(file, 0, SEEK_END) || ftell(file) != (long)size ||
+    if (!historyReadLog(file, id, s->player->name)) {
+        fclose(file);
+        return errorResponse(c, 404);
+    }
+    long size;
+    if (fseek(file, 0, SEEK_END) || (size = ftell(file)) <= 0 || size >= GAME_LOG_SIZE ||
         fseek(file, 0, SEEK_SET)) {
         fclose(file);
         return errorResponse(c, 500);
@@ -247,7 +249,7 @@ static int sendMatchLog(Client *c, const char *number, const char *key)
                      "HTTP/1.1 200 OK\r\nContent-Type: application/octet-stream\r\n"
                      "Content-Disposition: attachment; filename=\"match_%llu.log\"\r\n"
                      "Content-Length: %zu\r\nCache-Control: no-store\r\nConnection: %s\r\n\r\n",
-                     (unsigned long long)id, size, c->closing ? "close" : "keep-alive");
+                     (unsigned long long)id, (size_t)size, c->closing ? "close" : "keep-alive");
     if (n < 0 || n >= 4096)
         return 0;
     c->length = (size_t)n;

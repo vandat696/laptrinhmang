@@ -176,7 +176,7 @@ class ChessLabTest(unittest.TestCase):
         self.assertEqual(result["moves"], moves)
         self.assertTrue(result["logSaved"])
         self.assertEqual(len(result["log"].encode()), result["logSize"])
-        self.assertRegex(result["log"], r"\n292\. \S+ b6\nEND ")
+        self.assertRegex(result["log"], r"\n292\. \S+ b6\nRESULT ")
         self.assertEqual(self.room(a, "state", id=game)["log"], result["log"])
 
     def test_finished_scores_survive_departure(self):

@@ -16,6 +16,7 @@
     clockMark: 0,
     revision: 0,
     resultShown: null,
+    started: null,
   };
   let pendingPromotion = null,
     pollBusy = false;
@@ -120,6 +121,9 @@
       data.id + ":" + data.played + ":" + data.reason + ":" + data.winner;
     if (state.resultShown === key) return;
     state.resultShown = key;
+    const log = Result.practiceLog(state.started, data, "Trắng", "Đen");
+    $("result-log").onclick = $("board-log").onclick = () =>
+      Result.saveLog(log, "match_" + data.id + ".log");
     pendingPromotion = null;
     if ($("promotion-dialog").open) $("promotion-dialog").close();
     $("result-title").textContent = data.winner
@@ -269,6 +273,7 @@
     if (state.data && state.data.ended && !data.ended) state.resultShown = null;
     state.gameId = data.id;
     state.data = data;
+    $("board-log").hidden = !data.ended;
     state.moves = data.moves;
     state.clockMark = performance.now();
     if (clearSelection) state.selected = null;
@@ -286,6 +291,7 @@
       if (!response.ok) throw new Error("HTTP " + response.status);
       const data = await response.json();
       if (action === "start") {
+        state.started = Date.now();
         state.scenario = values.scenario;
         state.durationMs = data.durationMs;
         state.resultShown = null;

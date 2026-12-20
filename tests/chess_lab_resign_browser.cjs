@@ -63,7 +63,15 @@ const base = process.env.CHESS_LAB_URL || "http://127.0.0.1:8020/lab";
       await page.locator("#clock-black").getAttribute("data-remaining-ms"),
       black,
     );
+    async function downloadLog(selector) {
+      const [download] = await Promise.all([page.waitForEvent("download"), page.click(selector)]);
+      return require("node:fs").readFileSync(await download.path(), "utf8");
+    }
+    const log = await downloadLog("#result-log");
+    assert.match(log, /TIME_ZONE UTC\+07:00\nSTART_TIME .+\nEND_TIME .+\nMOVES\nRESULT 0-1\nREASON RESIGNED/);
+    assert.doesNotMatch(log, /^(MATCH|START|END) /m);
     await closeResult();
+    assert.equal(await downloadLog("#board-log"), log);
     assert.equal(await page.locator("#resign").isDisabled(), true);
     const endedBoard = await page.locator("#board").innerHTML();
     await page.click("#sq-e2");
@@ -72,6 +80,7 @@ const base = process.env.CHESS_LAB_URL || "http://127.0.0.1:8020/lab";
     await page.click("#start-game");
     await ready();
     await page.click("#sq-e2");
+    assert.equal(await page.isVisible("#board-log"), false);
     await page.click("#sq-e4");
     await ready();
     assert.equal(
@@ -85,6 +94,7 @@ const base = process.env.CHESS_LAB_URL || "http://127.0.0.1:8020/lab";
       await page.locator("#result-title").innerText(),
       /Trắng chiến thắng/,
     );
+    assert.match(await downloadLog("#result-log"), /1\. e4\nRESULT 1-0/);
     assert.match(
       await page.locator("#result-reason").innerText(),
       /Đen đã đầu hàng/,

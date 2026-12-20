@@ -133,6 +133,8 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:18087";
     await b.click("#resign-game");
     await a.route("**/api/room/log?*", route => route.abort(), { times: 1 });
     await b.click("#confirm-resign");
+    await has(a, "#end-reason", "0 → 3 (+3)");
+    await has(b, "#end-reason", "0 → -3 (-3)");
     let firstLog;
     for (const p of [a, b]) {
       await p.click("#open-result");
@@ -180,7 +182,13 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:18087";
 
     for (const p of [a, b]) {
       await p.click("#history-tab");
-      await p.click(".history-row button");
+      async function checkDownload(selector) {
+        const [download] = await Promise.all([p.waitForEvent("download"), p.click(selector)]);
+        assert.deepEqual(fs.readFileSync(await download.path()), firstLog);
+      }
+      await checkDownload(".history-log");
+      await p.click(".history-row button:first-of-type");
+      await checkDownload("#replay-log");
       await p.waitForSelector("#replay-board .square");
       assert.equal(await p.textContent("#step-list button"), "e4");
       assert.equal(

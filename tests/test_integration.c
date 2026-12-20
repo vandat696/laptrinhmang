@@ -118,7 +118,7 @@ static void testLongGame(void)
     assert(attempts[1] == 1 && attempts[2] == 2);
     logBegin(&log, &g);
     logFinish(&log, &g);
-    assert(strstr(log.text, "257. e4 a8=Q\n") && strstr(log.text, "9525. a8=Q a8=Q\nEND "));
+    assert(strstr(log.text, "257. e4 a8=Q\n") && strstr(log.text, "9525. a8=Q a8=Q\nRESULT "));
     assert(strstr(log.text, "REASON RESIGNED\n"));
     assert(!logWrite(&log, "missing-directory/absent"));
 }
