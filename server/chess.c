@@ -1,5 +1,5 @@
 /* Phu trach: Dang Hoang Minh. Khong socket/diem so. */
-#include "minh.h"
+#include "chess.h"
 #include <ctype.h>
 #include <limits.h>
 #include <stdlib.h>

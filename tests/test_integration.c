@@ -112,9 +112,9 @@ static void testLongGame(void)
     assert(!gameMove(&g, 2, "e7e5", 2, NULL, NULL, NULL, NULL));
     assert(!memcmp(&before, &g.position, sizeof(before)));
     assert(gameResign(&g, 1, 3, NULL, NULL, delivery, NULL));
-    assert(!g.score_applied && g.white_sent && !g.black_sent);
-    assert(gameRetryDelivery(&g, ".", delivery, NULL));
-    assert(gameRetryDelivery(&g, ".", delivery, NULL));
+    assert(!g.score_applied && g.white_result_ready && !g.black_result_ready);
+    assert(gamePrepareResults(&g, ".", delivery, NULL));
+    assert(gamePrepareResults(&g, ".", delivery, NULL));
     assert(attempts[1] == 1 && attempts[2] == 2);
     logBegin(&log, &g);
     logFinish(&log, &g);

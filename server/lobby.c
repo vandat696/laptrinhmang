@@ -1,10 +1,9 @@
 /* Phu trach: Dang Hoang Minh. Khong doc socket/ghi tai khoan. */
-#include "minh.h"
+#include "lobby.h"
 #include <stdlib.h>
 #include <string.h>
 
 #define MAX_RANK_GAP 10
-#define DEFAULT_DURATION_MS (20 * 60 * 1000)
 
 static const LobbyPlayer *findPlayer(const LobbyPlayer *players, size_t count, int id)
 {
@@ -78,12 +77,6 @@ static LobbyResult canChallenge(const LobbyPlayer *players, size_t count, int fr
     if (abs(sender->rank - recipient->rank) > MAX_RANK_GAP)
         return LOBBY_RANK_GAP;
     return LOBBY_OK;
-}
-
-LobbyResult lobbyChallenge(Lobby *lobby, const LobbyPlayer *players, size_t count, int from,
-                            int to, uint64_t now, uint64_t ttl_ms, uint64_t *id)
-{
-    return lobbyChallengeTimed(lobby, players, count, from, to, now, ttl_ms, DEFAULT_DURATION_MS, id);
 }
 
 LobbyResult lobbyChallengeTimed(Lobby *lobby, const LobbyPlayer *players, size_t count, int from,

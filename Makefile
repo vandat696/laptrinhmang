@@ -2,7 +2,7 @@ CC ?= gcc
 CFLAGS ?= -std=c11 -O2 -Wall -Wextra -Wpedantic -Werror
 CORE = server/chess.c server/lobby.c server/game.c server/log.c server/room.c server/protocol.c
 
-build/chess_server: $(CORE) server/main.c server/network.c server/account.c server/history.c server/server.h server/minh.h
+build/chess_server: $(CORE) server/main.c server/network.c server/account.c server/history.c server/server.h server/chess.h server/lobby.h
 	mkdir -p build data logs
 	$(CC) $(CFLAGS) $(filter %.c,$^) -lcrypt -o $@
 

@@ -121,7 +121,7 @@ Người nhận trả lời, người gửi hủy:
 {"type":"challenge.cancel","requestId":"m-005","payload":{"inviteId":"1"}}
 ```
 
-Ví dụ lỗi theo enum đang có trong minh.h:
+Ví dụ lỗi theo enum LobbyResult trong `server/lobby.h`
 
 ```json
 {

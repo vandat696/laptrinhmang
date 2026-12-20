@@ -142,18 +142,10 @@ const base = process.env.CHESS_APP_URL || "http://127.0.0.1:18087";
         p.waitForEvent("download"),
         p.click("#download-log"),
       ]);
-      const bytes = require("node:fs").readFileSync(await download.path());
-      assert.match(download.suggestedFilename(), /^match_\d+\.log$/);
-      assert.equal(bytes.toString(), await p.textContent("#match-log"));
-      if (firstLog) assert.deepEqual(bytes, firstLog);
-      firstLog = bytes;
-      assert.match(await p.textContent("#match-log"), /1\. e2e4/);
-      const [download] = await Promise.all([
-        p.waitForEvent("download"),
-        p.click("#download-log"),
-      ]);
       const bytes = fs.readFileSync(await download.path());
       assert.match(download.suggestedFilename(), /^match_\d+\.log$/);
+      assert.equal(bytes.toString(), await p.textContent("#match-log"));
+      assert.match(bytes.toString(), /1\. e2e4/);
       if (firstLog) assert.deepEqual(bytes, firstLog);
       firstLog = bytes;
       if (process.env.CHESS_LOG_DIR) {

@@ -3,11 +3,11 @@
 
 /*
  * Tong hop: Van Thanh Dat; ca nhom thong nhat truoc khi thay doi.
- * Cac phan duoi day la API duoc Tran Van Duy phu trach cho vong doi
- * tran dau, ket qua va file log.
+ * Khai bao chung cho may chu, phien, van dau, ket qua va file log.
  */
 
-#include "minh.h"
+#include "chess.h"
+#include "lobby.h"
 #include <stddef.h>
 #include <stdint.h>
 
@@ -44,19 +44,20 @@ typedef struct {
     int winner;
     char reason[GAME_REASON_SIZE];
     int score_applied;
-    int log_saved, white_sent, black_sent;
+    int log_saved;
+    /* Result callbacks completed locally. HTTP downloads are independent. */
+    int white_result_ready, black_result_ready;
     uint64_t start_epoch_ms; /* optional wall time for the log only */
 } ChessGame;
 
 typedef struct {
     char text[GAME_LOG_SIZE];
     size_t size;
-    size_t move_count;
     char path[GAME_LOG_PATH_SIZE];
 } MatchLog;
 
 typedef void (*GameScoreUpdate)(void *context, int player_id, int delta);
-typedef int (*GameSendResult)(void *context, int player_id, const ChessGame *game,
+typedef int (*GamePrepareResult)(void *context, int player_id, const ChessGame *game,
                               const char *log_text, size_t log_size);
 
 int gameWhiteDelta(int winner);
@@ -66,26 +67,23 @@ int gameCreate(ChessGame *game, uint64_t id, uint64_t now, int white_id, int bla
                 const char *black_ip);
 int gameIsActive(const ChessGame *game);
 int gameMove(ChessGame *game, int player_id, const char *move_text, uint64_t now,
-              GameScoreUpdate scoreUpdate, void *score_context, GameSendResult sendResult,
-              void *send_context);
+              GameScoreUpdate scoreUpdate, void *score_context, GamePrepareResult prepareResult,
+              void *result_context);
 int gameClaimDraw(ChessGame *game, int player_id, uint64_t now, GameScoreUpdate scoreUpdate,
-                    void *score_context, GameSendResult sendResult, void *send_context);
+                    void *score_context, GamePrepareResult prepareResult, void *result_context);
 int gameResign(ChessGame *game, int player_id, uint64_t now, GameScoreUpdate scoreUpdate,
-                void *score_context, GameSendResult sendResult, void *send_context);
+                void *score_context, GamePrepareResult prepareResult, void *result_context);
 int gameTimeout(ChessGame *game, int timed_out_player_id, uint64_t now,
-                 GameScoreUpdate scoreUpdate, void *score_context, GameSendResult sendResult,
-                 void *send_context);
+                 GameScoreUpdate scoreUpdate, void *score_context, GamePrepareResult prepareResult,
+                 void *result_context);
 
 /* Retry only failed outputs. State and scores remain final. */
-int gameRetryDelivery(ChessGame *game, const char *directory, GameSendResult sendResult,
-                        void *send_context);
+int gamePrepareResults(ChessGame *game, const char *directory, GamePrepareResult prepareResult,
+                        void *result_context);
 
 void logBegin(MatchLog *log, const ChessGame *game);
-void logAppendMove(MatchLog *log, const char *move_text);
 void logFinish(MatchLog *log, const ChessGame *game);
 int logWrite(MatchLog *log, const char *directory);
-int logSend(const MatchLog *log, const ChessGame *game, GameSendResult sendResult,
-             void *send_context);
 
 /* Sessions and online games */
 #define ROOM_SIZE 16

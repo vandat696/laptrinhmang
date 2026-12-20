@@ -13,8 +13,8 @@
 typedef struct {
     int score[3];
     int score_calls;
-    int send_calls;
-    int sent_players[4];
+    int prepare_calls;
+    int prepared_players[4];
 } DuyTestContext;
 
 static void scoreUpdate(void *context, int player_id, int delta)
@@ -24,16 +24,16 @@ static void scoreUpdate(void *context, int player_id, int delta)
     ctx->score_calls++;
 }
 
-static int sendResult(void *context, int player_id, const ChessGame *game, const char *log_text,
+static int prepareResult(void *context, int player_id, const ChessGame *game, const char *log_text,
                        size_t log_size)
 {
     DuyTestContext *ctx = context;
     if (!game || game->state != GAME_FINISHED || !log_text || log_size == 0 ||
         strstr(log_text, "REASON ") == NULL)
         return 0;
-    if (ctx->send_calls >= 4)
+    if (ctx->prepare_calls >= 4)
         return 0;
-    ctx->sent_players[ctx->send_calls++] = player_id;
+    ctx->prepared_players[ctx->prepare_calls++] = player_id;
     return 1;
 }
 
@@ -45,33 +45,33 @@ int main(void)
 
     CHECK(gameCreate(&game, 42, 1000, 1, 2, "Duy", "Dat", "127.0.0.1", "127.0.0.2"));
     CHECK(gameIsActive(&game));
-    CHECK(!gameMove(&game, 2, "e2e4", 1100, scoreUpdate, &ctx, sendResult, &ctx));
-    CHECK(!gameMove(&game, 1, "e2e5", 1100, scoreUpdate, &ctx, sendResult, &ctx));
-    CHECK(gameMove(&game, 1, "e2e4", 1100, scoreUpdate, &ctx, sendResult, &ctx));
+    CHECK(!gameMove(&game, 2, "e2e4", 1100, scoreUpdate, &ctx, prepareResult, &ctx));
+    CHECK(!gameMove(&game, 1, "e2e5", 1100, scoreUpdate, &ctx, prepareResult, &ctx));
+    CHECK(gameMove(&game, 1, "e2e4", 1100, scoreUpdate, &ctx, prepareResult, &ctx));
     CHECK(game.move_count == 1);
 
-    CHECK(gameResign(&game, 99, 1200, scoreUpdate, &ctx, sendResult, &ctx) == 0);
+    CHECK(gameResign(&game, 99, 1200, scoreUpdate, &ctx, prepareResult, &ctx) == 0);
     CHECK(gameCreate(&game, 43, 1000, 1, 2, "Duy", "Dat", "127.0.0.1", "127.0.0.2"));
-    CHECK(gameResign(&game, 2, 1200, scoreUpdate, &ctx, sendResult, &ctx));
+    CHECK(gameResign(&game, 2, 1200, scoreUpdate, &ctx, prepareResult, &ctx));
     CHECK(game.winner == GAME_WIN_WHITE);
     CHECK(strcmp(game.reason, "RESIGNED") == 0);
     CHECK(ctx.score_calls == 2);
     CHECK(ctx.score[1] == 3 && ctx.score[2] == -3);
-    CHECK(ctx.send_calls == 2);
-    CHECK(ctx.sent_players[0] == 1 && ctx.sent_players[1] == 2);
-    CHECK(!gameResign(&game, 1, 1300, scoreUpdate, &ctx, sendResult, &ctx));
+    CHECK(ctx.prepare_calls == 2);
+    CHECK(ctx.prepared_players[0] == 1 && ctx.prepared_players[1] == 2);
+    CHECK(!gameResign(&game, 1, 1300, scoreUpdate, &ctx, prepareResult, &ctx));
     CHECK(ctx.score_calls == 2);
 
     CHECK(gameCreate(&game, 44, 1000, 1, 2, "Duy", "Dat", "127.0.0.1", "127.0.0.2"));
-    CHECK(gameTimeout(&game, 2, 1300, scoreUpdate, &ctx, sendResult, &ctx));
+    CHECK(gameMove(&game, 1, "e2e4", 1100, scoreUpdate, &ctx, prepareResult, &ctx));
+    CHECK(gameTimeout(&game, 2, 1300, scoreUpdate, &ctx, prepareResult, &ctx));
     CHECK(game.winner == GAME_WIN_WHITE);
     CHECK(strcmp(game.reason, "TIMEOUT") == 0);
     CHECK(ctx.score_calls == 4);
     CHECK(ctx.score[1] == 6 && ctx.score[2] == -6);
-    CHECK(!gameTimeout(&game, 1, 1400, scoreUpdate, &ctx, sendResult, &ctx));
+    CHECK(!gameTimeout(&game, 1, 1400, scoreUpdate, &ctx, prepareResult, &ctx));
 
     logBegin(&log, &game);
-    logAppendMove(&log, "e2e4");
     logFinish(&log, &game);
     CHECK(strstr(log.text, "MATCH 44") != NULL);
     CHECK(strstr(log.text, "1. e2e4") != NULL);

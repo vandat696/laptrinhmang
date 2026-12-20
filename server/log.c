@@ -35,7 +35,6 @@ void logBegin(MatchLog *log, const ChessGame *game)
     memset(log, 0, sizeof(*log));
     if (!game)
         return;
-    log->move_count = game->move_count;
     snprintf(line, sizeof(line), "MATCH %llu\nSTART %llu\n", (unsigned long long)game->id,
              (unsigned long long)(game->start_epoch_ms ? game->start_epoch_ms : game->start_ms));
     appendText(log, line);
@@ -48,16 +47,6 @@ void logBegin(MatchLog *log, const ChessGame *game)
         snprintf(line, sizeof(line), "%llu. %s\n", (unsigned long long)(i + 1), game->moves[i]);
         appendText(log, line);
     }
-}
-
-void logAppendMove(MatchLog *log, const char *move_text)
-{
-    char line[32];
-    if (!log || !move_text)
-        return;
-    ++log->move_count;
-    snprintf(line, sizeof(line), "%llu. %s\n", (unsigned long long)log->move_count, move_text);
-    appendText(log, line);
 }
 
 void logFinish(MatchLog *log, const ChessGame *game)
@@ -115,19 +104,4 @@ int logWrite(MatchLog *log, const char *directory)
     if (fclose(file) != 0)
         return 0;
     return 1;
-}
-
-int logSend(const MatchLog *log, const ChessGame *game, GameSendResult sendResult,
-             void *send_context)
-{
-    int sent = 1;
-    if (!log || !game)
-        return 0;
-    if (!sendResult)
-        return 1;
-    if (!sendResult(send_context, game->white_id, game, log->text, log->size))
-        sent = 0;
-    if (!sendResult(send_context, game->black_id, game, log->text, log->size))
-        sent = 0;
-    return sent;
 }
